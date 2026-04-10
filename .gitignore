@@ -73,6 +73,10 @@ mono_crash.*
 *.unitypackage.meta
 *.app
 
+# Node.js
+Server/node_modules/
+Server/.env
+
 # Crashlytics generated file
 crashlytics-build.properties
 
