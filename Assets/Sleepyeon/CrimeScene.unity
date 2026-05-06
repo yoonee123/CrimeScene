@@ -159,7 +159,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 1
-  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_BackGroundColor: {r: 0, g: 0, b: 0, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -259,7 +259,11 @@ MonoBehaviour:
     m_MipBias: 0
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
+<<<<<<< Updated upstream
 --- !u!1001 &920018821
+=======
+--- !u!1001 &851212322
+>>>>>>> Stashed changes
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -269,53 +273,109 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 3f683689f434c324f9519b309ffe8111,
         type: 3}
+<<<<<<< Updated upstream
       propertyPath: m_LocalPosition.x
       value: 2.402
+=======
+      propertyPath: m_LocalScale.x
+      value: 0.11060915
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3f683689f434c324f9519b309ffe8111,
+        type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.15454651
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3f683689f434c324f9519b309ffe8111,
+        type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.11060915
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 3f683689f434c324f9519b309ffe8111,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 2.126
+>>>>>>> Stashed changes
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3f683689f434c324f9519b309ffe8111,
         type: 3}
       propertyPath: m_LocalPosition.y
+<<<<<<< Updated upstream
       value: 2.363
+=======
+      value: 2.1501257
+>>>>>>> Stashed changes
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3f683689f434c324f9519b309ffe8111,
         type: 3}
       propertyPath: m_LocalPosition.z
+<<<<<<< Updated upstream
       value: 0.732
+=======
+      value: -0.372
+>>>>>>> Stashed changes
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3f683689f434c324f9519b309ffe8111,
         type: 3}
       propertyPath: m_LocalRotation.w
+<<<<<<< Updated upstream
       value: 0.73555577
+=======
+      value: 0.6295402
+>>>>>>> Stashed changes
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3f683689f434c324f9519b309ffe8111,
         type: 3}
       propertyPath: m_LocalRotation.x
+<<<<<<< Updated upstream
       value: -0.6774642
+=======
+      value: -0.6295402
+>>>>>>> Stashed changes
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3f683689f434c324f9519b309ffe8111,
         type: 3}
       propertyPath: m_LocalRotation.y
+<<<<<<< Updated upstream
       value: -6.449498e-18
+=======
+      value: 0.3219925
+>>>>>>> Stashed changes
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3f683689f434c324f9519b309ffe8111,
         type: 3}
       propertyPath: m_LocalRotation.z
+<<<<<<< Updated upstream
       value: 6.449493e-18
+=======
+      value: 0.3219925
+>>>>>>> Stashed changes
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3f683689f434c324f9519b309ffe8111,
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
+<<<<<<< Updated upstream
       value: 0
+=======
+      value: -90
+>>>>>>> Stashed changes
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3f683689f434c324f9519b309ffe8111,
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
+<<<<<<< Updated upstream
       value: 0
+=======
+      value: 281.733
+>>>>>>> Stashed changes
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3f683689f434c324f9519b309ffe8111,
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+<<<<<<< Updated upstream
       value: 0
+=======
+      value: -227.556
+>>>>>>> Stashed changes
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 3f683689f434c324f9519b309ffe8111,
         type: 3}
@@ -757,4 +817,8 @@ SceneRoots:
   - {fileID: 789748653}
   - {fileID: 1824381391}
   - {fileID: 2145082615}
+<<<<<<< Updated upstream
   - {fileID: 920018821}
+=======
+  - {fileID: 851212322}
+>>>>>>> Stashed changes
