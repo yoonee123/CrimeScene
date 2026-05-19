@@ -4,13 +4,13 @@ using UnityEngine.Networking;
 using System.Collections;
 using TMPro;
 
-// JSON 데이터를 보내기 위한 틀
+// 🔥 JSON 데이터 틀에 tension 추가
 [System.Serializable]
 public class ChatData {
     public string message;
+    public int tension; // 추가된 필드
 }
 
-// 응답을 받기 위한 틀
 [System.Serializable]
 public class ResponseData {
     public string response;
@@ -19,34 +19,41 @@ public class ResponseData {
 public class ChatManager : MonoBehaviour {
     public TMP_InputField userInputField;
     public TextMeshProUGUI aiResponseText;
+    
+    [Header("테스트용 수치 조절")]
+    public Slider tensionSlider; // 🔥 유니티 에디터에서 Slider를 인스펙터로 드래그 앤 드롭 하세요!
+    
     public string serverUrl = "http://localhost:3000/chat";
 
     public void OnClickSend() {
-        StartCoroutine(SendChat(userInputField.text));
+        // 슬라이더의 값(float)을 정수(int)로 변환하여 전달
+        int currentTension = Mathf.RoundToInt(tensionSlider.value);
+        StartCoroutine(SendChat(userInputField.text, currentTension));
     }
 
-    IEnumerator SendChat(string text) {
+    IEnumerator SendChat(string text, int tensionVal) {
         aiResponseText.text = "생각 중...";
 
-        // 1. 보낼 데이터를 JSON으로 변환
-        ChatData data = new ChatData { message = text };
+        // 🔥 message와 tension을 함께 묶어서 JSON으로 변환
+        ChatData data = new ChatData { 
+            message = text, 
+            tension = tensionVal 
+        };
         string json = JsonUtility.ToJson(data);
 
-        // 2. 서버로 POST 요청 보내기
         using (UnityWebRequest request = new UnityWebRequest(serverUrl, "POST")) {
             byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(json);
             request.uploadHandler = new UploadHandlerRaw(bodyRaw);
             request.downloadHandler = new DownloadHandlerBuffer();
             request.SetRequestHeader("Content-Type", "application/json");
 
-            yield return request.SendWebRequest(); // 서버 응답 기다리기
+            yield return request.SendWebRequest();
 
             if (request.result == UnityWebRequest.Result.Success) {
-                // 3. 성공하면 결과 화면에 띄우기
                 ResponseData res = JsonUtility.FromJson<ResponseData>(request.downloadHandler.text);
                 aiResponseText.text = res.response;
             } else {
-                aiResponseText.text = "서버 연결 실패! (서버 켰는지 확인하세요)";
+                aiResponseText.text = "서버 연결 실패!";
                 Debug.LogError(request.error);
             }
         }
