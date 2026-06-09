@@ -95,4 +95,24 @@ public class PlayerController : MonoBehaviour
             cameraTransform.localPosition = Vector3.Lerp(cameraTransform.localPosition, targetPosition, Time.deltaTime * 5f);
         }
     }
+
+    public void SetVerticalRotation(float angle)
+    {
+        verticalRotation = angle;
+        cameraTransform.localRotation = Quaternion.Euler(angle, 0f, 0f);
+    }
+
+    public void SetCameraHeight(float height)
+    {
+        cameraTransform.localPosition = new Vector3(
+            cameraTransform.localPosition.x,
+            height,
+            cameraTransform.localPosition.z
+        );
+    }
+
+    public float GetVerticalRotation()
+    {
+        return verticalRotation;
+    }
 }
