@@ -1,124 +1,164 @@
 using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.Networking;
 using System.Collections;
+using UnityEngine.Networking;
 using TMPro;
-
-[System.Serializable]
-public class ChatData
-{
-    public string message;
-    public int tension;
-}
-
-[System.Serializable]
-public class ResponseData
-{
-    public string response;
-}
 
 public class ChatManager : MonoBehaviour
 {
-    [Header("입력")]
-    public TMP_InputField userInputField;
+    [Header("UI 연결")]
+    public GameObject playerMessagePrefab;  // 수사관 말풍선 프리팹
+    public GameObject aiMessagePrefab;      // 박미녀 말풍선 프리팹
+    public Transform content;               
+    public TMP_InputField inputField;       // 유저 텍스트 입력창
 
-    [Header("긴장도")]
-    public Slider tensionSlider;
+    // JSON 파싱을 안전하게 하기 위한 내부 클래스 (서버 응답 구조 매핑)
+    [System.Serializable]
+    public class ServerResponse
+    {
+        public string response;
+        public int tension;
+        public bool isRetried;
+    }
 
-    [Header("서버")]
-    public string serverUrl = "http://localhost:3000/chat";
-
-    [Header("채팅 UI")]
-    public Transform content;
-
-    public GameObject userMessagePrefab;
-    public GameObject aiMessagePrefab;
-
-    public ScrollRect scrollRect;
-
+    // 🕵️‍♂️ [1] 전송 버튼에 이 함수를 연결하세요 (Event Trigger 또는 Button OnClick)
     public void OnClickSend()
     {
-        string userMessage = userInputField.text;
+        string userText = inputField.text.Trim();
+        if (string.IsNullOrEmpty(userText)) return;
 
-        if (string.IsNullOrWhiteSpace(userMessage))
-            return;
+        // 플레이어 질문은 엔터 치자마자 즉시 화면에 생성
+        CreateMessage(playerMessagePrefab, userText);
+        inputField.text = ""; // 인풋창 초기화
 
-        // 🔥 유저 메시지 먼저 생성
-        CreateMessage(userMessagePrefab, userMessage);
-
-        int currentTension = Mathf.RoundToInt(tensionSlider.value);
-
-        StartCoroutine(SendChat(userMessage, currentTension));
-
-        // 입력창 비우기
-        userInputField.text = "";
+        // 🚀 팀장님이 기획하신 '인간미 버퍼' 코루틴 시동
+        StartCoroutine(SendRequestWithHumanDelay(userText));
     }
 
-    IEnumerator SendChat(string text, int tensionVal)
+    // 🌐 [2] 0.5초 숨 고르고 서버 통신을 처리하는 메인 코루틴
+    private IEnumerator SendRequestWithHumanDelay(string message)
     {
-        ChatData data = new ChatData
+        // ⏱️ 플레이어가 채팅 치고 1초 동안 취조실 정적 연출
+        yield return new WaitForSeconds(1f);
+
+        // 0.5초 뒤 박미녀가 반응하기 시작하며 "음. . ." 말풍선 먼저 선행 생성
+        GameObject pendingBubble = CreateMessage(aiMessagePrefab, "음. . .");
+
+        // 로컬 혹은 AWS 서버 주소 (서윤 님 세팅에 맞게 변경 가능)
+        string url = "http://localhost:3000/chat"; 
+        
+        // 규격에 맞게 JSON 바디 조립
+        string json = "{\"message\":\"" + message + "\"}";
+        byte[] jsonToSend = new System.Text.UTF8Encoding().GetBytes(json);
+
+        UnityWebRequest request = new UnityWebRequest(url, "POST");
+        request.uploadHandler = new UploadHandlerRaw(jsonToSend);
+        request.downloadHandler = new DownloadHandlerBuffer();
+        request.SetRequestHeader("Content-Type", "application/json");
+
+        float timer = 0f;
+        bool textChangedToDelay = false;
+
+        // 비동기 요청 시작
+        var asyncOperation = request.SendWebRequest();
+
+        // 서버 응답을 기다리는 동안 실시간 루프
+        while (!asyncOperation.isDone)
         {
-            message = text,
-            tension = tensionVal
-        };
-
-        string json = JsonUtility.ToJson(data);
-
-        using (UnityWebRequest request = new UnityWebRequest(serverUrl, "POST"))
-        {
-            byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(json);
-
-            request.uploadHandler = new UploadHandlerRaw(bodyRaw);
-            request.downloadHandler = new DownloadHandlerBuffer();
-
-            request.SetRequestHeader("Content-Type", "application/json");
-
-            yield return request.SendWebRequest();
-
-            if (request.result == UnityWebRequest.Result.Success)
+            timer += Time.deltaTime;
+            
+            // 만약 구글 서버가 바빠서 뒤에서 재시도하느라 응답이 4초 이상 지연되면
+            // 실시간으로 말풍선 텍스트를 "그거는요 . . ."으로 교체해 뜸 들이는 연출 고도화
+            if (timer > 4f && !textChangedToDelay)
             {
-                ResponseData res =
-                    JsonUtility.FromJson<ResponseData>(
-                        request.downloadHandler.text);
-
-                // 🔥 AI 메시지 생성
-                CreateMessage(aiMessagePrefab, res.response);
+                textChangedToDelay = true;
+                UpdateBubbleText(pendingBubble, "그거는요 . . .");
             }
-            else
-            {
-                CreateMessage(aiMessagePrefab, "서버 연결 실패!");
-                Debug.LogError(request.error);
-            }
+            yield return null;
         }
-    }
 
-    void CreateMessage(GameObject prefab, string message)
-    {
-        // 1. 단순 Instantiate 대신 '부모(content)'를 인자로 명확히 지정하고, 
-        // worldPositionStays를 false로 주어 UI 크기나 스케일이 터지는 것을 원천 차단합니다.
-        GameObject msg = Instantiate(prefab, content, false);
-
-        // 2. 자식 오브젝트들 중에서 TextMeshPro 컴포넌트를 정밀 탐색합니다.
-        TMP_Text text = msg.GetComponentInChildren<TMP_Text>(true); // true를 넣어 비활성화 상태여도 찾도록 방어
-
-        // ⚠️ 방어 코드: 혹시라도 프리팹 세팅 실수로 자식에게 TMP_Text가 없을 때 에러 로그를 명확히 찍어줍니다.
-        if (text != null)
+        // 통신 성공 시 처리
+        if (request.result == UnityWebRequest.Result.Success)
         {
-            text.text = message;
+            string jsonResponse = request.downloadHandler.text;
+            HandleServerResponse(jsonResponse, pendingBubble);
         }
         else
         {
-            Debug.LogError($"[ChatManager] {prefab.name} 프리팹의 '자식 오브젝트'에서 TMP_Text 컴포넌트를 찾을 수 없습니다! 프리팹 구조를 확인해 주세요.");
-            return; 
+            // 통신 에러 시 처리
+            UpdateBubbleText(pendingBubble, "미안해요. 지금은 대답할 수 없을거 같아요.");
+            Debug.LogError($"<color=red><b>[통신 에러]</b></color> Node.js 서버 연결 실패: {request.error}");
         }
+    }
 
-        // 🔥 스크롤 맨 아래 이동 및 레이아웃 강제 리프레시
-        Canvas.ForceUpdateCanvases();
-        
-        // 부모-자식 구조로 바뀌면 사이즈 피터 연산에 시간이 미세하게 걸리므로 
-        // LayoutRebuilder로 Content 영역을 한 번 강제로 새로고침 해줍니다.
-        LayoutRebuilder.ForceRebuildLayoutImmediate(content.GetComponent<RectTransform>());
-        
-        scrollRect.verticalNormalizedPosition = 0f;
+    // 🎯 [3] 서버 응답 데이터를 받아서 쪼개고 디버깅하는 핵심 함수
+    private void HandleServerResponse(string jsonResponse, GameObject bubbleToUpdate)
+    {
+        try
+        {
+            // 유니티 내장 JsonUtility로 안전하게 파싱
+            ServerResponse data = JsonUtility.FromJson<ServerResponse>(jsonResponse);
+            string rawAiText = data.response; 
+            
+            string cleanBodyText = ""; 
+            string parsedTension = data.tension.ToString(); // 서버가 준 실제 연산된 텐션값
+            string parsedEmotion = "기본 상태";
+
+            // 대괄호 포맷 파싱 시작: "[현재 Tension: 45 / 심리적 균열] 대사" -> 분리 작업
+            if (rawAiText.StartsWith("[") && rawAiText.Contains("]"))
+            {
+                int closingBracketIndex = rawAiText.IndexOf(']');
+                string headerContent = rawAiText.Substring(1, closingBracketIndex - 1);
+                
+                // 🤫 플레이어 화면에 보여줄 순수 대사만 깔끔하게 도려내기
+                cleanBodyText = rawAiText.Substring(closingBracketIndex + 1).Trim();
+
+                if (headerContent.Contains("/"))
+                {
+                    string[] splitHeader = headerContent.Split('/');
+                    parsedEmotion = splitHeader[1].Trim(); // "공격적 방어", "심리적 균열" 등 추출
+                }
+            }
+            else
+            {
+                // 예외 처리: 만약 괄호 포맷 없이 그냥 오면 전체를 대사로 처리
+                cleanBodyText = rawAiText;
+            }
+
+            // 1. 플레이어 화면 말풍선에는 가짜 텍스트를 지우고 [순수 대사]만 노출!
+            UpdateBubbleText(bubbleToUpdate, cleanBodyText);
+
+            // 2. 🕵️‍♂️ 팀장님 디버깅용 유니티 콘솔 실시간 비밀 로그 출력
+            Debug.Log($"<color=#00FF00><b>[말풍선 갱신 성공]</b></color> {cleanBodyText}");
+            Debug.Log($"<color=#FF9900><b>[박미녀 내부 스펙]</b></color> 실시간 긴장도: {parsedTension}/100 | 감정 상태: {parsedEmotion} | 구글서버재시도여부: {data.isRetried}");
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError($"<color=red><b>[파싱 에러]</b></color> 데이터 분리 중 오류 발생: {e.Message}");
+        }
+    }
+
+    // 📝 [4] 말풍선 내 텍스트 컴포넌트를 안전하게 변경해주는 헬퍼 함수
+    private void UpdateBubbleText(GameObject bubble, string text)
+    {
+        if (bubble != null)
+        {
+            TextMeshProUGUI tmp = bubble.GetComponentInChildren<TextMeshProUGUI>();
+            if (tmp != null) 
+            {
+                tmp.text = text;
+            }
+        }
+    }
+
+    // 📝 [5] 새 말풍선 프리팹을 생성하고 글자를 채워주는 기본 함수
+    private GameObject CreateMessage(GameObject prefab, string message)
+    {
+        GameObject newMessage = Instantiate(prefab, content);
+        TextMeshProUGUI tmp = newMessage.GetComponentInChildren<TextMeshProUGUI>();
+        if (tmp != null) 
+        {
+            tmp.text = message;
+        }
+        return newMessage; 
     }
 }

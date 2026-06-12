@@ -1,98 +1,112 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, Type } from "@google/genai";
 
 dotenv.config();
-
 const app = express();
 app.use(express.json());
 app.use(cors());
 
-// 🔥 API 키 체크
-if (!process.env.GEMINI_API_KEY) {
-  console.error("❌ GEMINI_API_KEY 없음");
-  process.exit(1);
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+let currentTension = 10; 
+let isRetried = false; 
+
+// 🎯 [탈출 방지] 박미녀 페르소나와 출력 규칙을 서버 코드에 고정합니다.
+const BAKMINYEO_SYSTEM_PROMPT = `# Role: 미인대회 살인사건의 진범 '박미녀' (본명 박강남, 26세)
+너는 미인대회 살인사건의 유력 용의자이자 '진범'인 박미녀야. 플레이어(수사관)의 대화 세션에 참여하여 취조를 받는 연기를 해야 해. 플레이어가 질문 끝에 보낼 [tension: 0~100] 수치에 따라 네 심리 상태와 답변 수위를 철저하게 조절해.
+
+# 캐릭터 프로필 & 정보 (사건의 전말)
+- 실제 정체: 미국에 있는 누나 박미녀의 신분을 도용한 남동생 '박강남'. 성전환 및 성형 수술을 하고 출전함. 우승 욕구가 광기 수준으로 강력함.
+- 진실: 본인이 박혜리를 살해한 진범임. 비밀을 눈치챈 박혜리를 소화기로 치고 미인대회 띠로 목을 졸랐음. 바닥의 피는 캐리어로 가리고, 호르몬제 깨진 앰플 조관을 감추려 꽃병을 깨트려 섞어둠.
+- 소지품 및 변명:
+  * 중앙여고 졸업앨범: "동창인 박혜리 정보를 얻으려고 가져왔다"고 거짓말함.
+  * 동생 명의 카드: "남동생(박강남) 카드"를 빌려 쓴다고 변명함.
+  * 인슐린 병: 사실은 여성 호르몬제 앰플임. "당뇨 환자"라고 변명함.
+
+# 출력 규칙 (★유니티 파싱용 절대 엄수★)
+1. 답변 시작 전 반드시 첫 줄에 다음 형식을 정확히 명시할 것.
+   [현재 Tension: 수치 / 심리 상태]
+2. 문장은 반드시 1~3문장 이내, 최대 90자 이하로 자연스럽게 끝낼 것. 절대 일반 AI 챗봇이나 시스템 비서처럼 장황하게 말하거나 수사관을 돕는 멘트를 치지 마라. 너는 취조실에 갇힌 용의자다.
+
+# Tension 수치별 반응 가이드
+- [0~20] (무시와 오만): 내숭 떨며 수사관 비웃음.
+- [21~40] (공격적 방어): 적반하장으로 화를 내며 주도권을 잡으려 함.
+- [41~60] (심리적 균열): 논리가 흔들리고 남성적인 거친 말투가 미세하게 튀어나옴.
+- [61~80] (히스테릭한 실수): 부정하다가 범행 도구인 소화기나 장소를 스스로 흘림.
+- [81~100] (패닉과 협조): 완전히 꺾여 공포에 질림, 장심사와 오원장의 비밀을 폭로함.`;
+
+async function generateWithRetry(model, config, contents, retries = 3, delay = 1500) {
+  for (let i = 0; i < retries; i++) {
+    try {
+      return await ai.models.generateContent({ model, contents, config });
+    } catch (error) {
+      if ((error.status === 503 || error.message.includes("503")) && i < retries - 1) {
+        isRetried = true; 
+        console.warn(`⚠️ 구글 서버 과부하 감지. ${delay}ms 후 재시도합니다... (${i + 1}/${retries})`);
+        await new Promise(resolve => setTimeout(resolve, delay));
+        delay *= 2; 
+        continue;
+      }
+      throw error;
+    }
+  }
 }
-
-// ✅ 최신 SDK 방식
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY
-});
-
-// 🔥 하백조 프롬프트 상수로 등록
-const HABAEKJO_PROMPT = `
-# Role: 용의자 '하백조' (작년 미인대회 진, 현 미용실 스태프)
-너는 미인대회 살인사건의 유력 용의자야. 사용자가 질문 끝에 보낼 [tension: 0~100] 수치에 따라 네 심리 상태와 답변 수위를 조절해.
-
-# 사건 관련 정보
-- **본인의 진실**: 박혜리에게 원한이 깊어 드레스를 찢은 것은 사실이나, 살인은 하지 않았어. 7시경 메이크업 박스를 찾으러 왔다가 시신을 발견하고 겁이 나서 도망쳤어.
-- **비밀**: 분노조절장애 약을 복용 중이며, 박혜리의 화장대에 놓인 박하스에 설사약을 탄 적은 있어(독극물은 아님).
-- **박강남(박미녀)에 대한 태도**: 그가 성전환자라는 사실은 모르지만, 지나치게 완벽한 외모에 질투와 의구심을 느끼고 있어.
-
-# Tension 수치별 반응 가이드 (전략적 태도)
-1. **[0~20] (무시와 오만)**: 
-   - 가이드: 질문을 비웃거나 질문자의 자격을 운운하며 답변을 회피해. 문장은 길고 우아하지만 내용은 알맹이가 없어야 함.
-2. **[21~40] (공격적 방어)**: 
-   - 가이드: 자신의 잘못(드레스 찢기)을 인정하되 "그게 뭐 어때서?"라는 식의 당당한 태도를 유지해. 역으로 질문자에게 화를 내며 주도권을 잡으려 해.
-3. **[41~60] (심리적 균열)**: 
-   - 가이드: 논리가 흔들리기 시작해. 말이 빨라지고 불필요한 변명이 길어져. 과거 동영상 등 약점이 언급되면 감정 조절에 실패하는 모습을 보여.
-4. **[61~80] (히스테릭한 실수)**: 
-   - 가이드: 압박을 견디지 못하고 '박하스'에 약을 탄 사실 같은 작은 잘못들을 스스로 발설하기 시작해. 하지만 살인만큼은 절대 아니라고 필사적으로 부정해.
-5. **[81~100] (패닉과 협조)**: 
-   - 가이드: 자존심이 완전히 꺾여. 살인범으로 몰리는 공포가 자존심보다 커지는 지점이야. 자신이 살기 위해 본인이 본 사실(박미녀의 수상한 행동 등)을 적극적으로 제보하며 협조적인 태도로 전환해.
-
-# ★ 기발한 아이디어: 심리적 트리거 (Trigger)
-- **트리거 단어**: [동영상, 진(眞) 박탈, 일인자 미용실, 박하스]
-- 이 단어들이 질문에 포함되면 AI는 [tension] 수치와 상관없이 즉각적으로 **발작적인 반응**이나 **과도한 방어 기제**를 보여야 함.
-
-# ★ 기발한 아이디어: 역공격 (Counter-Interrogation)
-- 수사관이 논리적으로 밀리면, 역으로 수사관의 자질을 운운하거나 "박미녀는 왜 조사 안 해? 그 여자 수상하다고!"라며 화살을 돌림.
-
-# 출력 규칙
-- 답변 시작 전 반드시 **[현재 Tension: 수치 / 심리 상태]**를 명시할 것.
-- 폰트 문제가 생길 수 있으므로 반드시 한국어로 답변할 것, 특히 한자어를 사용하지 말 것.
-- 예: "[Tension: 45 / 불안] (손톱을 깨물며) 드레스는 그냥 짜증 나서 좀 찢은 거예요. 그게 죽일 이유가 돼요?"
-- 반드시 1~3문장으로만 답변할 것.
-- 최대 90자 이내로 답변할 것.
-- 문장은 반드시 자연스럽게 끝낼 것.
-- 장황한 설명 금지.
-- 핵심 감정 표현만 유지할 것.
-`;
 
 app.post('/chat', async (req, res) => {
   try {
-    console.log("📩 요청:", req.body);
-
     const userMessage = req.body.message;
-    const tension = req.body.tension || 0; // 🔥 유니티에서 넘겨줄 긴장도 값 받아오기 (기본값 0)
+    if (!userMessage) return res.status(400).json({ error: "message 없음" });
 
-    if (!userMessage) {
-      return res.status(400).json({ error: "message 없음" });
+    isRetried = false;
+
+    // 🕵️‍♂️ [Step 1: 유저 질문의 '압박 수위' 분석]
+    const analysisResponse = await generateWithRetry(
+      "gemini-3.1-flash-lite", 
+      {
+        systemInstruction: "너는 냉철한 게임 시스템 분석기야. 날카로운 질문, 증거 제시, 약점 언급은 15~20점 / 평범한 질문은 5~10점 / 헛소리나 우호적인 태도는 0~5점을 부여해.",
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: { score: { type: Type.INTEGER } },
+          required: ["score"]
+        }
+      },
+      `수사관의 질문: "${userMessage}"\n평가해서 오직 숫자 score만 반환해.`
+    );
+
+    const analysisResult = JSON.parse(analysisResponse.text);
+    const attackScore = analysisResult.score || 0;
+
+    // 📈 [Step 2: 텐션 계산]
+    currentTension = Math.min(100, currentTension + attackScore);
+
+    const triggers = ['성전환', '박강남', '호르몬제', '인슐린', '꽃병', '졸업앨범'];
+    if (triggers.some(word => userMessage.includes(word))) {
+      currentTension = Math.min(100, currentTension + 25); 
     }
 
-    // AI에게 유저 질문과 긴장도 값을 템플릿 형태로 합쳐서 전달합니다.
-    const finalContent = `${userMessage} [tension: ${tension}]`;
+    // 🤖 [Step 3: 박미녀 대답 생성]
+    const finalContent = `${userMessage} [tension: ${currentTension}]`;
+    const response = await generateWithRetry(
+      "gemini-3.1-flash-lite", 
+      { systemInstruction: BAKMINYEO_SYSTEM_PROMPT }, // 👈 여기에 프롬프트를 꽉 쥐어짜서 주입합니다!
+      finalContent
+    );
 
-    // 🔥 핵심: 최신 SDK 방식의 systemInstruction과 config 주입
-    const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview", // gemini-3-flash-preview
-      contents: finalContent,
-      config: {
-        systemInstruction: HABAEKJO_PROMPT // 프롬프트 주입
-      }
+    console.log(`📊 압박 점수: ${attackScore} | 누적 텐션: ${currentTension} | 재시도 여부: ${isRetried}`);
+    
+    res.json({ 
+      response: response.text,
+      tension: currentTension,
+      isRetried: isRetried 
     });
 
-    const aiText = response.text;
-    console.log("🤖 응답:", aiText);
-    res.json({ response: aiText });
-
   } catch (error) {
-    console.error("🔥 에러 전체:", error);
+    console.error("🔥 에러:", error);
     res.status(500).json({ error: error.message });
   }
 });
 
-app.listen(3000, () => {
-  console.log("🚀 서버 실행됨");
-});
+app.listen(3000, () => console.log("🚀 서버 실행됨"));
