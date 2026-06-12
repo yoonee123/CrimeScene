@@ -1,9 +1,9 @@
 using UnityEngine;
 
-public class InterrogationTrigger : MonoBehaviour
+public class Inter_Trigger : MonoBehaviour
 {
     public GameObject interrogationUI;
-    public InterrogationManager interrogationManager;
+    public Inter_Manager interrogationManager;
 
     private bool playerInside;
 
