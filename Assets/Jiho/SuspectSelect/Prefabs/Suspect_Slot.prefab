@@ -11,6 +11,8 @@ GameObject:
   - component: {fileID: 638492838219223662}
   - component: {fileID: 1334014444158284723}
   - component: {fileID: 5112154510901140643}
+  - component: {fileID: -482622996703026677}
+  - component: {fileID: 327159712254970882}
   m_Layer: 5
   m_Name: Suspect_Slot
   m_TagString: Untagged
@@ -26,7 +28,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2228761024180130107}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 25.21}
+  m_LocalPosition: {x: 0, y: 0, z: 25.209997}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -40,7 +42,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: 635.112, y: 220.98999}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1334014444158284723
 CanvasRenderer:
@@ -64,7 +66,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
   m_Color: {r: 0.7735849, g: 0.7735849, b: 0.7735849, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -80,6 +82,36 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &-482622996703026677
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2228761024180130107}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eaca1fc03de4f314386b09a5f224bc0e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  nameText: {fileID: 1671729248874162961}
+  stateText: {fileID: 3048922900839498907}
+  interrogateButton: {fileID: 4728787522758103171}
+--- !u!114 &327159712254970882
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2228761024180130107}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eaca1fc03de4f314386b09a5f224bc0e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  nameText: {fileID: 1671729248874162961}
+  stateText: {fileID: 0}
+  interrogateButton: {fileID: 4728787522758103171}
 --- !u!1 &3737977796287257635
 GameObject:
   m_ObjectHideFlags: 0
@@ -222,8 +254,9 @@ MonoBehaviour:
       m_Calls: []
   m_text: 'Name : jang simsa'
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: abf8e0f00a7d6f140bc34671903dd48c, type: 2}
+  m_sharedMaterial: {fileID: -4935765190048164414, guid: abf8e0f00a7d6f140bc34671903dd48c,
+    type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -358,8 +391,9 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\uC2EC\uBB38\uD558\uAE30"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: abf8e0f00a7d6f140bc34671903dd48c, type: 2}
+  m_sharedMaterial: {fileID: -4935765190048164414, guid: abf8e0f00a7d6f140bc34671903dd48c,
+    type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -615,8 +649,9 @@ MonoBehaviour:
       m_Calls: []
   m_text: "* 0\uBC88 \uC2EC\uBB38\uD55C \uC6A9\uC758\uC790"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: abf8e0f00a7d6f140bc34671903dd48c, type: 2}
+  m_sharedMaterial: {fileID: -4935765190048164414, guid: abf8e0f00a7d6f140bc34671903dd48c,
+    type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -640,8 +675,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 25
-  m_fontSizeBase: 25
+  m_fontSize: 20
+  m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -751,8 +786,9 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\uB0B4\uBCF4\uB0B4\uAE30"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: abf8e0f00a7d6f140bc34671903dd48c, type: 2}
+  m_sharedMaterial: {fileID: -4935765190048164414, guid: abf8e0f00a7d6f140bc34671903dd48c,
+    type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
