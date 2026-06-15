@@ -10,7 +10,11 @@ public class SuspectEntrance : MonoBehaviour
     public float moveSpeed = 2.0f;         // 걷는 속도
     public float rotationSpeed = 5.0f;     // 회전 속도
     public float stopDistance = 0.1f;      // 의자 앞 도착 판정 거리
-    public float YAxisFixAngle = 3f;              // 앉기 직전 Y축 각도 고정값
+    public float YAxisFixAngle = 3f;       // 앉기 직전 Y축 각도 고정값
+
+    [Header("용의자 착석 완료 후 띄울 심문 채팅 UI")]
+    // 🔴 [핵심 추가]: 용의자가 착석 완료 시 띄워줄 Inter_UI 스크립트를 연결합니다.
+    public Inter_UI interrogationUI; 
 
     private bool isArrived = false;
     private bool isMoving = false; // 중복 실행 방지용 플래그
@@ -20,10 +24,9 @@ public class SuspectEntrance : MonoBehaviour
         animator = GetComponent<Animator>();
     }
 
-    [ContextMenu("의자로 이동 시키기")] // 💡 인스펙터 컴포넌트 우클릭으로 테스트 가능!
+    [ContextMenu("의자로 이동 시키기")] 
     public void TriggerWalkToChair()
     {
-        // 이미 이동 중이거나 목적지에 도착했다면 중복 실행 방지
         if (isMoving || isArrived) 
         {
             Debug.LogWarning("용의자가 이미 이동 중이거나 의자에 도착한 상태입니다.");
@@ -70,7 +73,7 @@ public class SuspectEntrance : MonoBehaviour
 
         animator.SetBool("isWalking", false);
 
-        // [플레이어 정면 바라보도록 회전 루프] -> 팀장님이 만족하신 원본 1초 딜레이 템포 유지!
+        // [플레이어 정면 바라보도록 회전 루프]
         float rotateTime = 0f;
         while (rotateTime < 1.0f)
         {
@@ -79,13 +82,20 @@ public class SuspectEntrance : MonoBehaviour
             yield return null;
         }
 
-        // 🎯 [핵심 수정] 1초간 정면을 노려본 뒤, 앉기 직전에 Y축 각도를 칼같이 YAxisFixAngle로 고정하여 삐딱함을 방지합니다.
+        // 앉기 직전에 Y축 각도를 칼같이 고정
         transform.eulerAngles = new Vector3(transform.eulerAngles.x, YAxisFixAngle, transform.eulerAngles.z);
 
         // [앉기 애니메이션 발동]
+        // SuspectEntrance.cs 루틴 최하단부 예시
         animator.SetBool("isSitting", true);
-        isMoving = false; // 이동 프로세스 종료
-        
-        Debug.Log("용의자가 정면을 지시한 뒤 정확히 Y:" + YAxisFixAngle + "도 방향으로 착석했습니다.");
+        isMoving = false; 
+
+        Debug.Log("용의자 착석 완료 -> 심문 UI 세팅 프로세스 시작");
+
+        Inter_Manager interManager = FindObjectOfType<Inter_Manager>();
+        if (interManager != null)
+        {
+            interManager.SetSuspectArrived(true);
+        }
     }
 }

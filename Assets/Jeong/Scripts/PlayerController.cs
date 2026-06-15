@@ -14,7 +14,11 @@ public class PlayerController : MonoBehaviour
     public float gravity = 9.81f;       // 중력의 세기
     private float verticalVelocity = 0f; // 현재 수직(y축) 속도
 
-    private CharacterController cc; // 🔥 캐릭터 컨트롤러 컴포넌트 변수
+    // 🔴 [핵심 추가]: UI(용의자 선택창 등)가 켜졌을 때 조작을 차단하기 위한 플래그
+    [HideInInspector] // 인스펙터창이 복잡해지지 않게 숨겨두지만 다른 스크립트에서 접근 가능하게 설정
+    public bool isUIActive = false; 
+
+    private CharacterController cc; 
     private Transform cameraTransform;
     private float verticalRotation = 0f;
     private float defaultCameraY = 0f;
@@ -25,15 +29,24 @@ public class PlayerController : MonoBehaviour
         cameraTransform = Camera.main.transform;
         defaultCameraY = cameraTransform.localPosition.y;
 
+        // 게임 시작 시 초기 마우스 세팅
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
-        // 🔥 캐릭터 컨트롤러 컴포넌트 가져오기
         cc = GetComponent<CharacterController>();
     }
 
     void Update()
     {
+        // UI가 켜져 있으면 마우스를 풀고, 아래의 모든 움직임/시선 조작을 올스톱 시킵니다.
+        if (isUIActive)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            return; // 💥 W, A, S, D 및 마우스 회전 완벽 봉쇄!
+        }
+
+        // UI가 꺼지면 비로소 실행되는 인게임 조작
         HandleRotation();
         HandleMovement();
         HandleHeadBobbing();
@@ -56,32 +69,26 @@ public class PlayerController : MonoBehaviour
         float moveX = Input.GetAxisRaw("Horizontal"); // A, D
         float moveZ = Input.GetAxisRaw("Vertical");   // W, S
 
-        // 1. 플레이어의 앞뒤좌우 수평 이동 벡터 계산
         Vector3 moveDirection = (transform.forward * moveZ) + (transform.right * moveX);
         Vector3 horizontalVelocity = moveDirection.normalized * moveSpeed;
 
-        // 2. 캐릭터 컨트롤러가 바닥(IsGrounded)에 닿아있는지 체크
         if (cc.isGrounded)
         {
-            // 바닥에 안정적으로 붙어있을 때는 수직 속도를 거의 0으로 초기화 (약간의 하향 리셋)
             verticalVelocity = -0.5f; 
         }
         else
         {
-            // 공중에 떠 있는 상태(의자 위에서 떨어질 때 등)라면 중력 수치를 계속 누적하여 아래로 떨어뜨림
             verticalVelocity -= gravity * Time.deltaTime;
         }
 
-        // 3. 수평 속도와 수직(중력) 속도를 최종 합체
         Vector3 finalVelocity = horizontalVelocity;
         finalVelocity.y = verticalVelocity;
 
-        // 4. 캐릭터 컨트롤러를 최종 이동시킴
         cc.Move(finalVelocity * Time.deltaTime);
     }
+
     void HandleHeadBobbing()
     {
-        // 캐릭터 컨트롤러가 실제로 움직이고 있을 때 (속도가 0이 아닐 때) 흔들림 적용
         if (cc.velocity.magnitude > 0.1f)
         {
             timer += Time.deltaTime * bobbingSpeed;
