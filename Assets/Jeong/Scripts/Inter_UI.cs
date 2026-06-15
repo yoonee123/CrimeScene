@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro; // TMP 인풋필드를 쓰신다면 필수!
+using TMPro;
 
 public class Inter_UI : MonoBehaviour
 {
@@ -17,14 +17,16 @@ public class Inter_UI : MonoBehaviour
         HideUI();
     }
 
-    // 🎯 심문 연출이 끝났을 때 매니저가 호출할 함수
-    public void ShowUI(float initialTension)
+    // 🎯 [수정]: 용의자가 착석을 완료했을 때 'SuspectEntrance'가 이 오브젝트 자체를 켠 뒤, 세팅을 위해 호출할 함수
+    public void SetupInterrogationUI(float initialTension)
     {
-        mainPanel.SetActive(true);
-        tensionSlider.gameObject.SetActive(true);
-
+        // 🔴 [수정] 이제 패널 활성화는 부모나 Entrance가 담당하므로, 여기서는 값 세팅과 편의 기능만 수행합니다.
+        
         // 서버에서 관리하는 기본 긴장도 값(예: 10)으로 슬라이더 초기화
-        tensionSlider.value = initialTension;
+        if (tensionSlider != null)
+        {
+            tensionSlider.value = initialTension;
+        }
 
         // 🖱️ 1인칭 게임 특성상 마우스를 화면에 가둬뒀을 확률이 높으므로, 커서를 해제해 줍니다.
         Cursor.lockState = CursorLockMode.None;
@@ -37,11 +39,11 @@ public class Inter_UI : MonoBehaviour
         }
     }
 
-    // 심문이 완전히 종료되거나 용의자가 체포되었을 때 꺼줄 함수
+    // 심문이 완전히 종료되거나 용의자가 체포되었을 때 깔끔하게 다 꺼줄 함수
     public void HideUI()
     {
-        mainPanel.SetActive(false);
-        tensionSlider.gameObject.SetActive(false);
+        if (mainPanel != null) mainPanel.SetActive(false);
+        if (tensionSlider != null) tensionSlider.gameObject.SetActive(false);
 
         // 다시 인게임 1인칭 시점으로 돌리기 위해 커서 숨김
         Cursor.lockState = CursorLockMode.Locked;
@@ -51,7 +53,9 @@ public class Inter_UI : MonoBehaviour
     // 📈 나중에 서버 통신 결과로 텐션 값이 바뀔 때마다 슬라이더를 밀어줄 함수
     public void UpdateTensionSlider(float targetTension)
     {
-        // 0~100 스케일링 (슬라이더의 Min: 0, Max: 100 확인 필수!)
-        tensionSlider.value = targetTension; 
+        if (tensionSlider != null)
+        {
+            tensionSlider.value = targetTension; 
+        }
     }
 }

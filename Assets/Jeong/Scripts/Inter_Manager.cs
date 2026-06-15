@@ -23,6 +23,14 @@ public class Inter_Manager : MonoBehaviour
 
     private bool isInterrogating = false;
     public GameObject interrogationTrigger;
+    private bool isPlayerSeated = false;  // 플레이어 착석 완료 여부
+    private bool isSuspectSeated = false; // 용의자 착석 완료 여부
+    
+    public void SetSuspectArrived(bool arrived)
+    {
+        isSuspectSeated = arrived;
+        CheckAndOpenInterrogationUI(); // 둘 다 앉았는지 매번 체크
+    }
 
     public void StartInterrogation()
     {
@@ -108,19 +116,35 @@ public class Inter_Manager : MonoBehaviour
 
         yield return new WaitForSeconds(0.5f);
 
-        //-----------------------------------
-        // 🎉 3단계 : 연출 종료 및 취조 UI 팝업!
-        //-----------------------------------
-        Debug.Log("심문 연출 종료 -> 채팅 UI 활성화");
-        
-        if (interrogationUI != null)
+        // 🔴 플레이어 착석 완료 상태 기록
+        isPlayerSeated = true;
+
+        // 🔴 둘 다 앉았는지 체크하고 UI를 엽니다.
+        CheckAndOpenInterrogationUI();
+    }
+
+        // 💥 [핵심 추가]: 플레이어와 용의자가 '둘 다' 자리에 앉았을 때만 심문 채팅 UI를 안전하게 오픈!
+    private void CheckAndOpenInterrogationUI()
+    {
+        if (isPlayerSeated && isSuspectSeated)
         {
-            // 서버에 세팅해둔 초기 텐션 수치(10)를 매개변수로 주면서 화면에 오픈!
-            interrogationUI.ShowUI(10f); 
+            Debug.LogWarning("🎉 플레이어와 용의자가 모두 자리에 착석했습니다! 심문 채팅 UI를 오픈합니다.");
+
+            if (interrogationUI != null)
+            {
+                if (interrogationUI.mainPanel != null) interrogationUI.mainPanel.SetActive(true);
+                if (interrogationUI.tensionSlider != null) interrogationUI.tensionSlider.gameObject.SetActive(true);
+
+                interrogationUI.SetupInterrogationUI(10f); // 마우스 커서 해제 및 인풋필드 포커싱
+            }
+            
+            // 다음 심문을 위해 상태 리셋 (선택 사항)
+            isPlayerSeated = false;
+            isSuspectSeated = false;
         }
         else
         {
-            Debug.LogError("Inter_Manager에 Inter_UI 스크립트가 할당되지 않았습니다!");
+            Debug.Log($"[착석 대기 중] 플레이어 착석: {isPlayerSeated} | 용의자 착석: {isSuspectSeated}");
         }
     }
 }
