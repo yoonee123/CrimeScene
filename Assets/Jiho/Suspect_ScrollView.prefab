@@ -155,8 +155,8 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 6529971482723867990}
   m_HandleRect: {fileID: 0}
   m_Direction: 2
-  m_Value: 1
-  m_Size: 0.79383695
+  m_Value: 1.0000036
+  m_Size: 0.78125674
   m_NumberOfSteps: 0
   m_OnValueChanged:
     m_PersistentCalls:
@@ -319,8 +319,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: 21300000, guid: cb2bd4b82aaf5de4b8be69de86cda39f, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -398,7 +398,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -6.905, y: 0.00005698204}
+  m_AnchoredPosition: {x: -6.905, y: -0.0009632656}
   m_SizeDelta: {x: -1.375, y: 0}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &8536720692213595249
@@ -416,7 +416,7 @@ MonoBehaviour:
   m_Padding:
     m_Left: 5
     m_Right: 5
-    m_Top: 10
+    m_Top: 90
     m_Bottom: 0
   m_ChildAlignment: 0
   m_Spacing: 10
