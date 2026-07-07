@@ -148,7 +148,7 @@ GameObject:
   - component: {fileID: 3495730127731446304}
   - component: {fileID: 7375003438657038442}
   m_Layer: 5
-  m_Name: Ai_Message 1
+  m_Name: player_Message1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -187,7 +187,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Padding:
-    m_Left: 70
+    m_Left: 10
     m_Right: 0
     m_Top: 0
     m_Bottom: 0
@@ -237,7 +237,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 127.5, y: -0}
+  m_AnchoredPosition: {x: 67.5, y: -0}
   m_SizeDelta: {x: 115, y: 0}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!222 &3214198955270824001
@@ -268,7 +268,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: d950d13c0bff9354297594fcca4f8a41, type: 3}
+  m_Sprite: {fileID: 21300000, guid: b9190badfddbb324daf418d21e2f379d, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
