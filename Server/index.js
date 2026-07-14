@@ -4,7 +4,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import mysql from 'mysql2/promise'; // 지호 님의 비동기 MySQL 라이브러리
 import { GoogleGenAI, Type } from "@google/genai";
-
+ 
 dotenv.config();
 
 const app = express();
@@ -141,11 +141,12 @@ app.post('/api/chat', async (req, res, next) => {
 // DB 연결 상태 테스트 라우트
 app.get('/api/test-db', async (req, res, next) => {
     try {
-        const [rows] = await pool.query('SELECT NOW() AS current_time');
+        const [rows] = await pool.query('SELECT NOW() AS db_time');
+
         res.json({
             success: true,
             message: "MySQL 데이터베이스와 성공적으로 연결되었습니다!",
-            db_time: rows[0].current_time
+            db_time: rows[0].db_time
         });
     } catch (error) {
         next(error);
@@ -156,7 +157,7 @@ app.get('/api/test-db', async (req, res, next) => {
 app.get('/api/suspects', async (req, res, next) => {
     try {
         const [rows] = await pool.query(
-            'SELECT suspect_id, name, profile, relations, arrest_status FROM Suspects'
+            'SELECT suspect_id, name, profile, relations, arrest_status FROM suspects'
         );
         res.json({
             success: true,
@@ -172,7 +173,7 @@ app.get('/api/suspects', async (req, res, next) => {
 app.get('/api/inventory', async (req, res, next) => {
     try {
         const [rows] = await pool.query(
-            'SELECT item_id, item_name, desc_after, is_used_in_int FROM Items'
+            'SELECT item_id, item_name, desc_after, is_used_in_int FROM items'
         );
         res.json({
             success: true,
@@ -194,7 +195,7 @@ app.post('/api/inventory/use', async (req, res, next) => {
 
     try {
         const [result] = await pool.query(
-            'UPDATE Items SET is_used_in_int = TRUE WHERE item_id = ?',
+            'UPDATE items SET is_used_in_int = TRUE WHERE item_id = ?',
             [item_id]
         );
 
@@ -238,6 +239,6 @@ app.use((err, req, res, next) => {
 app.listen(PORT, () => {
     console.log(`==================================================`);
     console.log(`  CRIME SCENE 통합 API 서버가 대성공적으로 열렸습니다!`);
-    console.log(`  구동 중인 주소: http://localhost:${PORT}`);
+    console.log(`Server listening on port ${PORT}`);
     console.log(`==================================================`);
 });
