@@ -44,7 +44,7 @@ public class ChatManager : MonoBehaviour
         GameObject pendingBubble = CreateMessage(aiMessagePrefab, "음. . .");
 
         // 로컬 혹은 AWS 서버 주소 (서윤 님 세팅에 맞게 변경 가능)
-        string url = "http://localhost:3000/api/chat"; 
+        string url = "http://54.180.25.152:3000/api/chat";
         
         // 규격에 맞게 JSON 바디 조립
         string json = "{\"message\":\"" + message + "\"}";
