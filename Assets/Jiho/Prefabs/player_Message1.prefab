@@ -65,10 +65,10 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uC548\uB155\uD558\uC138\uC5EC "
+  m_text: "\uC548\uB155\uD558\uC138\uC5EC \u315C\u315C\u315C\u315C\u315C\u315C\u315C\u315C\u315C\u315C\u315C\u315C\u315C\u315C\u315C\u315C\u315C\u315C\u315C\u315C\u315C\u315C\u315C\u315C\u315C"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: abf8e0f00a7d6f140bc34671903dd48c, type: 2}
-  m_sharedMaterial: {fileID: -4935765190048164414, guid: abf8e0f00a7d6f140bc34671903dd48c,
+  m_fontAsset: {fileID: 11400000, guid: 91bcbb535e2de5f4494bd9b71aaad8ad, type: 2}
+  m_sharedMaterial: {fileID: -4935765190048164414, guid: 91bcbb535e2de5f4494bd9b71aaad8ad,
     type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
@@ -109,17 +109,15 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 1
+  m_enableWordWrapping: 1
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}
   parentLinkedComponent: {fileID: 0}
   m_enableKerning: 0
-  m_ActiveFontFeatures: 6e72656b
   m_enableExtraPadding: 0
   checkPaddingRequired: 0
   m_isRichText: 1
-  m_EmojiFallbackSupport: 1
   m_parseCtrlCharacters: 1
   m_isOrthographic: 1
   m_isCullingEnabled: 0
