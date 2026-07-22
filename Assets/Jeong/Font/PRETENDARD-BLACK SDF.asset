@@ -118,11 +118,11 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 71c1514a6bd24e1e882cebbe1904ce04, type: 3}
-  m_Name: Pretendard-Black SDF
+  m_Name: PRETENDARD-BLACK SDF
   m_EditorClassIdentifier: 
-  hashCode: 335131426
+  hashCode: 1179513520
   material: {fileID: -4935765190048164414}
-  materialHashCode: 1813629890
+  materialHashCode: 481872528
   m_Version: 1.1.0
   m_SourceFontFileGUID: 584fdab2d9ab08e4992ff79f7ab767d0
   m_SourceFontFile_EditorRef: {fileID: 12800000, guid: 584fdab2d9ab08e4992ff79f7ab767d0,
