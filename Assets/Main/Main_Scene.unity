@@ -1325,6 +1325,7 @@ MonoBehaviour:
   sittingCameraHeight: 3.5
   verticalRot: 20
   interrogationUI: {fileID: 1817276934}
+  suspectSelectUI: {fileID: 540049524}
   interrogationTrigger: {fileID: 1247991383}
 --- !u!1 &782074784
 GameObject:

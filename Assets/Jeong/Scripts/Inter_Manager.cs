@@ -18,18 +18,54 @@ public class Inter_Manager : MonoBehaviour
     public float sittingCameraHeight = 1.2f;
     public float verticalRot = 10f;
 
-    [Header("추가된 UI 컴포넌트 연동")]
-    public Inter_UI interrogationUI; // 👈 방금 만든 UI 스크립트 연결 변수
+    [Header("UI 컴포넌트 연동")]
+    public Inter_UI interrogationUI; // 심문 메인 UI
+    public GameObject suspectSelectUI; // 용의자 선택 목록 UI 패널
 
-    private bool isInterrogating = false;
+    [Header("트리거 및 상태 관리")]
     public GameObject interrogationTrigger;
-    private bool isPlayerSeated = false;  // 플레이어 착석 완료 여부
-    private bool isSuspectSeated = false; // 용의자 착석 완료 여부
-    
-    public void SetSuspectArrived(bool arrived)
+    private bool isInterrogating = false;
+    private bool isPlayerSeated = false;
+    private bool isSuspectSeated = false;
+
+    private void Start()
     {
-        isSuspectSeated = arrived;
-        CheckAndOpenInterrogationUI(); // 둘 다 앉았는지 매번 체크
+        // 💡 [핵심] 게임 시작 시 UI들을 강제로 끄고 플레이어 상태를 100% 정상 이동 상태로 초기화!
+        if (suspectSelectUI != null) suspectSelectUI.SetActive(false);
+        if (interrogationUI != null && interrogationUI.mainPanel != null) interrogationUI.mainPanel.SetActive(false);
+        if (interrogationUI != null && interrogationUI.tensionSlider != null) interrogationUI.tensionSlider.gameObject.SetActive(false);
+
+        isInterrogating = false;
+        isPlayerSeated = false;
+        isSuspectSeated = false;
+
+        if (playerController != null)
+        {
+            playerController.isUIActive = false;
+            playerController.SetCursorLock(true);
+        }
+    }
+
+    private void Update()
+    {
+        // 💡 에디터 상에서 Hierarchy로 UI를 수동으로 켰다 껐다 할 때도 플레이어 제어를 동적으로 동기화
+        UpdatePlayerControlState();
+    }
+
+    /// <summary>
+    /// UI의 실제 활성화 여부(activeInHierarchy)를 감지하여 플레이어 제어 플래그를 갱신
+    /// </summary>
+    public void UpdatePlayerControlState()
+    {
+        bool isSelectUIOn = (suspectSelectUI != null && suspectSelectUI.activeInHierarchy);
+        bool isChatUIOn = (interrogationUI != null && interrogationUI.mainPanel != null && interrogationUI.mainPanel.activeInHierarchy);
+
+        bool shouldBlockPlayer = isSelectUIOn || isChatUIOn || isInterrogating;
+
+        if (playerController != null)
+        {
+            playerController.isUIActive = shouldBlockPlayer;
+        }
     }
 
     public void StartInterrogation()
@@ -38,18 +74,18 @@ public class Inter_Manager : MonoBehaviour
             return;
 
         isInterrogating = true;
-        interrogationTrigger.SetActive(false);
+        if (interrogationTrigger != null)
+            interrogationTrigger.SetActive(false);
 
         StartCoroutine(MoveToSeatRoutine());
     }
 
     private IEnumerator MoveToSeatRoutine()
     {
-        playerController.enabled = false;
+        // 착석 연출 동안 조작 차단
+        if (playerController != null) playerController.isUIActive = true;
 
-        //-----------------------------------
-        // 1단계 : 의자 앞까지 이동
-        //-----------------------------------
+        // 1-1. 의자 앞 이동
         Vector3 startPos = player.position;
         Quaternion startRot = player.rotation;
 
@@ -85,14 +121,9 @@ public class Inter_Manager : MonoBehaviour
         player.rotation = approachPoint.rotation;
         playerController.SetVerticalRotation(verticalRot);
 
-        //-----------------------------------
-        // 잠깐 멈춤
-        //-----------------------------------
         yield return new WaitForSeconds(0.3f);
 
-        //-----------------------------------
-        // 2단계 : 착석 연출
-        //-----------------------------------
+        // 1-2. 착석 연출
         elapsed = 0f;
         float sitDuration = 0.8f;
         Vector3 sitStartPos = player.position;
@@ -116,35 +147,69 @@ public class Inter_Manager : MonoBehaviour
 
         yield return new WaitForSeconds(0.5f);
 
-        // 🔴 플레이어 착석 완료 상태 기록
+        // 🟢 플레이어 착석 완료 -> 용의자 선택 UI 오픈
         isPlayerSeated = true;
+        OpenSuspectSelectUI();
+    }
 
-        // 🔴 둘 다 앉았는지 체크하고 UI를 엽니다.
+    private void OpenSuspectSelectUI()
+    {
+        if (suspectSelectUI != null)
+        {
+            suspectSelectUI.SetActive(true);
+        }
+        else
+        {
+            Debug.LogError("🚨 [Inter_Manager] suspectSelectUI가 연결되어 있지 않습니다!");
+        }
+    }
+
+    /// <summary>
+    /// 👈 [용의자 선택 버튼 OnClick에 연결할 함수]
+    /// </summary>
+    public void OnSelectSuspect()
+    {
+        // 1. 용의자 선택 UI 닫기
+        if (suspectSelectUI != null)
+        {
+            suspectSelectUI.SetActive(false);
+        }
+
+        Debug.Log("용의자 선택 완료! 용의자가 걸어오는 로직을 시작합니다.");
+
+        // 💡 [테스트용] 만약 용의자가 걸어오는 스크립트에서 도착 신호를 보낼 준비가 안 되어 있다면,
+        // 테스트를 위해 아래 주석을 풀어 바로 도착 처리할 수도 있습니다.
+        // SetSuspectArrived(true); 
+    }
+
+    /// <summary>
+    /// 용의자가 걸어와서 의자에 착석을 완료했을 때 용의자 스크립트에서 호출하는 함수
+    /// </summary>
+    public void SetSuspectArrived(bool arrived)
+    {
+        isSuspectSeated = arrived;
+        Debug.Log($"용의자 착석 완료 신호 수신: {arrived}");
         CheckAndOpenInterrogationUI();
     }
 
-        // 💥 [핵심 추가]: 플레이어와 용의자가 '둘 다' 자리에 앉았을 때만 심문 채팅 UI를 안전하게 오픈!
+    /// <summary>
+    /// 플레이어와 용의자 둘 다 자리에 앉았을 때 심문 UI를 띄움
+    /// </summary>
     private void CheckAndOpenInterrogationUI()
     {
+        Debug.Log($"[착석 상태 점검] 플레이어 착석: {isPlayerSeated} | 용의자 착석: {isSuspectSeated}");
+
         if (isPlayerSeated && isSuspectSeated)
         {
-            Debug.LogWarning("🎉 플레이어와 용의자가 모두 자리에 착석했습니다! 심문 채팅 UI를 오픈합니다.");
+            Debug.LogWarning("🎉 플레이어와 용의자 모두 착석 완료! 심문 UI를 오픈합니다.");
 
             if (interrogationUI != null)
             {
                 if (interrogationUI.mainPanel != null) interrogationUI.mainPanel.SetActive(true);
                 if (interrogationUI.tensionSlider != null) interrogationUI.tensionSlider.gameObject.SetActive(true);
 
-                interrogationUI.SetupInterrogationUI(10f); // 마우스 커서 해제 및 인풋필드 포커싱
+                interrogationUI.SetupInterrogationUI(10f);
             }
-            
-            // 다음 심문을 위해 상태 리셋 (선택 사항)
-            isPlayerSeated = false;
-            isSuspectSeated = false;
-        }
-        else
-        {
-            Debug.Log($"[착석 대기 중] 플레이어 착석: {isPlayerSeated} | 용의자 착석: {isSuspectSeated}");
         }
     }
 }

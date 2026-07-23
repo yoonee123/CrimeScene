@@ -11,45 +11,60 @@ public class PlayerController : MonoBehaviour
     public float bobbingAmount = 0.05f;
 
     [Header("중력 설정")]
-    public float gravity = 9.81f;       // 중력의 세기
-    private float verticalVelocity = 0f; // 현재 수직(y축) 속도
+    public float gravity = 9.81f;
+    private float verticalVelocity = 0f;
 
-    // 🔴 [핵심 추가]: UI(용의자 선택창 등)가 켜졌을 때 조작을 차단하기 위한 플래그
-    [HideInInspector] // 인스펙터창이 복잡해지지 않게 숨겨두지만 다른 스크립트에서 접근 가능하게 설정
+    // 🔴 UI 활성화 또는 착석 연출 등 조작 차단 플래그 (기본값 false)
+    [HideInInspector]
     public bool isUIActive = false; 
 
     private CharacterController cc; 
     private Transform cameraTransform;
     private float verticalRotation = 0f;
-    private float defaultCameraY = 0f;
+    private float currentDefaultCameraY = 0f; 
     private float timer = 0f;
 
     void Start()
     {
         cameraTransform = Camera.main.transform;
-        defaultCameraY = cameraTransform.localPosition.y;
-
-        // 게임 시작 시 초기 마우스 세팅
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
-
+        currentDefaultCameraY = cameraTransform.localPosition.y;
         cc = GetComponent<CharacterController>();
+
+        // 💡 시작 시 확실하게 커서를 가두고 조작 차단 플래그 초기화
+        isUIActive = false;
+        SetCursorLock(true);
     }
 
     void Update()
     {
-        // UI가 켜져 있으면 마우스를 풀고, 아래의 모든 움직임/시선 조작을 올스톱 시킵니다.
+        // 💡 UI가 켜져 있거나 조작 차단 상태일 때
         if (isUIActive)
         {
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-            return; // 💥 W, A, S, D 및 마우스 회전 완벽 봉쇄!
+            SetCursorLock(false); // 마우스 커서 해제
+            return; // 이동 및 회전 완벽 차단
         }
 
-        // UI가 꺼지면 비로소 실행되는 인게임 조작
+        // 💡 평상시 인게임 상태일 때 마우스 커서 가두기
+        SetCursorLock(true);
+
         HandleRotation();
         HandleMovement();
         HandleHeadBobbing();
+    }
+
+    // 마우스 커서 상태 제어 헬퍼 함수
+    public void SetCursorLock(bool isLocked)
+    {
+        if (isLocked)
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+        else
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
     }
 
     void HandleRotation()
@@ -66,8 +81,8 @@ public class PlayerController : MonoBehaviour
 
     void HandleMovement()
     {
-        float moveX = Input.GetAxisRaw("Horizontal"); // A, D
-        float moveZ = Input.GetAxisRaw("Vertical");   // W, S
+        float moveX = Input.GetAxisRaw("Horizontal");
+        float moveZ = Input.GetAxisRaw("Vertical");
 
         Vector3 moveDirection = (transform.forward * moveZ) + (transform.right * moveX);
         Vector3 horizontalVelocity = moveDirection.normalized * moveSpeed;
@@ -92,13 +107,13 @@ public class PlayerController : MonoBehaviour
         if (cc.velocity.magnitude > 0.1f)
         {
             timer += Time.deltaTime * bobbingSpeed;
-            float newY = defaultCameraY + Mathf.Sin(timer) * bobbingAmount;
+            float newY = currentDefaultCameraY + Mathf.Sin(timer) * bobbingAmount;
             cameraTransform.localPosition = new Vector3(cameraTransform.localPosition.x, newY, cameraTransform.localPosition.z);
         }
         else
         {
             timer = 0f;
-            Vector3 targetPosition = new Vector3(cameraTransform.localPosition.x, defaultCameraY, cameraTransform.localPosition.z);
+            Vector3 targetPosition = new Vector3(cameraTransform.localPosition.x, currentDefaultCameraY, cameraTransform.localPosition.z);
             cameraTransform.localPosition = Vector3.Lerp(cameraTransform.localPosition, targetPosition, Time.deltaTime * 5f);
         }
     }
@@ -111,6 +126,7 @@ public class PlayerController : MonoBehaviour
 
     public void SetCameraHeight(float height)
     {
+        currentDefaultCameraY = height;
         cameraTransform.localPosition = new Vector3(
             cameraTransform.localPosition.x,
             height,
