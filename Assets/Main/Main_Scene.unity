@@ -240,7 +240,7 @@ PrefabInstance:
         type: 3}
       propertyPath: suspectEntrances.Array.data[0]
       value: 
-      objectReference: {fileID: 506552026}
+      objectReference: {fileID: 947629768}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -813,18 +813,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 476697879}
   m_CullTransparentMesh: 1
---- !u!114 &506552026 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1056084682539205939, guid: acf4693877ee969468636cb5d8177782,
-    type: 3}
-  m_PrefabInstance: {fileID: 3939257327285902701}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ebbb8d247d7a492458a8e856f6751284, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &521149229
 GameObject:
   m_ObjectHideFlags: 0
@@ -1736,6 +1724,18 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: -20, y: -20}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &947629768 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1056084682539205939, guid: acf4693877ee969468636cb5d8177782,
+    type: 3}
+  m_PrefabInstance: {fileID: 3939257327285902701}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ebbb8d247d7a492458a8e856f6751284, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &950625626 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 4332653159421407233, guid: 93ec3f3806cf13d4585411b95eea7abe,
@@ -4244,20 +4244,10 @@ PrefabInstance:
         type: 3}
     - target: {fileID: 319674192374796159, guid: ce32a80c301c4e345b031cf241dcb749,
         type: 3}
-      propertyPath: suspectEntrance
-      value: 
-      objectReference: {fileID: 506552026}
-    - target: {fileID: 319674192374796159, guid: ce32a80c301c4e345b031cf241dcb749,
-        type: 3}
       propertyPath: playerMessagePrefab
       value: 
       objectReference: {fileID: 6737957060689818360, guid: d661358cf6fa7284da570be0fd4fab79,
         type: 3}
-    - target: {fileID: 319674192374796159, guid: ce32a80c301c4e345b031cf241dcb749,
-        type: 3}
-      propertyPath: suspectTalkTriggers.Array.size
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: 6506955987707270524, guid: ce32a80c301c4e345b031cf241dcb749,
         type: 3}
       propertyPath: m_Name
