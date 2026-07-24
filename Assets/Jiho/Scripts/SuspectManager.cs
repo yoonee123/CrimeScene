@@ -25,7 +25,7 @@ public class StaticSuspectResponse
 
 public class SuspectManager : MonoBehaviour
 {
-    private string serverUrl = "http://localhost:3000/api/suspects";
+    private string serverUrl = "http://15.165.65.99:3000/api/suspects";
 
     [Header("용의자 선택 UI 창 자체 오브젝트")]
     // 🔴 2번 기획 반영: 버튼 클릭 즉시 꺼버릴 용의자 선택창 패널 오브젝트
