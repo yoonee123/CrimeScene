@@ -13,6 +13,7 @@ public class ChatManager : MonoBehaviour
 
     [Header("용의자 연동")]
     public SuspectEntrance suspectEntrance;
+    // [Fix] Re-import script reference for animator parameter sync
 
     [Header("용의자 대화 애니메이션")]
     public string[] suspectTalkTriggers = new string[] { "Talk1", "Talk2", "Talk3" };
