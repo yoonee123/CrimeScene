@@ -4244,10 +4244,20 @@ PrefabInstance:
         type: 3}
     - target: {fileID: 319674192374796159, guid: ce32a80c301c4e345b031cf241dcb749,
         type: 3}
+      propertyPath: suspectEntrance
+      value: 
+      objectReference: {fileID: 947629768}
+    - target: {fileID: 319674192374796159, guid: ce32a80c301c4e345b031cf241dcb749,
+        type: 3}
       propertyPath: playerMessagePrefab
       value: 
       objectReference: {fileID: 6737957060689818360, guid: d661358cf6fa7284da570be0fd4fab79,
         type: 3}
+    - target: {fileID: 319674192374796159, guid: ce32a80c301c4e345b031cf241dcb749,
+        type: 3}
+      propertyPath: suspectTalkTriggers.Array.size
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 6506955987707270524, guid: ce32a80c301c4e345b031cf241dcb749,
         type: 3}
       propertyPath: m_Name

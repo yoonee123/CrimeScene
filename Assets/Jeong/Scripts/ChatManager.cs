@@ -11,6 +11,14 @@ public class ChatManager : MonoBehaviour
     public Transform content;               
     public TMP_InputField inputField;       // 유저 텍스트 입력창
 
+    [Header("용의자 연동")]
+    public SuspectEntrance suspectEntrance;
+
+    [Header("용의자 대화 애니메이션")]
+    public string[] suspectTalkTriggers = new string[] { "Talk1", "Talk2", "Talk3" };
+
+    private Animator suspectAnimator;
+
     // JSON 파싱을 안전하게 하기 위한 내부 클래스 (서버 응답 구조 매핑)
     [System.Serializable]
     public class ServerResponse
@@ -98,6 +106,8 @@ public class ChatManager : MonoBehaviour
             // 유니티 내장 JsonUtility로 안전하게 파싱
             ServerResponse data = JsonUtility.FromJson<ServerResponse>(jsonResponse);
             string rawAiText = data.response; 
+
+            PlayRandomSuspectTalkAnimation();
             
             string cleanBodyText = ""; 
             string parsedTension = data.tension.ToString(); // 서버가 준 실제 연산된 텐션값
@@ -134,6 +144,52 @@ public class ChatManager : MonoBehaviour
         catch (System.Exception e)
         {
             Debug.LogError($"<color=red><b>[파싱 에러]</b></color> 데이터 분리 중 오류 발생: {e.Message}");
+        }
+    }
+
+    private void Awake()
+    {
+        ResolveSuspectAnimator();
+    }
+
+    private void ResolveSuspectAnimator()
+    {
+        if (suspectAnimator != null)
+        {
+            return;
+        }
+
+        if (suspectEntrance != null)
+        {
+            suspectAnimator = suspectEntrance.GetComponent<Animator>();
+        }
+
+        if (suspectAnimator == null)
+        {
+            SuspectEntrance foundSuspect = FindObjectOfType<SuspectEntrance>();
+            if (foundSuspect != null)
+            {
+                suspectAnimator = foundSuspect.GetComponent<Animator>();
+            }
+        }
+    }
+
+    // 🎲 용의자 대화 애니메이션 3개 중 하나를 완전 랜덤으로 실행
+    private void PlayRandomSuspectTalkAnimation()
+    {
+        ResolveSuspectAnimator();
+
+        if (suspectAnimator == null || suspectTalkTriggers == null || suspectTalkTriggers.Length == 0)
+        {
+            return;
+        }
+
+        int animationIndex = Random.Range(0, suspectTalkTriggers.Length);
+        string selectedTrigger = suspectTalkTriggers[animationIndex];
+
+        if (!string.IsNullOrEmpty(selectedTrigger))
+        {
+            suspectAnimator.SetTrigger(selectedTrigger);
         }
     }
 

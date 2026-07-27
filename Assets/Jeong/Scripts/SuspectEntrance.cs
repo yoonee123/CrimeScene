@@ -5,6 +5,12 @@ public class SuspectEntrance : MonoBehaviour
 {
     private Animator animator;
 
+    [Header("상체 대화 레이어")]
+    public string upperBodyLayerName = "UpperBodyTalk";
+
+    [Header("앉은 상태 대기")]
+    public string sittingIdleStateName = "Sitting Idle";
+
     [Header("이동 설정")]
     public Transform targetChairTransform; // 걸어갈 의자 앞 목적지 오브젝트
     public float moveSpeed = 2.0f;         // 걷는 속도
@@ -18,10 +24,13 @@ public class SuspectEntrance : MonoBehaviour
 
     private bool isArrived = false;
     private bool isMoving = false; // 중복 실행 방지용 플래그
+    private int upperBodyLayerIndex = -1;
 
     void Start()
     {
         animator = GetComponent<Animator>();
+        ResolveUpperBodyLayerIndex();
+        SetUpperBodyLayerWeight(0f);
     }
 
     [ContextMenu("의자로 이동 시키기")] 
@@ -33,6 +42,7 @@ public class SuspectEntrance : MonoBehaviour
             return;
         }
 
+        SetUpperBodyLayerWeight(0f);
         StartCoroutine(WalkToChairRoutine());
     }
 
@@ -88,6 +98,7 @@ public class SuspectEntrance : MonoBehaviour
         // [앉기 애니메이션 발동]
         // SuspectEntrance.cs 루틴 최하단부 예시
         animator.SetBool("isSitting", true);
+        StartCoroutine(EnableUpperBodyLayerAfterSittingIdle());
         isMoving = false; 
 
         Debug.Log("용의자 착석 완료 -> 심문 UI 세팅 프로세스 시작");
@@ -97,5 +108,76 @@ public class SuspectEntrance : MonoBehaviour
         {
             interManager.SetSuspectArrived(true);
         }
+    }
+
+    private void ResolveUpperBodyLayerIndex()
+    {
+        if (animator == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < animator.layerCount; i++)
+        {
+            if (animator.GetLayerName(i) == upperBodyLayerName)
+            {
+                upperBodyLayerIndex = i;
+                return;
+            }
+        }
+
+        upperBodyLayerIndex = -1;
+    }
+
+    public void SetUpperBodyLayerWeight(float weight)
+    {
+        if (animator == null)
+        {
+            return;
+        }
+
+        if (upperBodyLayerIndex < 0)
+        {
+            ResolveUpperBodyLayerIndex();
+        }
+
+        if (upperBodyLayerIndex >= 0)
+        {
+            animator.SetLayerWeight(upperBodyLayerIndex, Mathf.Clamp01(weight));
+        }
+    }
+
+    private IEnumerator EnableUpperBodyLayerAfterSittingIdle()
+    {
+        if (animator == null)
+        {
+            yield break;
+        }
+
+        float waitTime = 0f;
+        while (true)
+        {
+            AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
+            bool isSittingIdle = !animator.IsInTransition(0)
+                && (stateInfo.IsName(sittingIdleStateName)
+                    || stateInfo.IsName($"Base Layer.{sittingIdleStateName}"));
+
+            if (isSittingIdle)
+            {
+                break;
+            }
+
+            waitTime += Time.deltaTime;
+            if (waitTime >= 3f)
+            {
+                Debug.LogWarning($"[SuspectEntrance] Sitting Idle 상태를 찾지 못했습니다. 현재 state hash: {stateInfo.fullPathHash}. 상체 레이어를 강제로 활성화합니다.");
+                break;
+            }
+
+            yield return null;
+        }
+
+        yield return new WaitForSeconds(1f);
+        SetUpperBodyLayerWeight(1f);
     }
 }
