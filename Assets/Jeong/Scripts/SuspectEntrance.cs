@@ -8,7 +8,7 @@ public class SuspectEntrance : MonoBehaviour
     [Header("상체 대화 레이어")]
     public string upperBodyLayerName = "UpperBodyTalk";
 
-    [Header("베이스 앉기 상태")]
+    [Header("앉은 상태 대기")]
     public string sittingIdleStateName = "Sitting Idle";
 
     [Header("이동 설정")]
@@ -154,18 +154,30 @@ public class SuspectEntrance : MonoBehaviour
             yield break;
         }
 
+        float waitTime = 0f;
         while (true)
         {
             AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
-            if (!animator.IsInTransition(0) && stateInfo.IsName(sittingIdleStateName))
+            bool isSittingIdle = !animator.IsInTransition(0)
+                && (stateInfo.IsName(sittingIdleStateName)
+                    || stateInfo.IsName($"Base Layer.{sittingIdleStateName}"));
+
+            if (isSittingIdle)
             {
+                break;
+            }
+
+            waitTime += Time.deltaTime;
+            if (waitTime >= 3f)
+            {
+                Debug.LogWarning($"[SuspectEntrance] Sitting Idle 상태를 찾지 못했습니다. 현재 state hash: {stateInfo.fullPathHash}. 상체 레이어를 강제로 활성화합니다.");
                 break;
             }
 
             yield return null;
         }
 
-        yield return new WaitForSeconds(0.05f);
-        SetUpperBodyLayerWeight(2f);
+        yield return new WaitForSeconds(1f);
+        SetUpperBodyLayerWeight(1f);
     }
 }

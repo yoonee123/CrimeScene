@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: f6c287a578e925d409d9f50b83e9f33d
+guid: 4e7e3db5a931fea499e8695ed73ee900
 ModelImporter:
   serializedVersion: 22200
   internalIDToNameTable: []
@@ -37,7 +37,7 @@ ModelImporter:
       takeName: mixamo.com
       internalID: -203655887218126122
       firstFrame: 0
-      lastFrame: 600
+      lastFrame: 800
       wrapMode: 0
       orientationOffsetY: 0
       level: 0

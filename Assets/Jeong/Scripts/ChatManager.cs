@@ -147,31 +147,6 @@ public class ChatManager : MonoBehaviour
         }
     }
 
-    // 📝 [4] 말풍선 내 텍스트 컴포넌트를 안전하게 변경해주는 헬퍼 함수
-    private void UpdateBubbleText(GameObject bubble, string text)
-    {
-        if (bubble != null)
-        {
-            TextMeshProUGUI tmp = bubble.GetComponentInChildren<TextMeshProUGUI>();
-            if (tmp != null) 
-            {
-                tmp.text = text;
-            }
-        }
-    }
-
-    // 📝 [5] 새 말풍선 프리팹을 생성하고 글자를 채워주는 기본 함수
-    private GameObject CreateMessage(GameObject prefab, string message)
-    {
-        GameObject newMessage = Instantiate(prefab, content);
-        TextMeshProUGUI tmp = newMessage.GetComponentInChildren<TextMeshProUGUI>();
-        if (tmp != null) 
-        {
-            tmp.text = message;
-        }
-        return newMessage; 
-    }
-
     private void Awake()
     {
         ResolveSuspectAnimator();
@@ -210,11 +185,36 @@ public class ChatManager : MonoBehaviour
         }
 
         int animationIndex = Random.Range(0, suspectTalkTriggers.Length);
-
         string selectedTrigger = suspectTalkTriggers[animationIndex];
+
         if (!string.IsNullOrEmpty(selectedTrigger))
         {
             suspectAnimator.SetTrigger(selectedTrigger);
         }
+    }
+
+    // 📝 [4] 말풍선 내 텍스트 컴포넌트를 안전하게 변경해주는 헬퍼 함수
+    private void UpdateBubbleText(GameObject bubble, string text)
+    {
+        if (bubble != null)
+        {
+            TextMeshProUGUI tmp = bubble.GetComponentInChildren<TextMeshProUGUI>();
+            if (tmp != null) 
+            {
+                tmp.text = text;
+            }
+        }
+    }
+
+    // 📝 [5] 새 말풍선 프리팹을 생성하고 글자를 채워주는 기본 함수
+    private GameObject CreateMessage(GameObject prefab, string message)
+    {
+        GameObject newMessage = Instantiate(prefab, content);
+        TextMeshProUGUI tmp = newMessage.GetComponentInChildren<TextMeshProUGUI>();
+        if (tmp != null) 
+        {
+            tmp.text = message;
+        }
+        return newMessage; 
     }
 }
