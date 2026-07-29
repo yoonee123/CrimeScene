@@ -390,8 +390,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -80.29431, y: -384}
-  m_SizeDelta: {x: 92.9133, y: 77.5889}
+  m_AnchoredPosition: {x: -87.1, y: -384}
+  m_SizeDelta: {x: 120.3, y: 94.5}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &311377108
 MonoBehaviour:
@@ -788,7 +788,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.392}
+  m_Color: {r: 0, g: 0, b: 0, a: 0.7058824}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -1362,8 +1362,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -1.5209}
-  m_SizeDelta: {x: -20, y: -49.3582}
+  m_AnchoredPosition: {x: 4.3499756, y: -11.420897}
+  m_SizeDelta: {x: -28.700079, y: -69.15821}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &782074786
 MonoBehaviour:
@@ -1413,8 +1413,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0.0000038146973}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: -0.75}
+  m_SizeDelta: {x: 0, y: -1.5000018}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &782453166
 MonoBehaviour:
@@ -1501,7 +1501,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 13.639313, y: 0, z: 0, w: 0}
+  m_margin: {x: 13.639313, y: 5.053604, z: 0, w: 25.60258}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -2590,6 +2590,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1168069390}
   - component: {fileID: 1168069393}
+  - component: {fileID: 1168069394}
   - component: {fileID: 1168069392}
   - component: {fileID: 1168069391}
   m_Layer: 5
@@ -2616,8 +2617,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -479, y: -384}
-  m_SizeDelta: {x: 634.8, y: 90.766}
+  m_AnchoredPosition: {x: -487.6, y: -384}
+  m_SizeDelta: {x: 634.8, y: 139.2}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1168069391
 MonoBehaviour:
@@ -2671,7 +2672,7 @@ MonoBehaviour:
   m_InputType: 0
   m_AsteriskChar: 42
   m_KeyboardType: 0
-  m_LineType: 2
+  m_LineType: 1
   m_HideMobileInput: 0
   m_HideSoftKeyboard: 0
   m_CharacterValidation: 0
@@ -2715,7 +2716,7 @@ MonoBehaviour:
   m_ResetOnDeActivation: 1
   m_RestoreOriginalTextOnEscape: 1
   m_isRichTextEditingAllowed: 0
-  m_LineLimit: 0
+  m_LineLimit: 2
   m_InputValidator: {fileID: 0}
 --- !u!114 &1168069392
 MonoBehaviour:
@@ -2730,7 +2731,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.8415094, g: 0.8415094, b: 0.8415094, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -2755,6 +2756,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1168069389}
   m_CullTransparentMesh: 1
+--- !u!114 &1168069394
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1168069389}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 069eab983b6f6084685ef99255ca893f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  sendButton: {fileID: 311377108}
 --- !u!1 &1173137246
 GameObject:
   m_ObjectHideFlags: 0
@@ -2790,8 +2804,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 7.600006, y: 0}
-  m_SizeDelta: {x: -15.2, y: 0}
+  m_AnchoredPosition: {x: 7.6650085, y: 8.18}
+  m_SizeDelta: {x: -15.330007, y: -22.54}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1173137248
 MonoBehaviour:
@@ -2833,7 +2847,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Enter text...
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 91bcbb535e2de5f4494bd9b71aaad8ad, type: 2}
   m_sharedMaterial: {fileID: -4935765190048164414, guid: 91bcbb535e2de5f4494bd9b71aaad8ad,
@@ -2898,7 +2912,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 1.9876099, w: 0}
+  m_margin: {x: 0, y: 0, z: 1.9876099, w: 12.235251}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0

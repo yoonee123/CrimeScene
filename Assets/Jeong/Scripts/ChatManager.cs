@@ -43,6 +43,7 @@ public class ChatManager : MonoBehaviour
         StartCoroutine(SendRequestWithHumanDelay(userText));
     }
 
+
     // 🌐 [2] 0.5초 숨 고르고 서버 통신을 처리하는 메인 코루틴
     private IEnumerator SendRequestWithHumanDelay(string message)
     {

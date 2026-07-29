@@ -173,7 +173,7 @@ app.get('/api/suspects', async (req, res, next) => {
 app.get('/api/inventory', async (req, res, next) => {
     try {
         const [rows] = await pool.query(
-            'SELECT item_id, item_name, desc_after, is_used_in_int FROM items'
+            'SELECT item_id, room_id, item_name, desc_after, is_used_in_int FROM items'
         );
         res.json({
             success: true,
