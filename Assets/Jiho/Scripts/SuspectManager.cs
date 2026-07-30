@@ -14,6 +14,7 @@ public class StaticSuspectData
     public string profile;
     public string relations;
     public int arrest_status;
+    public int chat_count;
 }
 
 [Serializable]
@@ -23,12 +24,21 @@ public class StaticSuspectResponse
     public List<StaticSuspectData> suspects;
 }
 
+// 🎯 [NEW] 서버로 심문 횟수 증가 요청을 보낼 때 사용할 구조체
+[Serializable]
+public class InterrogateIncrementRequest
+{
+    public string suspect_id;
+}
+
 public class SuspectManager : MonoBehaviour
 {
     private string serverUrl = "http://15.165.65.99:3000/api/suspects";
 
+    // 🎯 [NEW] 심문 횟수 1 증가 전용 백엔드 API 엔드포인트
+    private string incrementUrl = "http://15.165.65.99:3000/api/suspects/interrogate";
+
     [Header("용의자 선택 UI 창 자체 오브젝트")]
-    // 🔴 2번 기획 반영: 버튼 클릭 즉시 꺼버릴 용의자 선택창 패널 오브젝트
     public GameObject suspectSelectionPanel;
 
     [Header("미리 배치된 고정 UI 슬롯들")]
@@ -39,6 +49,7 @@ public class SuspectManager : MonoBehaviour
 
     [Header("CanvasMouseController가 붙어있는 최상위 UI 오브젝트")]
     public GameObject suspectSelectionCanvas;
+
     [Header("인게임 심문 카메라 연출 매니저 연결")]
     public Inter_Manager interManager;
 
@@ -96,7 +107,7 @@ public class SuspectManager : MonoBehaviour
                     Button interrogateBtn = currentSlot.transform.Find("interrogate_Button")?.GetComponent<Button>();
 
                     if (nameTxt != null) nameTxt.text = suspect.name;
-                    if (seateTxt != null) seateTxt.text = suspect.profile;
+                    if (seateTxt != null) seateTxt.text = $"* {suspect.chat_count}번 심문한 용의자";
 
                     SuspectEntrance matchingEntrance = null;
                     if (i < suspectEntrances.Count)
@@ -108,18 +119,16 @@ public class SuspectManager : MonoBehaviour
                     {
                         interrogateBtn.onClick.RemoveAllListeners();
                         interrogateBtn.onClick.AddListener(() => {
-                            Debug.LogWarning($"▶ [심문하기 버튼 클릭] 대상 용의자: {suspect.name}");
+                            Debug.LogWarning($"▶ [심문하기 버튼 클릭] 대상 용의자: {suspect.name} (ID: {suspect.suspect_id})");
 
-                            // 1. 마우스 컨트롤러가 붙은 최상위 오브젝트를 꺼서 플레이어 조작 복구 및 UI 닫기
+                            // 🎯 [2단계 핵심]: 클릭 즉시 서버로 해당 용의자의 chat_count 1 증가 요청 전송!
+                            StartCoroutine(SendInterrogateCountCo(suspect.suspect_id));
+
                             if (suspectSelectionCanvas != null)
                             {
-                                suspectSelectionCanvas.SetActive(false); 
+                                suspectSelectionCanvas.SetActive(false);
                             }
 
-                            // 🔴 [문제 1번 해결]: 플레이어를 강제로 앉히던 interManager 코드를 완전히 통째로 삭제합니다!
-                            // 이제 플레이어는 의자 근처로 직접 이동해서 트리거로 앉아야 합니다.
-
-                            // 2. 3D 용의자 의자로 출발시키고, 용의자가 출발했음을 기록
                             if (matchingEntrance != null)
                             {
                                 matchingEntrance.TriggerWalkToChair();
@@ -133,6 +142,30 @@ public class SuspectManager : MonoBehaviour
         catch (Exception ex)
         {
             Debug.LogError($"JSON 파싱 또는 데이터 매칭 오류: {ex.Message}");
+        }
+    }
+
+    // 🎯 [2단계 핵심 코루틴]: POST 요청으로 백엔드 DB의 chat_count 1 증가 처리
+    private IEnumerator SendInterrogateCountCo(string suspectId)
+    {
+        InterrogateIncrementRequest reqData = new InterrogateIncrementRequest { suspect_id = suspectId };
+        string jsonBody = JsonUtility.ToJson(reqData);
+        byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(jsonBody);
+
+        UnityWebRequest request = new UnityWebRequest(incrementUrl, "POST");
+        request.uploadHandler = new UploadHandlerRaw(bodyRaw);
+        request.downloadHandler = new DownloadHandlerBuffer();
+        request.SetRequestHeader("Content-Type", "application/json");
+
+        yield return request.SendWebRequest();
+
+        if (request.result == UnityWebRequest.Result.Success)
+        {
+            Debug.Log($"<color=#00FF00><b>[심문 횟수 증가 성공]</b></color> 용의자({suspectId}) DB 기록 1 증가 완료!");
+        }
+        else
+        {
+            Debug.LogError($"[심문 횟수 증가 실패]: {request.error}");
         }
     }
 }
