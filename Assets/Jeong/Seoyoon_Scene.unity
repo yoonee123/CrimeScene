@@ -166,15 +166,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 74cc20be715ab4e46ad6eaf8764368eb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  userInputField: {fileID: 1935340519}
-  tensionSlider: {fileID: 895212247}
-  serverUrl: http://localhost:3000/chat
-  content: {fileID: 86014407}
-  userMessagePrefab: {fileID: 6706752063503243360, guid: a016f8cf27c784044badc908ceabe4a8,
-    type: 3}
+  playerMessagePrefab: {fileID: 0}
   aiMessagePrefab: {fileID: 3178967107182162969, guid: c32c998fb910b574e884df84b68bbdff,
     type: 3}
-  scrollRect: {fileID: 1075004821}
+  content: {fileID: 86014407}
+  inputField: {fileID: 0}
+  suspectEntrance: {fileID: 0}
 --- !u!1 &86014406
 GameObject:
   m_ObjectHideFlags: 0
@@ -634,7 +631,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 857590348}
   m_HandleRect: {fileID: 857590347}
   m_Direction: 0
-  m_Value: 0
+  m_Value: 1
   m_Size: 0.9999998
   m_NumberOfSteps: 0
   m_OnValueChanged:
@@ -1266,7 +1263,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 639082197}
   m_HandleRect: {fileID: 639082196}
   m_Direction: 2
-  m_Value: 1
+  m_Value: 0
   m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:
