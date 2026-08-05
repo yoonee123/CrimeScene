@@ -188,7 +188,7 @@ app.get('/api/test-db', async (req, res, next) => {
 
 app.get('/api/suspects', async (req, res, next) => {
     try {
-        const [rows] = await pool.query('SELECT suspect_id, name, profile, relations, arrest_status, FROM suspects');
+        const [rows] = await pool.query('SELECT suspect_id, name, profile, relations, arrest_status FROM suspects');
         res.json({ success: true, total_suspects: rows.length, suspects: rows });
     } catch (error) { next(error); }
 });
