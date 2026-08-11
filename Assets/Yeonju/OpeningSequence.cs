@@ -28,6 +28,9 @@ public class OpeningSequence : MonoBehaviour
     public GameObject playerObject;     // 플레이어 몸통 (Player)
     public Camera playerCamera;         // 플레이어 카메라 (Main Camera)
 
+    [Header("External Systems")]
+    public PhoneTrigger phoneTrigger;   // 전화기 스크립트 연결용 변수
+
     private MonoBehaviour[] playerScripts;
     private MonoBehaviour[] cameraScripts;
     private bool isPlayingSequence = true;
@@ -136,7 +139,13 @@ public class OpeningSequence : MonoBehaviour
             fadePanel.gameObject.SetActive(false);
         }
 
-        // 4. 연출 종료 - 시선 고정 해제 및 이동 활성화!
+        // 4. 🔔 오프닝 연출이 끝난 직후 전화벨 및 자막 시스템 시작!
+        if (phoneTrigger != null)
+        {
+            phoneTrigger.StartPhoneRinging();
+        }
+
+        // 5. 연출 종료 - 시선 고정 해제 및 이동 활성화!
         isPlayingSequence = false;
 
         // Player 이동 스크립트 켜기

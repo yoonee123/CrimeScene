@@ -1731,7 +1731,6 @@ GameObject:
   m_Component:
   - component: {fileID: 703607428}
   - component: {fileID: 703607427}
-  - component: {fileID: 703607426}
   - component: {fileID: 703607429}
   m_Layer: 0
   m_Name: Phone_System
@@ -1740,22 +1739,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &703607426
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 703607425}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3a9ff880f02285a4a931b836ac25b6ec, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  ringtoneAudioSource: {fileID: 1509242948}
-  acceptAudioSource: {fileID: 2039329618}
-  ringtoneClip: {fileID: 8300000, guid: ed6abfc705a0d0d41bf967c11b98a204, type: 3}
-  acceptClip: {fileID: 8300000, guid: 0329c83c894bfe14c83dde23d0d0673b, type: 3}
 --- !u!65 &703607427
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1809,7 +1792,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   phonePanel: {fileID: 288737066}
   phoneText: {fileID: 1434939055}
-  ringtoneAudioSource: {fileID: 0}
+  ringtoneAudioSource: {fileID: 1509242948}
 --- !u!1 &708951732
 GameObject:
   m_ObjectHideFlags: 0
@@ -2462,7 +2445,6 @@ GameObject:
   - component: {fileID: 1097453024}
   - component: {fileID: 1097453023}
   - component: {fileID: 1097453027}
-  - component: {fileID: 1097453028}
   - component: {fileID: 1097453030}
   m_Layer: 5
   m_Name: Opening_Canvas
@@ -2571,6 +2553,7 @@ MonoBehaviour:
   monologueText: {fileID: 747876527}
   audioSource: {fileID: 1097453030}
   typewriterClip: {fileID: 8300000, guid: 2aa3f4c1c25d311428d61527e7a100a1, type: 3}
+  trimStartTime: 12
   typingSpeed: 0.1
   fadeDuration: 1.5
   monologueLines:
@@ -2592,20 +2575,7 @@ MonoBehaviour:
     \uAC70\uC9D3\uC744 \uBC1D\uD600\uB0B4\uB77C."
   playerObject: {fileID: 1306668493}
   playerCamera: {fileID: 2142231715}
---- !u!114 &1097453028
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1097453022}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b6d430c3ceb320a4eb3d92088e204ff7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  logText: {fileID: 747876527}
-  displayTime: 3
+  phoneTrigger: {fileID: 703607429}
 --- !u!82 &1097453030
 AudioSource:
   m_ObjectHideFlags: 0
