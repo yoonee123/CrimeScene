@@ -1,4 +1,4 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 using TMPro;
 
 public class PhoneTrigger : MonoBehaviour
@@ -13,19 +13,28 @@ public class PhoneTrigger : MonoBehaviour
     private bool isPlayerNear = false;
     private bool hasAnswered = false;
 
-    // ÇÃ·¹ÀÌ¾î ¿ÀºêÁ§Æ® ¹× ¸®Áöµå¹Ùµğ ÂüÁ¶
+    // í”Œë ˆì´ì–´ ì˜¤ë¸Œì íŠ¸ ë° ë¦¬ì§€ë“œë°”ë”” ì°¸ì¡°
     private GameObject playerObj;
     private Rigidbody playerRb;
 
     private void Start()
     {
-        // ½ÃÀÛÇÒ ¶§ ÀÚ¸· ÆĞ³Î ¼û±â±â
+        // ì‹œì‘í•  ë•Œ ìë§‰ íŒ¨ë„ ìˆ¨ê¸°ê¸°
         if (phonePanel != null)
             phonePanel.SetActive(false);
 
-        // ¡Ú Ãß°¡: È¤½Ã ÅØ½ºÆ®¿¡ ³²¾ÆÀÖ´Â ÀÜ»ó ¹®±¸¸¦ ½ÃÀÛÇÒ ¶§ ½Ï ºñ¿öµÒ!
+        // í˜¹ì‹œ í…ìŠ¤íŠ¸ì— ë‚¨ì•„ìˆëŠ” ì”ìƒ ë¬¸êµ¬ë¥¼ ì‹œì‘í•  ë•Œ ì‹¹ ë¹„ì›Œë‘ 
         if (phoneText != null)
             phoneText.text = "";
+    }
+
+    // ğŸ”” â˜… [ì¶”ê°€ëœ í•µì‹¬ í•¨ìˆ˜] ì˜¤í”„ë‹ ëë‚œ ì§í›„ OpeningSequenceê°€ í˜¸ì¶œí•´ì£¼ëŠ” í•¨ìˆ˜!
+    public void StartPhoneRinging()
+    {
+        if (ringtoneAudioSource != null && !ringtoneAudioSource.isPlaying)
+        {
+            ringtoneAudioSource.Play(); // ì „í™” ë²¨ì†Œë¦¬ ì¬ìƒ ì‹œì‘!
+        }
     }
 
     private void OnTriggerEnter(Collider other)
@@ -44,7 +53,7 @@ public class PhoneTrigger : MonoBehaviour
         {
             isPlayerNear = false;
 
-            // ¸Ö¾îÁö¸é ÀÚ¸· ²ô±â (ÀüÈ­¸¦ ¾ÆÁ÷ ¾È ¹Ş¾ÒÀ» ¶§)
+            // ë©€ì–´ì§€ë©´ ìë§‰ ë„ê¸° (ì „í™”ë¥¼ ì•„ì§ ì•ˆ ë°›ì•˜ì„ ë•Œ)
             if (!hasAnswered && phonePanel != null)
             {
                 phonePanel.SetActive(false);
@@ -56,31 +65,31 @@ public class PhoneTrigger : MonoBehaviour
     {
         if (hasAnswered) return;
 
-        // ÇÃ·¹ÀÌ¾î°¡ ¹üÀ§ ¾È¿¡ ÀÖÀ» ¶§
+        // í”Œë ˆì´ì–´ê°€ ë²”ìœ„ ì•ˆì— ìˆì„ ë•Œ
         if (isPlayerNear)
         {
-            // Å°º¸µå(WASD / È­»ìÇ¥) ÀÔ·ÂÀÌ ÀÖ°Å³ª ½ÇÁ¦ ¿òÁ÷ÀÓÀÌ ÀÖÀ» ¶§ ÀÚ¸· Ç¥½Ã
+            // í‚¤ë³´ë“œ(WASD / í™”ì‚´í‘œ) ì…ë ¥ì´ ìˆê±°ë‚˜ ì‹¤ì œ ì›€ì§ì„ì´ ìˆì„ ë•Œ ìë§‰ í‘œì‹œ
             bool isMoving = Input.GetAxisRaw("Horizontal") != 0 || Input.GetAxisRaw("Vertical") != 0;
 
             if (isMoving && phonePanel != null && !phonePanel.activeSelf)
             {
-                ShowMessage("[¾È³»] ÀüÈ­±â ±ÙÃ³¿¡ µµ´ŞÇß½À´Ï´Ù! MÅ°¸¦ ´­·¯ ÀüÈ­¸¦ ¹ŞÀ¸¼¼¿ä.");
+                ShowMessage("[ì•ˆë‚´] ì „í™”ê¸° ê·¼ì²˜ì— ë„ë‹¬í–ˆìŠµë‹ˆë‹¤! Mí‚¤ë¥¼ ëˆŒëŸ¬ ì „í™”ë¥¼ ë°›ìœ¼ì„¸ìš”.");
             }
 
-            // MÅ°¸¦ ´­·¯ ÀüÈ­ ¹Ş±â
+            // Mí‚¤ë¥¼ ëˆŒëŸ¬ ì „í™” ë°›ê¸°
             if (Input.GetKeyDown(KeyCode.M))
             {
                 hasAnswered = true;
 
-                // ÀüÈ­º§ ¼Ò¸®°¡ Àç»ı ÁßÀÌ¶ó¸é ²ô±â
+                // ì „í™”ë²¨ ì†Œë¦¬ê°€ ì¬ìƒ ì¤‘ì´ë¼ë©´ ë„ê¸°
                 if (ringtoneAudioSource != null && ringtoneAudioSource.isPlaying)
                 {
                     ringtoneAudioSource.Stop();
                 }
 
-                ShowMessage("[¾È³»] ÀüÈ­¸¦ ¹Ş¾Ò½À´Ï´Ù!");
+                ShowMessage("[ì•ˆë‚´] ì „í™”ë¥¼ ë°›ì•˜ìŠµë‹ˆë‹¤!");
 
-                // 3ÃÊ µÚ ÀÚ¸· ´İ±â
+                // 3ì´ˆ ë’¤ ìë§‰ ë‹«ê¸°
                 Invoke(nameof(HideMessage), 3.0f);
             }
         }
