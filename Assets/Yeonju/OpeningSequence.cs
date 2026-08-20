@@ -1,4 +1,4 @@
-using System.Collections;
+ï»¿using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -6,20 +6,27 @@ using TMPro;
 public class OpeningSequence : MonoBehaviour
 {
     [Header("UI Elements")]
-    public Image fadePanel;             // È­¸é °¡¸± ÆĞ³Î (¾øÀ¸¸é ºñ¿öµÎ±â)
-    public TextMeshProUGUI monologueText; // µ¶¹é ÅØ½ºÆ®
+    public Image fadePanel;             // í™”ë©´ ê°€ë¦´ íŒ¨ë„ (ì—†ìœ¼ë©´ ë¹„ì›Œë‘ê¸°)
+    public TextMeshProUGUI monologueText; // ë…ë°± í…ìŠ¤íŠ¸
+
+    [Header("Audio Settings")]
+    public AudioSource audioSource;
+    public AudioClip typewriterClip;    // íƒ€ìê¸° ì†Œë¦¬ ì˜¤ë””ì˜¤ íŒŒì¼ (.wav / .mp3)
+
+    [Tooltip("ìŒì› ì‹œì‘ ì§€ì  (ì´ˆ ë‹¨ìœ„)")]
+    public float trimStartTime = 12.0f;  // ì‹œì‘ ì§€ì  (í•„ìš”ì‹œ ì¸ìŠ¤í™í„°ì—ì„œ ë¯¸ì„¸ ì¡°ì ˆ)
 
     [Header("Settings")]
-    public float typingSpeed = 0.05f;   // Å¸ÀÌÇÎ ¼Óµµ
-    public float fadeDuration = 1.5f;   // ÆäÀÌµå¾Æ¿ô ½Ã°£
+    public float typingSpeed = 0.05f;   // íƒ€ì´í•‘ ì†ë„
+    public float fadeDuration = 1.5f;   // í˜ì´ë“œì•„ì›ƒ ì‹œê°„
 
     [Header("Monologue Lines")]
     [TextArea(2, 5)]
-    public string[] monologueLines;     // µ¶¹é ´ë»ç ¸ñ·Ï
+    public string[] monologueLines;     // ë…ë°± ëŒ€ì‚¬ ëª©ë¡
 
     [Header("Player Targets")]
-    public GameObject playerObject;     // ÇÃ·¹ÀÌ¾î ¸öÅë (Player)
-    public Camera playerCamera;         // ÇÃ·¹ÀÌ¾î Ä«¸Ş¶ó (Main Camera)
+    public GameObject playerObject;     // í”Œë ˆì´ì–´ ëª¸í†µ (Player)
+    public Camera playerCamera;         // í”Œë ˆì´ì–´ ì¹´ë©”ë¼ (Main Camera)
 
     private MonoBehaviour[] playerScripts;
     private MonoBehaviour[] cameraScripts;
@@ -27,13 +34,19 @@ public class OpeningSequence : MonoBehaviour
 
     private void Start()
     {
-        // 1. Player ¹× Camera ³»ºÎÀÇ ¸ğµç ½ºÅ©¸³Æ® °¡Á®¿À±â
+        // ì˜¤ë””ì˜¤ ì†ŒìŠ¤ê°€ ì•ˆ ë§¤í•‘ë˜ì–´ ìˆìœ¼ë©´ ìë™ìœ¼ë¡œ ê°€ì ¸ì˜¤ê¸°
+        if (audioSource == null)
+        {
+            audioSource = GetComponent<AudioSource>();
+        }
+
+        // 1. Player ë° Camera ë‚´ë¶€ì˜ ëª¨ë“  ìŠ¤í¬ë¦½íŠ¸ ê°€ì ¸ì˜¤ê¸°
         if (playerObject != null)
         {
             playerScripts = playerObject.GetComponents<MonoBehaviour>();
             foreach (var script in playerScripts)
             {
-                if (script != this) script.enabled = false; // ÀÌµ¿ ½ºÅ©¸³Æ® ²ô±â
+                if (script != this) script.enabled = false; // ì´ë™ ìŠ¤í¬ë¦½íŠ¸ ë„ê¸°
             }
         }
 
@@ -42,21 +55,21 @@ public class OpeningSequence : MonoBehaviour
             cameraScripts = playerCamera.GetComponents<MonoBehaviour>();
             foreach (var script in cameraScripts)
             {
-                script.enabled = false; // ¸¶¿ì½º ½Ã¼± È¸Àü ½ºÅ©¸³Æ® ²ô±â
+                script.enabled = false; // ë§ˆìš°ìŠ¤ ì‹œì„  íšŒì „ ìŠ¤í¬ë¦½íŠ¸ ë„ê¸°
             }
         }
 
-        // UI ÃÊ±âÈ­
+        // UI ì´ˆê¸°í™”
         if (fadePanel != null) fadePanel.gameObject.SetActive(true);
         if (monologueText != null) monologueText.text = "";
 
-        // ¿¬Ãâ ½ÃÀÛ
+        // ì—°ì¶œ ì‹œì‘
         StartCoroutine(StartOpeningRoutine());
     }
 
     private void Update()
     {
-        // ÀÚ¸· ¿¬ÃâÀÌ ÁøÇà ÁßÀÏ ¶§´Â ¸¶¿ì½º Å¬¸¯À» ÇØµµ ½Ã¼±ÀÌ ¾È ¿òÁ÷ÀÌ°Ô Ä¿¼­ °­Á¦ °íÁ¤
+        // ìë§‰ ì—°ì¶œì´ ì§„í–‰ ì¤‘ì¼ ë•ŒëŠ” ë§ˆìš°ìŠ¤ í´ë¦­ì„ í•´ë„ ì‹œì„ ì´ ì•ˆ ì›€ì§ì´ê²Œ ì»¤ì„œ ê°•ì œ ê³ ì •
         if (isPlayingSequence)
         {
             Cursor.lockState = CursorLockMode.Locked;
@@ -68,21 +81,46 @@ public class OpeningSequence : MonoBehaviour
     {
         yield return new WaitForSeconds(1.0f);
 
-        // 2. ÀÚ¸· ÇÑ ÁÙ¾¿ Ãâ·Â (ÀÌ µ¿¾È ½Ã¼±/ÀÌµ¿ ¿Ïº® °íÁ¤)
+        // 2. ìë§‰ í•œ ì¤„ì”© ì¶œë ¥ (ì´ ë™ì•ˆ ì‹œì„ /ì´ë™ ì™„ë²½ ê³ ì •)
         foreach (string line in monologueLines)
         {
             monologueText.text = "";
             foreach (char letter in line.ToCharArray())
             {
                 monologueText.text += letter;
+
+                // ğŸ”Š ë„ì–´ì“°ê¸°(' ')ë‚˜ ì¤„ë°”ê¿ˆ('\n')ì´ ì•„ë‹ ë•Œë§Œ ì†Œë¦¬ ì¬ìƒ
+                if (letter != ' ' && letter != '\n' && audioSource != null && typewriterClip != null)
+                {
+                    audioSource.pitch = Random.Range(0.95f, 1.05f); // ì°°ì¹µ ì†Œë¦¬ê°€ ìì—°ìŠ¤ëŸ½ê²Œ ë¯¸ì„¸ í”¼ì¹˜ ì¡°ì ˆ
+
+                    audioSource.clip = typewriterClip;
+                    audioSource.Stop();
+                    audioSource.time = trimStartTime;
+                    audioSource.Play();
+                }
+
                 yield return new WaitForSeconds(typingSpeed);
             }
-            yield return new WaitForSeconds(1.5f);
+
+            // ğŸ›‘ í•œ ì¤„ íƒ€í•‘ì´ ì™„ì „íˆ ëë‚˜ë©´ íƒ€ìê¸° ì†Œë¦¬ ë°”ë¡œ ë©ˆì¶”ê¸°!
+            if (audioSource != null)
+            {
+                audioSource.Stop();
+            }
+
+            yield return new WaitForSeconds(1.5f); // ë‹¤ìŒ ëŒ€ì‚¬ ë„˜ì–´ê°€ê¸° ì „ ëŒ€ê¸° ì‹œê°„
         }
 
         monologueText.text = "";
 
-        // 3. ÆäÀÌµå¾Æ¿ô (ÆĞ³ÎÀÌ ÀÖÀ» °æ¿ì)
+        // ğŸ›‘ ëª¨ë“  ìë§‰ ì™„ë£Œ í›„ì—ë„ í˜¹ì‹œ ì†Œë¦¬ê°€ ë‚¨ì•„ìˆë‹¤ë©´ í•œë²ˆ ë” í™•ì‹¤íˆ ì°¨ë‹¨!
+        if (audioSource != null)
+        {
+            audioSource.Stop();
+        }
+
+        // 3. í˜ì´ë“œì•„ì›ƒ (íŒ¨ë„ì´ ìˆì„ ê²½ìš°)
         if (fadePanel != null && fadePanel.gameObject.activeSelf)
         {
             float timer = 0f;
@@ -98,10 +136,10 @@ public class OpeningSequence : MonoBehaviour
             fadePanel.gameObject.SetActive(false);
         }
 
-        // 4. ¿¬Ãâ Á¾·á - ½Ã¼± °íÁ¤ ÇØÁ¦ ¹× ÀÌµ¿ È°¼ºÈ­!
+        // 4. ì—°ì¶œ ì¢…ë£Œ - ì‹œì„  ê³ ì • í•´ì œ ë° ì´ë™ í™œì„±í™”!
         isPlayingSequence = false;
 
-        // Player ÀÌµ¿ ½ºÅ©¸³Æ® ÄÑ±â
+        // Player ì´ë™ ìŠ¤í¬ë¦½íŠ¸ ì¼œê¸°
         if (playerScripts != null)
         {
             foreach (var script in playerScripts)
@@ -110,7 +148,7 @@ public class OpeningSequence : MonoBehaviour
             }
         }
 
-        // Ä«¸Ş¶ó ½Ã¼± ½ºÅ©¸³Æ® ÄÑ±â
+        // ì¹´ë©”ë¼ ì‹œì„  ìŠ¤í¬ë¦½íŠ¸ ì¼œê¸°
         if (cameraScripts != null)
         {
             foreach (var script in cameraScripts)
@@ -119,7 +157,7 @@ public class OpeningSequence : MonoBehaviour
             }
         }
 
-        // ¸¶¿ì½º Àá±İ ÇØÁ¦ (½Ã¼± ¹× ÀÌµ¿ °¡´É)
+        // ë§ˆìš°ìŠ¤ ì ê¸ˆ í•´ì œ (ì‹œì„  ë° ì´ë™ ê°€ëŠ¥)
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
