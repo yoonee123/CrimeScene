@@ -234,7 +234,7 @@ app.post('/api/suspects/interrogate', async (req, res, next) => {
             success: true,
             message: `용의자 [${suspect_id}] 심문 횟수 증가 완료`
         });
-    } catch (error) {
+    } catch (error) { 
         next(error);
     }
 });
