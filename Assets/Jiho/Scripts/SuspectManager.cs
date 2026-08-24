@@ -57,6 +57,19 @@ public class SuspectManager : MonoBehaviour
     [Header("인게임 심문 카메라 연출 매니저 연결")]
     public Inter_Manager interManager;
 
+    // 🟢 [추가] ChatManager 연결 변수 (Inspector 연결 또는 Awake에서 자동 탐색)
+    [Header("ChatManager 연결")]
+    public ChatManager chatManager;
+
+    private void Awake()
+    {
+        // chatManager가 연결되어 있지 않다면 씬에서 자동으로 검색
+        if (chatManager == null)
+        {
+            chatManager = FindObjectOfType<ChatManager>();
+        }
+    }
+
     private void OnEnable()
     {
         StartCoroutine(FetchAndFillSuspectsCo());
@@ -69,7 +82,6 @@ public class SuspectManager : MonoBehaviour
         // 1. 용의자 기본 정보 목록 가져오기 (GET /api/suspects)
         string suspectsJson = null;
 
-        // 🟡 [수정] serverBaseUrl 오타를 변수명 serverUrl로 수정
         using (UnityWebRequest req1 = UnityWebRequest.Get(serverUrl))
         {
             yield return req1.SendWebRequest();
@@ -87,7 +99,6 @@ public class SuspectManager : MonoBehaviour
         // 2. 심문 횟수 전용 API 호출
         string countJson = null;
 
-        // 🟡 [수정] serverBaseUrl 오타를 변수명 serverUrl로 수정
         using (UnityWebRequest req2 = UnityWebRequest.Get($"{serverUrl}/interrogate-count"))
         {
             yield return req2.SendWebRequest();
@@ -105,15 +116,12 @@ public class SuspectManager : MonoBehaviour
         FillDataIntoStaticSlots(suspectsJson, countJson);
     }
 
-    // 🟡 [수정] countJson 매개변수 추가
     private void FillDataIntoStaticSlots(string suspectsJson, string countJson)
     {
         try
         {
-            // 🟡 [수정] 파싱 대상을 suspectsJson으로 변경
             StaticSuspectResponse response = JsonUtility.FromJson<StaticSuspectResponse>(suspectsJson);
 
-            // 🟢 [추가] 심문 횟수 데이터를 매칭하기 위한 Dictionary 생성
             Dictionary<string, int> countMap = new Dictionary<string, int>();
             if (!string.IsNullOrEmpty(countJson))
             {
@@ -148,7 +156,6 @@ public class SuspectManager : MonoBehaviour
 
                     currentSlot.SetActive(true);
 
-                    // 🟢 [추가] suspect_id를 비교해서 chat_count 값 주입
                     if (countMap.TryGetValue(suspect.suspect_id, out int fetchedCount))
                     {
                         suspect.chat_count = fetchedCount;
@@ -166,7 +173,6 @@ public class SuspectManager : MonoBehaviour
 
                     StaticSuspectData currentSuspect = suspect;
 
-                    // chat_count 수치를 넣어서 "* n번 심문한 용의자"로 출력
                     if (seateTxt != null) seateTxt.text = $"* {currentSuspect.chat_count}번 심문한 용의자";
 
                     SuspectEntrance matchingEntrance = null;
@@ -180,6 +186,14 @@ public class SuspectManager : MonoBehaviour
                         interrogateBtn.onClick.RemoveAllListeners();
                         interrogateBtn.onClick.AddListener(() => {
                             Debug.LogWarning($"▶ [심문하기 버튼 클릭] 대상 용의자: {currentSuspect.name} (ID: {currentSuspect.suspect_id})");
+
+                            // 🟢 [핵심 추가] 선택한 용의자 ID를 ChatManager에 설정
+                            if (chatManager == null) chatManager = FindObjectOfType<ChatManager>();
+                            if (chatManager != null)
+                            {
+                                chatManager.SetCurrentSuspect(currentSuspect.suspect_id);
+                                Debug.Log($"<color=cyan>[SuspectManager]</color> ChatManager의 currentSuspectId를 '{currentSuspect.suspect_id}'로 설정했습니다.");
+                            }
 
                             // 심문 버튼 클릭 시 백엔드로 POST 요청을 보내 chat_count 1 증가
                             StartCoroutine(PostInterrogateCount(currentSuspect.suspect_id));
@@ -205,10 +219,8 @@ public class SuspectManager : MonoBehaviour
         }
     }
 
-    // 백엔드로 POST 요청을 보내 심문 횟수를 증가시키는 코루틴
     private IEnumerator PostInterrogateCount(string suspectId)
     {
-        // 🟡 [수정] 상단에 정의된 serverUrl 변수를 활용하도록 변경
         string url = $"{serverUrl}/interrogate".Trim();
 
         string jsonBody = $"{{\"suspect_id\": \"{suspectId}\"}}";
