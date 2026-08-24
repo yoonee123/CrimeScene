@@ -188,30 +188,56 @@ app.get('/api/test-db', async (req, res, next) => {
 
 app.get('/api/suspects', async (req, res, next) => {
     try {
-        const [rows] = await pool.query('SELECT suspect_id, name, profile, relations, arrest_status, chat_count FROM suspects');
+        const [rows] = await pool.query('SELECT suspect_id, name, profile, relations, arrest_status FROM suspects');
         res.json({ success: true, total_suspects: rows.length, suspects: rows });
     } catch (error) { next(error); }
 });
 
-/**
- * 🎯 [NEW] 용의자 심문 횟수(chat_count) 1 증가 API (지호 님 SuspectManager.cs 연동용)
- */
-app.post('/api/suspects/interrogate', async (req, res, next) => {
-    const { suspect_id } = req.body;
-    if (!suspect_id) return res.status(400).json({ success: false, message: "suspect_id 누락" });
-
+app.get('/api/suspects/interrogate-count', async (req, res, next) => {
     try {
-        const [result] = await pool.query(
-            'UPDATE suspects SET chat_count = chat_count + 1 WHERE suspect_id = ?', 
-            [suspect_id]
+        const [rows] = await pool.query(
+            'SELECT suspect_id, chat_count FROM interrogation_log'
         );
-        if (result.affectedRows === 0) return res.status(404).json({ success: false, message: "용의자 없음" });
-        
-        console.log(`🎯 용의자 [${suspect_id}] 심문 횟수 1 증가 완료`);
-        res.json({ success: true, message: `용의자 [${suspect_id}] 심문 횟수 증가` });
-    } catch (error) { next(error); }
+
+        res.json({
+            success: true,
+            total_logs: rows.length,
+            interrogations: rows
+        });
+    } catch (error) {
+        next(error);
+    }
 });
 
+app.post('/api/suspects/interrogate', async (req, res, next) => {
+    const { suspect_id } = req.body;
+    if (!suspect_id) {
+        return res.status(400).json({ success: false, message: "suspect_id가 누락되었습니다." });
+    }
+
+    try {
+        // 1. interrogation_log 테이블의 chat_count 증가 시도
+        const [result] = await pool.query(
+            'UPDATE interrogation_log SET chat_count = chat_count + 1 WHERE suspect_id = ?',
+            [suspect_id]
+        );
+
+        // 2. 만약 해당 용의자의 로그 레코드가 아직 없다면 새로 생성 (INSERT)
+        if (result.affectedRows === 0) {
+            await pool.query(
+                'INSERT INTO interrogation_log (suspect_id, chat_count) VALUES (?, 1)',
+                [suspect_id]
+            );
+        }
+
+        res.json({
+            success: true,
+            message: `용의자 [${suspect_id}] 심문 횟수 증가 완료`
+        });
+    } catch (error) { 
+        next(error);
+    }
+});
 // 서윤 님 room_id 추가 적용 쿼리 유지
 app.get('/api/inventory', async (req, res, next) => {
     try {

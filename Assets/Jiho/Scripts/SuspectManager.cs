@@ -14,7 +14,7 @@ public class StaticSuspectData
     public string profile;
     public string relations;
     public int arrest_status;
-    public int chat_count;
+    public int chat_count; // DB/서버에서 받아올 심문 횟수 변수
 }
 
 [Serializable]
@@ -24,19 +24,23 @@ public class StaticSuspectResponse
     public List<StaticSuspectData> suspects;
 }
 
-// 🎯 [NEW] 서버로 심문 횟수 증가 요청을 보낼 때 사용할 구조체
 [Serializable]
-public class InterrogateIncrementRequest
+public class InterrogateCountData
 {
     public string suspect_id;
+    public int chat_count;
+}
+
+[Serializable]
+public class InterrogateCountResponse
+{
+    public bool success;
+    public List<InterrogateCountData> interrogations;
 }
 
 public class SuspectManager : MonoBehaviour
 {
     private string serverUrl = "http://15.165.65.99:3000/api/suspects";
-
-    // 🎯 [NEW] 심문 횟수 1 증가 전용 백엔드 API 엔드포인트
-    private string incrementUrl = "http://15.165.65.99:3000/api/suspects/interrogate";
 
     [Header("용의자 선택 UI 창 자체 오브젝트")]
     public GameObject suspectSelectionPanel;
@@ -62,27 +66,69 @@ public class SuspectManager : MonoBehaviour
 
     private IEnumerator FetchAndFillSuspectsCo()
     {
-        using (UnityWebRequest request = UnityWebRequest.Get(serverUrl))
-        {
-            yield return request.SendWebRequest();
+        // 1. 용의자 기본 정보 목록 가져오기 (GET /api/suspects)
+        string suspectsJson = null;
 
-            if (request.result == UnityWebRequest.Result.ConnectionError || request.result == UnityWebRequest.Result.ProtocolError)
+        // 🟡 [수정] serverBaseUrl 오타를 변수명 serverUrl로 수정
+        using (UnityWebRequest req1 = UnityWebRequest.Get(serverUrl))
+        {
+            yield return req1.SendWebRequest();
+            if (req1.result == UnityWebRequest.Result.Success)
             {
-                Debug.LogError($"[서버 연결 실패]: {request.error}");
+                suspectsJson = req1.downloadHandler.text;
             }
             else
             {
-                string jsonResponse = request.downloadHandler.text;
-                FillDataIntoStaticSlots(jsonResponse);
+                Debug.LogError($"[용의자 목록 가져오기 실패]: {req1.error}");
+                yield break;
             }
         }
+
+        // 2. 심문 횟수 전용 API 호출
+        string countJson = null;
+
+        // 🟡 [수정] serverBaseUrl 오타를 변수명 serverUrl로 수정
+        using (UnityWebRequest req2 = UnityWebRequest.Get($"{serverUrl}/interrogate-count"))
+        {
+            yield return req2.SendWebRequest();
+            if (req2.result == UnityWebRequest.Result.Success)
+            {
+                countJson = req2.downloadHandler.text;
+            }
+            else
+            {
+                Debug.LogWarning($"[심문 횟수 가져오기 실패 (기본값 0 적용)]: {req2.error}");
+            }
+        }
+
+        // 3. 데이터 결합 및 UI 바인딩 함수 호출
+        FillDataIntoStaticSlots(suspectsJson, countJson);
     }
 
-    private void FillDataIntoStaticSlots(string json)
+    // 🟡 [수정] countJson 매개변수 추가
+    private void FillDataIntoStaticSlots(string suspectsJson, string countJson)
     {
         try
         {
-            StaticSuspectResponse response = JsonUtility.FromJson<StaticSuspectResponse>(json);
+            // 🟡 [수정] 파싱 대상을 suspectsJson으로 변경
+            StaticSuspectResponse response = JsonUtility.FromJson<StaticSuspectResponse>(suspectsJson);
+
+            // 🟢 [추가] 심문 횟수 데이터를 매칭하기 위한 Dictionary 생성
+            Dictionary<string, int> countMap = new Dictionary<string, int>();
+            if (!string.IsNullOrEmpty(countJson))
+            {
+                InterrogateCountResponse countResp = JsonUtility.FromJson<InterrogateCountResponse>(countJson);
+                if (countResp != null && countResp.interrogations != null)
+                {
+                    foreach (var item in countResp.interrogations)
+                    {
+                        if (!string.IsNullOrEmpty(item.suspect_id))
+                        {
+                            countMap[item.suspect_id] = item.chat_count;
+                        }
+                    }
+                }
+            }
 
             if (response != null && response.suspects != null)
             {
@@ -102,12 +148,26 @@ public class SuspectManager : MonoBehaviour
 
                     currentSlot.SetActive(true);
 
+                    // 🟢 [추가] suspect_id를 비교해서 chat_count 값 주입
+                    if (countMap.TryGetValue(suspect.suspect_id, out int fetchedCount))
+                    {
+                        suspect.chat_count = fetchedCount;
+                    }
+                    else
+                    {
+                        suspect.chat_count = 0;
+                    }
+
                     TMP_Text nameTxt = currentSlot.transform.Find("Name_Text(TMP)")?.GetComponent<TMP_Text>();
                     TMP_Text seateTxt = currentSlot.transform.Find("Seate_Text(TMP)")?.GetComponent<TMP_Text>();
                     Button interrogateBtn = currentSlot.transform.Find("interrogate_Button")?.GetComponent<Button>();
 
                     if (nameTxt != null) nameTxt.text = suspect.name;
-                    if (seateTxt != null) seateTxt.text = $"* {suspect.chat_count}번 심문한 용의자";
+
+                    StaticSuspectData currentSuspect = suspect;
+
+                    // chat_count 수치를 넣어서 "* n번 심문한 용의자"로 출력
+                    if (seateTxt != null) seateTxt.text = $"* {currentSuspect.chat_count}번 심문한 용의자";
 
                     SuspectEntrance matchingEntrance = null;
                     if (i < suspectEntrances.Count)
@@ -119,10 +179,10 @@ public class SuspectManager : MonoBehaviour
                     {
                         interrogateBtn.onClick.RemoveAllListeners();
                         interrogateBtn.onClick.AddListener(() => {
-                            Debug.LogWarning($"▶ [심문하기 버튼 클릭] 대상 용의자: {suspect.name} (ID: {suspect.suspect_id})");
+                            Debug.LogWarning($"▶ [심문하기 버튼 클릭] 대상 용의자: {currentSuspect.name} (ID: {currentSuspect.suspect_id})");
 
-                            // 🎯 [2단계 핵심]: 클릭 즉시 서버로 해당 용의자의 chat_count 1 증가 요청 전송!
-                            StartCoroutine(SendInterrogateCountCo(suspect.suspect_id));
+                            // 심문 버튼 클릭 시 백엔드로 POST 요청을 보내 chat_count 1 증가
+                            StartCoroutine(PostInterrogateCount(currentSuspect.suspect_id));
 
                             if (suspectSelectionCanvas != null)
                             {
@@ -145,27 +205,31 @@ public class SuspectManager : MonoBehaviour
         }
     }
 
-    // 🎯 [2단계 핵심 코루틴]: POST 요청으로 백엔드 DB의 chat_count 1 증가 처리
-    private IEnumerator SendInterrogateCountCo(string suspectId)
+    // 백엔드로 POST 요청을 보내 심문 횟수를 증가시키는 코루틴
+    private IEnumerator PostInterrogateCount(string suspectId)
     {
-        InterrogateIncrementRequest reqData = new InterrogateIncrementRequest { suspect_id = suspectId };
-        string jsonBody = JsonUtility.ToJson(reqData);
+        // 🟡 [수정] 상단에 정의된 serverUrl 변수를 활용하도록 변경
+        string url = $"{serverUrl}/interrogate".Trim();
+
+        string jsonBody = $"{{\"suspect_id\": \"{suspectId}\"}}";
         byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(jsonBody);
 
-        UnityWebRequest request = new UnityWebRequest(incrementUrl, "POST");
-        request.uploadHandler = new UploadHandlerRaw(bodyRaw);
-        request.downloadHandler = new DownloadHandlerBuffer();
-        request.SetRequestHeader("Content-Type", "application/json");
-
-        yield return request.SendWebRequest();
-
-        if (request.result == UnityWebRequest.Result.Success)
+        using (UnityWebRequest request = new UnityWebRequest(url, "POST"))
         {
-            Debug.Log($"<color=#00FF00><b>[심문 횟수 증가 성공]</b></color> 용의자({suspectId}) DB 기록 1 증가 완료!");
-        }
-        else
-        {
-            Debug.LogError($"[심문 횟수 증가 실패]: {request.error}");
+            request.uploadHandler = new UploadHandlerRaw(bodyRaw);
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+
+            yield return request.SendWebRequest();
+
+            if (request.result == UnityWebRequest.Result.Success)
+            {
+                Debug.Log($"✅ [DB 저장 성공] {suspectId} 심문 횟수 증가 완료: {request.downloadHandler.text}");
+            }
+            else
+            {
+                Debug.LogError($"❌ [DB 저장 실패] 심문 횟수 증가 실패: {request.error}\n응답: {request.downloadHandler.text}");
+            }
         }
     }
 }
