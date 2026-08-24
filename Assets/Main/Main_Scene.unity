@@ -1545,7 +1545,7 @@ MonoBehaviour:
   player: {fileID: 3684134130435410145}
   approachPoint: {fileID: 23262542}
   seatPoint: {fileID: 453641877}
-  playerController: {fileID: 8194340999964819492}
+  playerController: {fileID: 1919491113}
   standingCameraHeight: 4
   sittingCameraHeight: 3.5
   verticalRot: 20
