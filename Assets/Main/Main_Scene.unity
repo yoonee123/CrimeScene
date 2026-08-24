@@ -1542,10 +1542,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41d9e75a2aecb5647b9c72b64b4327a3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  player: {fileID: 3684134130435410145}
+  player: {fileID: 1919491114}
   approachPoint: {fileID: 23262542}
   seatPoint: {fileID: 453641877}
-  playerController: {fileID: 8194340999964819492}
+  playerController: {fileID: 1919491113}
   standingCameraHeight: 4
   sittingCameraHeight: 3.5
   verticalRot: 20
@@ -1919,7 +1919,7 @@ MonoBehaviour:
     type: 3}
   m_PrefabInstance: {fileID: 7726652186869720740}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 1916541700}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ebbb8d247d7a492458a8e856f6751284, type: 3}
@@ -4155,6 +4155,26 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1905860036}
   m_CullTransparentMesh: 1
+--- !u!1 &1916541700 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6758952467778839277, guid: 4ff7800308167ea428d2ed1ffb627e0f,
+    type: 3}
+  m_PrefabInstance: {fileID: 7726652186869720740}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1916541702
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1916541700}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f809ddb30a92ef4ea51d4efcfdfc8a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  suspectId: hanminyeo
+  chatManager: {fileID: 1189414659}
 --- !u!1 &1919491109
 GameObject:
   m_ObjectHideFlags: 0
@@ -5282,7 +5302,11 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6758952467778839277, guid: 4ff7800308167ea428d2ed1ffb627e0f,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1916541702}
   m_SourcePrefab: {fileID: 100100000, guid: 4ff7800308167ea428d2ed1ffb627e0f, type: 3}
 --- !u!143 &8083187471260177908
 CharacterController:

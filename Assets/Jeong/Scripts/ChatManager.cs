@@ -23,6 +23,17 @@ public class ChatManager : MonoBehaviour
     private Animator suspectAnimator;
     private bool isProcessing = false; // 중복 전송 방지 플래그
 
+    // 🟣 [신규 추가] 현재 심문 중인 용의자 ID
+    public string currentSuspectId = "hanminyeo";
+
+    // 🟣 [신규 추가] 다른 스크립트에서 호출하여 현재 용의자를 변경
+    public void SetCurrentSuspect(string suspectId)
+    {
+        if (string.IsNullOrEmpty(suspectId)) return;
+        currentSuspectId = suspectId;
+        Debug.Log($"<color=cyan>[ChatManager]</color> currentSuspectId set to: {currentSuspectId}");
+        Debug.Log($"<color=cyan>[ChatManager]</color> {currentSuspectId}를 심문 대상으로 수신했습니다.");
+    }
     // 🟢 [신규 추가] 현재 첨부된 아이템 상태 저장 변수
     private string selectedItemId = "";
     private string selectedItemName = "";
@@ -35,6 +46,7 @@ public class ChatManager : MonoBehaviour
         public string message;
         public bool is_item;
         public string item_id;
+        public string suspect_id;
     }
 
     // 서버 응답 구조 매핑
@@ -112,6 +124,11 @@ public class ChatManager : MonoBehaviour
             };
         }
 
+        // 🟣 [신규 추가] 현재 활성 용의자 ID를 payload에 포함
+        if (payload != null)
+        {
+            payload.suspect_id = currentSuspectId;
+        }
         // 플레이어 말풍선 생성 및 입력창 초기화
         CreateMessage(playerMessagePrefab, displayMessage);
         inputField.text = "";
