@@ -4192,7 +4192,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &1919491110
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4969,7 +4969,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &2675854095682195256
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5468,9 +5468,9 @@ SceneRoots:
   - {fileID: 1150747620}
   - {fileID: 3684134130435410145}
   - {fileID: 1919491114}
+  - {fileID: 6996093066216709159}
   - {fileID: 3939257327285902701}
   - {fileID: 1817276933}
   - {fileID: 540049525}
   - {fileID: 1978924706}
   - {fileID: 208913637}
-  - {fileID: 6996093066216709159}
