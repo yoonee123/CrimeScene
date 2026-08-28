@@ -90,16 +90,31 @@ const SUSPECT_PROMPTS = {
     }
 };
 
+const SUSPECT_ID_ALIASES = {
+    beautiful: { promptId: "beautiful", tensionId: "beautiful" },
+    director: { promptId: "director", tensionId: "director" },
+    reporter: { promptId: "reporter", tensionId: "reporter" },
+    screening: { promptId: "screening", tensionId: "screening" },
+    swan: { promptId: "swan", tensionId: "swan" },
+    hanminyeo: { promptId: "beautiful", tensionId: "beautiful" },
+    chaewonjang: { promptId: "director", tensionId: "director" },
+    jangsimsa: { promptId: "reporter", tensionId: "reporter" },
+    gimbaekjo: { promptId: "screening", tensionId: "screening" },
+    jeonggija: { promptId: "swan", tensionId: "swan" }
+};
+
 // ==========================================
 // 📊 인메모리 Tension 상태 관리 (용의자별 독립)
 // ==========================================
 const suspectTensions = {
-    hanminyeo: 10,
-    chaewonjang: 10,
-    jangsimsa: 10,
-    gimbaekjo: 10,
-    jeonggija: 10
+    beautiful: 10,
+    director: 10,
+    reporter: 10,
+    screening: 10,
+    swan: 10
 };
+
+const interrogationLogs = Object.fromEntries(Object.keys(suspectTensions).map(id => [id, []]));
 
 // 3. MySQL 데이터베이스 연결 풀 설정
 const pool = mysql.createPool({
@@ -137,20 +152,27 @@ async function generateWithRetry(model, config, contents, retries = 3, delay = 1
  */
 app.post('/api/chat', async (req, res, next) => {
     try {
-        const { suspect_id = "hanminyeo", message = "", is_item = false, item_id = "" } = req.body;
+        const { suspect_id = "beautiful", message = "", is_item = false, item_id = "" } = req.body;
+        const normalizedSuspectId = String(suspect_id).trim().toLowerCase();
 
-        // targetSuspect 추출 (올바르지 않은 ID 입력 시 기본값 hanminyeo)
-        const activeSuspectId = SUSPECT_PROMPTS[suspect_id] ? suspect_id : "hanminyeo";
-        const currentSuspect = SUSPECT_PROMPTS[activeSuspectId];
+        // DB ID와 기존 역할 ID를 내부 표준 ID로 통일
+        const suspectAlias = SUSPECT_ID_ALIASES[normalizedSuspectId] || SUSPECT_ID_ALIASES.beautiful;
+        const activeSuspectId = suspectAlias.tensionId;
+        const currentSuspect = SUSPECT_PROMPTS[suspectAlias.promptId];
 
-        let currentTension = suspectTensions[activeSuspectId];
+        let currentTension = Number.isFinite(suspectTensions[activeSuspectId])
+            ? suspectTensions[activeSuspectId]
+            : 10;
+        suspectTensions[activeSuspectId] = currentTension;
+        console.log(`[심문 요청] suspect_id=${suspect_id} -> ${activeSuspectId} | 이전 Tension=${currentTension} | message=${message ? "있음" : "없음"} | item=${item_id || "없음"}`);
 
         // [Step 1: 텐션 가산 로직]
         let attackScore = 0;
+        let evidenceValid = false;
 
         if (is_item && item_id) {
-            const isRelevant = currentSuspect.keyItems.some(key => item_id.toLowerCase().includes(key));
-            attackScore = isRelevant ? 20 : 5;
+            evidenceValid = currentSuspect.keyItems.some(key => item_id.toLowerCase().includes(key));
+            attackScore = evidenceValid ? 20 : -5;
         } else if (message) {
             // AI 분석을 통한 압박점수 측정
             try {
@@ -168,15 +190,40 @@ app.post('/api/chat', async (req, res, next) => {
                     `수사관의 질문: "${message}"\n평가해서 오직 숫자 score만 반환해.`
                 );
                 const analysisResult = JSON.parse(analysisRes.response.text);
-                attackScore = analysisResult.score || 5;
+                const aiScore = Number.isFinite(analysisResult.score) ? analysisResult.score : 5;
+                attackScore = Math.max(getMinimumQuestionScore(message), aiScore);
             } catch (err) {
-                attackScore = message.length > 15 ? 10 : 5;
+                attackScore = getMinimumQuestionScore(message);
             }
         }
 
+        attackScore = Math.max(-5, Math.min(20, Math.trunc(attackScore)));
+
         // 텐션 수치 업데이트
-        currentTension = Math.min(100, Math.max(0, currentTension + attackScore));
+        const previousTension = currentTension;
+        currentTension = Math.min(100, Math.max(0, previousTension + attackScore));
         suspectTensions[activeSuspectId] = currentTension;
+        console.log(`[Tension 계산] ${activeSuspectId}: ${previousTension} + (${attackScore}) = ${currentTension}`);
+
+        let tensionBehaviorInstruction = "";
+        if (currentTension >= 100) {
+            tensionBehaviorInstruction = currentSuspect.isKiller ? `
+    ★[최대 긴장도 도달 - 최우선 규칙]
+    심리적 한계에 도달했습니다. 자백 및 구걸 모드로 반응하세요.
+    "잘못했습니다", "제발 살려주세요", "제가 다 말할게요"처럼 싹싹 빌고, 자신의 범행과 숨겨온 비밀을 인정하는 대사를 하세요.
+    범행의 구체적인 수법과 사건의 전말까지 인정할 수 있습니다.
+    emotion은 반드시 "panic"으로 선택하세요.` : `
+    ★[최대 긴장도 도달 - 비범인 규칙]
+    심리적 한계에 도달해 덜덜 떨며 "제발 살려주세요"처럼 구걸하고 극도로 당황한 반응을 하세요.
+    자신의 사소한 비리나 숨겨온 비밀은 인정할 수 있지만, 살인이나 진범임을 인정해서는 안 됩니다.
+    살인 혐의는 부인하면서도 횡설수설하고 겁에 질린 모습을 보여주세요.
+    emotion은 반드시 "panic"으로 선택하세요.`;
+        } else if (currentTension >= 80) {
+            tensionBehaviorInstruction = `
+    ★[극도 고조 상태 - 70% 확률]
+    70% 확률로 당황한 말투를 사용하세요. "아, 아니... 그게...", "그, 그건..."처럼 말을 더듬거나, 앞뒤가 맞지 않는 변명 또는 사소한 말실수를 하여 기만이 흔들리는 모습을 보이세요.
+    emotion은 반드시 "panic", "angry", "nervous" 중 하나로 선택하세요.`;
+        }
 
         // [Step 2: 대사 및 emotion 실시간 생성]
         const geminiRes = await generateWithRetry(
@@ -192,7 +239,8 @@ app.post('/api/chat', async (req, res, next) => {
 3. Tension 40 미만: "smirk", "normal" 중 선택
 
 * 대사(reply) 길이: 1~3문장 이내 (최대 90자)
-* 시스템 태그나 불필요한 서술어 제외`,
+* 시스템 태그나 불필요한 서술어 제외
+${tensionBehaviorInstruction}`,
                 responseMimeType: "application/json",
                 responseSchema: {
                     type: Type.OBJECT,
@@ -223,7 +271,25 @@ app.post('/api/chat', async (req, res, next) => {
             parsedResponse = { reply: rawText, emotion: "normal" };
         }
 
-        console.log(`[${currentSuspect.name}] 압박점수: +${attackScore} | 누적 텐션: ${currentTension} | 감정: ${parsedResponse.emotion}`);
+        if (currentTension >= 100) {
+            parsedResponse.emotion = "panic";
+        }
+
+        const deceptive = ["panic", "angry", "nervous"].includes(parsedResponse.emotion);
+        const caseResolved = currentTension >= 100;
+        const logEntry = {
+            suspect_id: activeSuspectId,
+            tension: currentTension,
+            tensionDelta: attackScore,
+            bpm: tensionToBpm(currentTension),
+            emotion: parsedResponse.emotion || "normal",
+            evidenceValid,
+            deceptive,
+            caseResolved,
+            createdAt: new Date().toISOString()
+        };
+        interrogationLogs[activeSuspectId].push(logEntry);
+        console.log(`[${currentSuspect.name}] 압박점수: ${attackScore >= 0 ? '+' : ''}${attackScore} | 누적 텐션: ${currentTension} | BPM: ${logEntry.bpm} | 감정: ${parsedResponse.emotion}`);
 
         res.json({
             success: true,
@@ -231,24 +297,50 @@ app.post('/api/chat', async (req, res, next) => {
             response: parsedResponse.reply || "",
             emotion: parsedResponse.emotion || "normal",
             tension: currentTension,
+            tensionDelta: attackScore,
+            bpm: logEntry.bpm,
+            evidenceValid,
+            deceptive,
+            caseResolved,
             isRetried: geminiRes.isRetried
         });
+        console.log(`[심문 응답] ${activeSuspectId}: tension=${currentTension}, delta=${attackScore}, bpm=${logEntry.bpm}`);
 
     } catch (error) {
         next(error);
     }
 });
 
+function getMinimumQuestionScore(message) {
+    const pressureTerms = [
+        "증거", "범행", "살인", "거짓말", "알리바이", "시체", "피", "소화기",
+        "띠", "캐리어", "꽃병", "앰플", "정체", "성별", "카드", "전화기록",
+        "왜", "어디", "누구", "언제", "어떻게", "설명해"
+    ];
+    const normalizedMessage = String(message).toLowerCase();
+    const isSharpQuestion = normalizedMessage.includes("?")
+        || normalizedMessage.includes("？")
+        || pressureTerms.some(term => normalizedMessage.includes(term));
+    return isSharpQuestion ? 15 : 5;
+}
+
 /**
  * 🔄 [ROUTE 2] 긴장도 초기화 API
  */
 app.post('/api/reset-tension', (req, res) => {
     const { suspect_id } = req.body;
-    if (suspect_id && suspectTensions[suspect_id] !== undefined) {
-        suspectTensions[suspect_id] = 10;
-        console.log(`🔄 용의자 [${suspect_id}] 긴장도가 10으로 초기화되었습니다.`);
+    const normalizedSuspectId = suspect_id ? String(suspect_id).trim().toLowerCase() : "";
+    const suspectAlias = SUSPECT_ID_ALIASES[normalizedSuspectId];
+    if (suspectAlias && suspectTensions[suspectAlias.tensionId] !== undefined) {
+        const activeSuspectId = suspectAlias.tensionId;
+        suspectTensions[activeSuspectId] = 10;
+        interrogationLogs[activeSuspectId].length = 0;
+        console.log(`🔄 용의자 [${activeSuspectId}] 긴장도가 10으로 초기화되었습니다.`);
     } else {
-        Object.keys(suspectTensions).forEach(id => suspectTensions[id] = 10);
+        Object.keys(suspectTensions).forEach(id => {
+            suspectTensions[id] = 10;
+            interrogationLogs[id].length = 0;
+        });
         console.log("🔄 전체 용의자 긴장도가 10으로 초기화되었습니다.");
     }
     res.json({ success: true, message: "Tension reset to 10", tensions: suspectTensions });
@@ -276,6 +368,19 @@ app.get('/api/suspects/interrogate-count', async (req, res, next) => {
         const [rows] = await pool.query('SELECT suspect_id, chat_count FROM interrogation_log');
         res.json({ success: true, total_logs: rows.length, interrogations: rows });
     } catch (error) { next(error); }
+});
+
+function tensionToBpm(tension) {
+    if (tension <= 20) return Math.round(65 + (75 - 65) * tension / 20);
+    if (tension <= 50) return Math.round(76 + (95 - 76) * (tension - 21) / 29);
+    if (tension <= 80) return Math.round(96 + (125 - 96) * (tension - 51) / 29);
+    return Math.round(126 + (160 - 126) * (tension - 81) / 19);
+}
+
+app.get('/api/interrogation-log/:suspectId', (req, res) => {
+    const logs = interrogationLogs[req.params.suspectId];
+    if (!logs) return res.status(404).json({ success: false, message: "용의자 없음" });
+    res.json({ success: true, suspect_id: req.params.suspectId, total_logs: logs.length, logs });
 });
 
 app.post('/api/suspects/interrogate', async (req, res, next) => {
