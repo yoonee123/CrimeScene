@@ -19,12 +19,13 @@ public class ChatManager : MonoBehaviour
 
     [Header("용의자 연동")]
     public SuspectEntrance suspectEntrance;
+    public Inter_UI interrogationUI;
 
     private Animator suspectAnimator;
     private bool isProcessing = false; // 중복 전송 방지 플래그
 
     // 🟣 [신규 추가] 현재 심문 중인 용의자 ID
-    public string currentSuspectId = "hanminyeo";
+    public string currentSuspectId = "beautiful";
 
     // 🟣 [신규 추가] 다른 스크립트에서 호출하여 현재 용의자를 변경
     public void SetCurrentSuspect(string suspectId)
@@ -53,9 +54,15 @@ public class ChatManager : MonoBehaviour
     [System.Serializable]
     public class ServerResponse
     {
+        public string suspect_id;
         public string response;
         public string emotion; // "normal", "smirk", "sad", "nervous", "angry", "panic"
         public int tension;
+        public int tensionDelta;
+        public int bpm;
+        public bool evidenceValid;
+        public bool deceptive;
+        public bool caseResolved;
         public bool isRetried;
     }
 
@@ -63,6 +70,7 @@ public class ChatManager : MonoBehaviour
     {
         ResolveSuspectAnimator();
         ClearSelectedItem(); // 초기화
+        if (interrogationUI == null) interrogationUI = FindObjectOfType<Inter_UI>();
     }
 
     private void ResolveSuspectAnimator()
@@ -200,6 +208,7 @@ public class ChatManager : MonoBehaviour
 
         // JSON 직렬화
         string json = JsonUtility.ToJson(payload);
+        Debug.Log($"[심문 요청] suspect_id={payload.suspect_id} | is_item={payload.is_item} | item_id={payload.item_id} | message={payload.message}");
         byte[] jsonToSend = new System.Text.UTF8Encoding().GetBytes(json);
 
         UnityWebRequest request = new UnityWebRequest(url, "POST");
@@ -227,6 +236,7 @@ public class ChatManager : MonoBehaviour
         if (request.result == UnityWebRequest.Result.Success)
         {
             string jsonResponse = request.downloadHandler.text;
+            Debug.Log($"[심문 서버 응답 원문] {jsonResponse}");
             HandleServerResponse(jsonResponse, pendingBubble);
         }
         else
@@ -248,12 +258,19 @@ public class ChatManager : MonoBehaviour
             string replyText = data.response;
             string emotionTag = string.IsNullOrEmpty(data.emotion) ? "normal" : data.emotion;
             int tensionValue = data.tension;
+            Debug.Log($"[심문 응답 파싱] suspect_id={data.suspect_id} | tension={tensionValue} | delta={data.tensionDelta} | bpm={data.bpm}");
 
             // 1. 화면 말풍선 텍스트 갱신
             UpdateBubbleText(bubbleToUpdate, replyText);
 
             // 2. 🎬 감정 Blend Tree 및 애니메이션 스위치 제어
             ApplySuspectEmotion(emotionTag);
+
+            if (interrogationUI == null) interrogationUI = FindObjectOfType<Inter_UI>();
+            if (interrogationUI != null)
+            {
+                interrogationUI.UpdateBPM(tensionValue);
+            }
 
             // 3. 디버그 로그
             Debug.Log($"<color=#00FF00><b>[대답 수신]</b></color> {replyText}");

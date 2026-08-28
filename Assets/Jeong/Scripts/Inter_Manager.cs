@@ -33,7 +33,6 @@ public class Inter_Manager : MonoBehaviour
         // 💡 [핵심] 게임 시작 시 UI들을 강제로 끄고 플레이어 상태를 100% 정상 이동 상태로 초기화!
         if (suspectSelectUI != null) suspectSelectUI.SetActive(false);
         if (interrogationUI != null && interrogationUI.mainPanel != null) interrogationUI.mainPanel.SetActive(false);
-        if (interrogationUI != null && interrogationUI.tensionSlider != null) interrogationUI.tensionSlider.gameObject.SetActive(false);
 
         isInterrogating = false;
         isPlayerSeated = false;
@@ -206,8 +205,6 @@ public class Inter_Manager : MonoBehaviour
             if (interrogationUI != null)
             {
                 if (interrogationUI.mainPanel != null) interrogationUI.mainPanel.SetActive(true);
-                if (interrogationUI.tensionSlider != null) interrogationUI.tensionSlider.gameObject.SetActive(true);
-
                 interrogationUI.SetupInterrogationUI(10f);
             }
         }
