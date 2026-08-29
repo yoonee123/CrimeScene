@@ -57,7 +57,7 @@ const SUSPECT_PROMPTS = {
     },
 
     // 3. 정기자 (비범인 - 최초 신고자 / 6분 빠른 기사 송고 자백)
-    swan: {
+    reporter: {
         name: "정기자",
         prompt: `# Role: '비스패치' 기자 '정기자' (33세)
 - 진실 (범인 아님): 변태 성향(스타킹, 다리 사진 수집)이 있음.
@@ -68,7 +68,7 @@ const SUSPECT_PROMPTS = {
     },
 
     // 4. 장심사 (비범인 - 과거 불륜 조작 자백)
-    reporter: {
+    screening: {
         name: "장심사",
         prompt: `# Role: '뽀얀트리' 리조트 대표 '장심사' (45세)
 - 진실 (범인 아님): 박혜리와 내연 관계였으나 이별 통보. 과거 불륜 숨기려 한강남에게 2억 주고 채원장 외도 조작함.
@@ -79,7 +79,7 @@ const SUSPECT_PROMPTS = {
     },
 
     // 5. 김백조 (비범인 - 드레스 훼손 자백 / 분조장)
-    screening: {
+    swan: {
         name: "김백조",
         prompt: `# Role: 작년 미인대회 '진' 출신 스태프 '김백조' (20대 중반)
 - 진실 (범인 아님): 박혜리 원한 때문에 드레스/수영복 칼로 찢음. 약물(분조장 치료제) 복용 중.
@@ -98,9 +98,9 @@ const SUSPECT_ID_ALIASES = {
     swan: { promptId: "swan", tensionId: "swan" },
     hanminyeo: { promptId: "beautiful", tensionId: "beautiful" },
     chaewonjang: { promptId: "director", tensionId: "director" },
-    jangsimsa: { promptId: "reporter", tensionId: "reporter" },
-    gimbaekjo: { promptId: "screening", tensionId: "screening" },
-    jeonggija: { promptId: "swan", tensionId: "swan" }
+    jeonggija: { promptId: "reporter", tensionId: "reporter" },
+    jangsimsa: { promptId: "screening", tensionId: "screening" },
+    gimbaekjo: { promptId: "swan", tensionId: "swan" }
 };
 
 // ==========================================
