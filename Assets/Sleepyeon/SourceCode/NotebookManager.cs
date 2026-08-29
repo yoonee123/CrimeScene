@@ -141,7 +141,9 @@ public class NotebookManager : MonoBehaviour
         SaveAllMemosNow();
 
         for (int i = 0; i < tabPages.Length; i++)
+        {
             if (tabPages[i] != null) tabPages[i].SetActive(i == index);
+        }
 
         for (int i = 0; i < tabButtons.Length; i++)
         {
@@ -149,10 +151,10 @@ public class NotebookManager : MonoBehaviour
             TMP_Text btnText = tabButtons[i].GetComponentInChildren<TMP_Text>();
             if (btnText != null)
             {
-                byte alphaValue = (i == index) ? (byte)255 : (byte)100;
-                Color32 color = btnText.faceColor;
-                color.a = alphaValue;
-                btnText.faceColor = color;
+                // faceColor 대신 color.a를 조정하여 폰트 셰이더 알파값 반영 안정화
+                Color color = btnText.color;
+                color.a = (i == index) ? 1.0f : 0.4f;
+                btnText.color = color;
             }
         }
     }

@@ -114,6 +114,16 @@ public class RoomInventoryManager : MonoBehaviour
             inventoryPanel.SetActive(true);
         }
 
+        // 📌 오디오 소스 자동 할당 보완
+        if (audioSource == null)
+        {
+            audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+            {
+                audioSource = gameObject.AddComponent<AudioSource>();
+            }
+        }
+
         foreach (var mapping in roomContentMappings)
         {
             if (mapping.bigWhiteBackgroundObject != null)
@@ -152,6 +162,18 @@ public class RoomInventoryManager : MonoBehaviour
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
+    }
+
+    public bool IsSubDetailOpen()
+    {
+        foreach (var mapping in roomContentMappings)
+        {
+            if (mapping.subDetailPanelObject != null && mapping.subDetailPanelObject.activeSelf)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private IEnumerator FetchAllItemsCo()
@@ -218,6 +240,9 @@ public class RoomInventoryManager : MonoBehaviour
     {
         if (string.IsNullOrEmpty(selectedRoomId)) return;
 
+        if (IsSubDetailOpen()) return;
+
+        // 📌 다른 탭을 누를 때만 효과음 재생
         if (!string.Equals(currentSelectedRoomId.Trim(), selectedRoomId.Trim(), StringComparison.OrdinalIgnoreCase))
         {
             if (audioSource != null && tabSwitchClip != null)
@@ -506,7 +531,6 @@ public class RoomInventoryManager : MonoBehaviour
         if (mapping.detailPanelObject != null)
         {
             mapping.detailPanelObject.SetActive(true);
-            // 패널이 꺼져있다가 켜질 때 내부 레이아웃이 씹히는 것을 방지하기 위해 상위 오브젝트 순서 조정
             mapping.detailPanelObject.transform.SetAsLastSibling();
         }
 

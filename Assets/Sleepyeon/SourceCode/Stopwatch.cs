@@ -6,10 +6,11 @@ public class Stopwatch : MonoBehaviour
     [Header("타이머 설정")]
     public float countdownTime = 240f; 
     private bool isFinished = false;
+    private bool isPlayingWarning = false; // 📌 중복 재생 방지 플래그
 
     [Header("UI 및 오디오 연결")]
     public TextMeshProUGUI timerText;
-    public AudioSource audioSource; // 여기에 SoundManager 오브젝트를 넣으세요
+    public AudioSource audioSource; 
 
     [Header("경고 효과 설정")]
     public float blinkSpeed = 5.0f;
@@ -18,11 +19,10 @@ public class Stopwatch : MonoBehaviour
     {
         if (timerText == null) timerText = GetComponentInChildren<TextMeshProUGUI>();
         
-        // 오디오 초기 설정
         if (audioSource != null)
         {
             audioSource.playOnAwake = false;
-            audioSource.loop = true; // 1분부터 0초까지 반복
+            audioSource.loop = true; 
             audioSource.Stop();
         }
     }
@@ -47,9 +47,10 @@ public class Stopwatch : MonoBehaviour
             float alpha = Mathf.Abs(Mathf.Sin(Time.time * blinkSpeed));
             timerText.color = new Color(1f, 1f - alpha, 1f - alpha);
 
-            if (audioSource != null && !audioSource.isPlaying)
+            if (audioSource != null && !isPlayingWarning)
             {
                 audioSource.Play();
+                isPlayingWarning = true; // 📌 최초 한 번만 실행되어 루프 유지
             }
         }
         // 3. 60초 초과: 평상시
@@ -60,6 +61,7 @@ public class Stopwatch : MonoBehaviour
             {
                 audioSource.Stop();
             }
+            isPlayingWarning = false;
         }
 
         UpdateTimerDisplay();
