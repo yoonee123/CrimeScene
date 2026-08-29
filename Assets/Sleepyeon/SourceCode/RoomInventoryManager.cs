@@ -114,6 +114,15 @@ public class RoomInventoryManager : MonoBehaviour
             inventoryPanel.SetActive(true);
         }
 
+        if (audioSource == null)
+        {
+            audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+            {
+                audioSource = gameObject.AddComponent<AudioSource>();
+            }
+        }
+
         foreach (var mapping in roomContentMappings)
         {
             if (mapping.bigWhiteBackgroundObject != null)
@@ -218,12 +227,9 @@ public class RoomInventoryManager : MonoBehaviour
     {
         if (string.IsNullOrEmpty(selectedRoomId)) return;
 
-        if (!string.Equals(currentSelectedRoomId.Trim(), selectedRoomId.Trim(), StringComparison.OrdinalIgnoreCase))
+        if (audioSource != null && tabSwitchClip != null)
         {
-            if (audioSource != null && tabSwitchClip != null)
-            {
-                audioSource.PlayOneShot(tabSwitchClip);
-            }
+            audioSource.PlayOneShot(tabSwitchClip);
         }
 
         currentSelectedRoomId = selectedRoomId;
@@ -506,7 +512,6 @@ public class RoomInventoryManager : MonoBehaviour
         if (mapping.detailPanelObject != null)
         {
             mapping.detailPanelObject.SetActive(true);
-            // 패널이 꺼져있다가 켜질 때 내부 레이아웃이 씹히는 것을 방지하기 위해 상위 오브젝트 순서 조정
             mapping.detailPanelObject.transform.SetAsLastSibling();
         }
 
@@ -542,8 +547,9 @@ public class RoomInventoryManager : MonoBehaviour
             {
                 if (mapping.subDetailPanelObject != null)
                 {
-                    mapping.subDetailPanelObject.SetActive(true);
-                    mapping.subDetailPanelObject.transform.SetAsLastSibling();
+                    GameObject targetSubPanel = mapping.subDetailPanelObject;
+                    targetSubPanel.SetActive(true);
+                    targetSubPanel.transform.SetAsLastSibling();
 
                     ScrollRect scrollRect = mapping.contentTransform != null ? mapping.contentTransform.GetComponentInParent<ScrollRect>() : null;
                     if (scrollRect != null)
@@ -583,7 +589,7 @@ public class RoomInventoryManager : MonoBehaviour
                         mapping.subDetailCloseButton.onClick.RemoveAllListeners();
                         mapping.subDetailCloseButton.onClick.AddListener(() =>
                         {
-                            mapping.subDetailPanelObject.SetActive(false);
+                            targetSubPanel.SetActive(false);
 
                             if (scrollRect != null)
                             {
