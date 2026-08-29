@@ -14,10 +14,23 @@ public class NotebookManager : MonoBehaviour
     [Header("각 탭별 메모 입력창 (탭 순서대로 등록해주세요)")]
     public TMP_InputField[] memoInputs;
 
+    [Header("사운드 설정")]
+    public AudioSource audioSource;
+    public AudioClip notebookCloseClip; // 수첩(팝업) 닫힐 때 날 소리
+
     private const string MEMO_KEY_PREFIX = "NotebookMemo_Tab_";
 
     void Start()
     {
+        if (audioSource == null)
+        {
+            audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+            {
+                audioSource = gameObject.AddComponent<AudioSource>();
+            }
+        }
+
         // 1. 모든 탭의 저장된 메모 불러오기
         LoadAllMemos();
 
@@ -90,6 +103,41 @@ public class NotebookManager : MonoBehaviour
         PlayerPrefs.Save();
     }
 
+    // 수첩 닫기 공통 메서드 (효과음 재생 포함)
+    public void CloseNotebook()
+    {
+        if (notebookPanel != null && notebookPanel.activeSelf)
+        {
+            // 닫힐 때 효과음 재생
+            if (audioSource != null && notebookCloseClip != null)
+            {
+                audioSource.PlayOneShot(notebookCloseClip);
+            }
+
+            // 1. 모든 입력창 포커스 해제 및 전체 저장
+            for (int i = 0; i < memoInputs.Length; i++)
+            {
+                if (memoInputs[i] != null)
+                {
+                    memoInputs[i].DeactivateInputField();
+                }
+            }
+            SaveAllMemosNow();
+
+            // 2. 수첩 창 닫기
+            notebookPanel.SetActive(false);
+        }
+    }
+
+    // 수첩 열기 공통 메서드 (필요시 호출용)
+    public void OpenNotebook()
+    {
+        if (notebookPanel != null && !notebookPanel.activeSelf)
+        {
+            notebookPanel.SetActive(true);
+        }
+    }
+
     void OnEnable()
     {
         LoadAllMemos();
@@ -112,22 +160,11 @@ public class NotebookManager : MonoBehaviour
             {
                 if (notebookPanel.activeSelf)
                 {
-                    // 1. 모든 입력창 포커스 해제 및 전체 저장
-                    for (int i = 0; i < memoInputs.Length; i++)
-                    {
-                        if (memoInputs[i] != null)
-                        {
-                            memoInputs[i].DeactivateInputField();
-                        }
-                    }
-                    SaveAllMemosNow();
-
-                    // 2. 수첩 창 닫기
-                    notebookPanel.SetActive(false);
+                    CloseNotebook();
                 }
                 else
                 {
-                    notebookPanel.SetActive(true);
+                    OpenNotebook();
                 }
             }
         }
