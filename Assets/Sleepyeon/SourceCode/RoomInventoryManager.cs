@@ -53,9 +53,10 @@ public class RoomInventoryManager : MonoBehaviour
 
     public GameObject inventoryPanel;
 
-    [Header("탭 전환 효과음 설정")]
+    [Header("사운드 설정")]
     public AudioSource audioSource;        
     public AudioClip tabSwitchClip;        
+    public AudioClip detailPopupOpenClip; // 상세보기 팝업 열릴 때 소리 추가
 
     [System.Serializable]
     public struct RoomContentMapping
@@ -545,6 +546,16 @@ public class RoomInventoryManager : MonoBehaviour
         {
             if (IsRoomMatch(mapping.roomId, targetRoomId))
             {
+                // 상세보기 팝업 열릴 때 효과음 재생 (지정된 클립이 없으면 tabSwitchClip 사용)
+                if (audioSource != null)
+                {
+                    AudioClip clipToPlay = detailPopupOpenClip != null ? detailPopupOpenClip : tabSwitchClip;
+                    if (clipToPlay != null)
+                    {
+                        audioSource.PlayOneShot(clipToPlay);
+                    }
+                }
+
                 if (mapping.subDetailPanelObject != null)
                 {
                     GameObject targetSubPanel = mapping.subDetailPanelObject;
