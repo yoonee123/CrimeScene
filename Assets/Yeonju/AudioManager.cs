@@ -1,57 +1,162 @@
+using System.Collections;
 using UnityEngine;
 
 public class AudioManager : MonoBehaviour
 {
-    // 어디서든 AudioManager.instance 로 접근할 수 있게 해주는 싱글톤
-    public static AudioManager instance;
+    public static AudioManager Instance { get; private set; }
 
     [Header("Audio Sources")]
-    public AudioSource bgmSource; // 배경음악(BGM) 스피커
-    public AudioSource sfxSource; // 효과음(SFX) 스피커
-    public AudioSource uiSource;  // UI 효과음 스피커
+    [SerializeField] private AudioSource bgmSource;
+    [SerializeField] private AudioSource ambienceSource;
+    [SerializeField] private AudioSource sfxSource;
+    [SerializeField] private AudioSource uiSource;
+
+    private Coroutine bgmFadeCoroutine;
+    private Coroutine ambienceFadeCoroutine;
 
     private void Awake()
     {
-        // 싱글톤 패턴: 단 하나의 AudioManager만 존재하도록 보장
-        if (instance == null)
+        // 싱글톤 패턴 적용 (씬이 변경되어도 파괴되지 않음)
+        if (Instance == null)
         {
-            instance = this;
-            DontDestroyOnLoad(gameObject); // 씬이 바뀌어도 파괴되지 않고 유지됨!
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
         }
         else
         {
-            Destroy(gameObject); // 이미 존재한다면 새로 생긴 중복 오브젝트 삭제
+            Destroy(gameObject);
         }
     }
 
-    // --- [BGM 제어] ---
-    public void PlayBGM(AudioClip clip, bool loop = true)
+    #region BGM Control
+    /// <summary>
+    /// BGM을 페이드 효과와 함께 전환합니다.
+    /// </summary>
+    public void PlayBGM(AudioClip clip, float fadeDuration = 1.0f, bool loop = true)
     {
-        if (bgmSource == null || clip == null) return;
+        if (clip == null) return;
+        if (bgmSource.clip == clip && bgmSource.isPlaying) return;
 
-        bgmSource.clip = clip;
+        if (bgmFadeCoroutine != null) StopCoroutine(bgmFadeCoroutine);
+        bgmFadeCoroutine = StartCoroutine(FadeBGMCoroutine(clip, fadeDuration, loop));
+    }
+
+    private IEnumerator FadeBGMCoroutine(AudioClip newClip, float duration, bool loop)
+    {
+        float startVolume = bgmSource.volume;
+
+        // Fade Out
+        if (bgmSource.isPlaying)
+        {
+            for (float t = 0; t < duration; t += Time.deltaTime)
+            {
+                bgmSource.volume = Mathf.Lerp(startVolume, 0, t / duration);
+                yield return null;
+            }
+        }
+
+        bgmSource.Stop();
+        bgmSource.clip = newClip;
         bgmSource.loop = loop;
         bgmSource.Play();
+
+        // Fade In
+        for (float t = 0; t < duration; t += Time.deltaTime)
+        {
+            bgmSource.volume = Mathf.Lerp(0, startVolume > 0 ? startVolume : 0.5f, t / duration);
+            yield return null;
+        }
+
+        bgmSource.volume = startVolume > 0 ? startVolume : 0.5f;
     }
 
-    public void StopBGM()
+    public void StopBGM(float fadeDuration = 1.0f)
     {
-        if (bgmSource != null) bgmSource.Stop();
+        if (bgmFadeCoroutine != null) StopCoroutine(bgmFadeCoroutine);
+        bgmFadeCoroutine = StartCoroutine(FadeOutStop(bgmSource, fadeDuration));
+    }
+    #endregion
+
+    #region Ambience Control (환경음: 시계 초침, 바람 소리 등)
+    /// <summary>
+    /// 취조실/사무실 공간별 루프 환경음을 재생합니다.
+    /// </summary>
+    public void PlayAmbience(AudioClip clip, float fadeDuration = 1.0f)
+    {
+        if (clip == null) return;
+        if (ambienceSource.clip == clip && ambienceSource.isPlaying) return;
+
+        if (ambienceFadeCoroutine != null) StopCoroutine(ambienceFadeCoroutine);
+        ambienceFadeCoroutine = StartCoroutine(FadeAmbienceCoroutine(clip, fadeDuration));
     }
 
-    // --- [효과음(SFX) 제어] ---
-    public void PlaySFX(AudioClip clip)
+    private IEnumerator FadeAmbienceCoroutine(AudioClip newClip, float duration)
     {
-        if (sfxSource == null || clip == null) return;
+        float startVolume = ambienceSource.volume;
 
-        sfxSource.PlayOneShot(clip);
+        if (ambienceSource.isPlaying)
+        {
+            for (float t = 0; t < duration; t += Time.deltaTime)
+            {
+                ambienceSource.volume = Mathf.Lerp(startVolume, 0, t / duration);
+                yield return null;
+            }
+        }
+
+        ambienceSource.Stop();
+        ambienceSource.clip = newClip;
+        ambienceSource.loop = true;
+        ambienceSource.Play();
+
+        for (float t = 0; t < duration; t += Time.deltaTime)
+        {
+            ambienceSource.volume = Mathf.Lerp(0, 0.4f, t / duration); // 환경음 기본 볼륨 0.4 설정
+            yield return null;
+        }
+
+        ambienceSource.volume = 0.4f;
     }
 
-    // --- [UI 사운드 제어] ---
-    public void PlayUISound(AudioClip clip)
+    public void StopAmbience(float fadeDuration = 1.0f)
     {
-        if (uiSource == null || clip == null) return;
+        if (ambienceFadeCoroutine != null) StopCoroutine(ambienceFadeCoroutine);
+        ambienceFadeCoroutine = StartCoroutine(FadeOutStop(ambienceSource, fadeDuration));
+    }
+    #endregion
 
-        uiSource.PlayOneShot(clip);
+    #region SFX & UI Control
+    /// <summary>
+    /// 단발성 효과음(아이템 조사, 타자음 등)을 재생합니다.
+    /// </summary>
+    public void PlaySFX(AudioClip clip, float volume = 1.0f)
+    {
+        if (clip != null)
+        {
+            sfxSource.PlayOneShot(clip, volume);
+        }
+    }
+
+    /// <summary>
+    /// UI 피드백 사운드(버튼 클릭 등)를 재생합니다.
+    /// </summary>
+    public void PlayUISound(AudioClip clip, float volume = 1.0f)
+    {
+        if (clip != null)
+        {
+            uiSource.PlayOneShot(clip, volume);
+        }
+    }
+    #endregion
+
+    private IEnumerator FadeOutStop(AudioSource source, float duration)
+    {
+        float startVolume = source.volume;
+        for (float t = 0; t < duration; t += Time.deltaTime)
+        {
+            source.volume = Mathf.Lerp(startVolume, 0, t / duration);
+            yield return null;
+        }
+        source.Stop();
+        source.volume = startVolume;
     }
 }
