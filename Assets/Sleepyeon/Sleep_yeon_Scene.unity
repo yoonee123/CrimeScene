@@ -5762,7 +5762,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 792535841}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1250091391}
+        m_TargetAssemblyTypeName: RoomInventoryManager, Assembly-CSharp
+        m_MethodName: OnClickOpenSubDetail
+        m_Mode: 5
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: room_keep
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &792535841
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8767,7 +8779,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1107404316}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1250091391}
+        m_TargetAssemblyTypeName: RoomInventoryManager, Assembly-CSharp
+        m_MethodName: OnClickOpenSubDetail
+        m_Mode: 5
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: room_panel
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1107404316
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9753,6 +9777,7 @@ MonoBehaviour:
   inventoryPanel: {fileID: 7666306620716448899}
   audioSource: {fileID: 0}
   tabSwitchClip: {fileID: 8300000, guid: 14daa9edb84ef4cde9b789608f58593f, type: 3}
+  detailPopupOpenClip: {fileID: 8300000, guid: 4b82e9091667a4421868e1e09e81a80a, type: 3}
   roomContentMappings:
   - roomId: room_panel
     roomPageObject: {fileID: 7958087638656041618}
@@ -11288,7 +11313,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1542665097}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1250091391}
+        m_TargetAssemblyTypeName: RoomInventoryManager, Assembly-CSharp
+        m_MethodName: OnClickOpenSubDetail
+        m_Mode: 5
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: room_press
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1542665097
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12249,7 +12286,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1611424292}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1250091391}
+        m_TargetAssemblyTypeName: RoomInventoryManager, Assembly-CSharp
+        m_MethodName: OnClickOpenSubDetail
+        m_Mode: 5
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: room_stay
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1611424292
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13348,7 +13397,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1774111234}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1250091391}
+        m_TargetAssemblyTypeName: RoomInventoryManager, Assembly-CSharp
+        m_MethodName: OnClickOpenSubDetail
+        m_Mode: 5
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: room_lodging
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1774111234
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13909,7 +13970,7 @@ MonoBehaviour:
   m_HandleRect: {fileID: 1089404614}
   m_Direction: 2
   m_Value: 1
-  m_Size: 0.5613383
+  m_Size: 0.56133837
   m_NumberOfSteps: 0
   m_OnValueChanged:
     m_PersistentCalls:
@@ -25043,6 +25104,8 @@ MonoBehaviour:
   - {fileID: 1357081940427579610}
   notebookPanel: {fileID: 5871197814591359606}
   memoInputs: []
+  audioSource: {fileID: 0}
+  notebookCloseClip: {fileID: 0}
 --- !u!114 &8014157173940670620
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -7,6 +7,8 @@ MonoImporter:
   - inventoryPanel: {instanceID: 0}
   - audioSource: {instanceID: 0}
   - tabSwitchClip: {fileID: 8300000, guid: 14daa9edb84ef4cde9b789608f58593f, type: 3}
+  - detailPopupOpenClip: {fileID: 8300000, guid: dd4fc0bf8f8f24a009c0b33856b69a4b,
+      type: 3}
   - itemSlotPrefab: {fileID: 4451866400119831755, guid: 170c7b8b981a449f69183966290b7afb,
       type: 3}
   - unsearchedSlotPrefab: {fileID: 5006188509667879266, guid: 426c559cc07424067a5236806ea40078,
