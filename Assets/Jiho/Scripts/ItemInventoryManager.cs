@@ -1,127 +1,139 @@
+ï»¿using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
-using System.Collections;
 
 public class ItemInventoryManager : MonoBehaviour
 {
-    [Header("»ó´Ü ¾È³»/°æ°í ¹Ú½º UI")]
-    public GameObject noticeBoxObject;      // ¾È³»/°æ°í ÅëÇÕ ¹Ú½º
-    public TextMeshProUGUI noticeText;       // ¹Ú½º ³»ºÎ ÅØ½ºÆ®
+    [Header("ìƒë‹¨ ì•ˆë‚´/ê²½ê³  ë°•ìŠ¤ UI")]
+    public GameObject noticeBoxObject;
+    public TextMeshProUGUI noticeText;
 
-    [Header("ChatManager ¿¬µ¿")]
-    public ChatManager chatManager;         // ±âÁ¸ Ã¤ÆÃ ¸Å´ÏÀú
+    [Header("ChatManager ì—°ë™")]
+    public ChatManager chatManager;
 
-    private ItemSlot currentSelectedSlot = null;
+    [Header("ì¸ë²¤í† ë¦¬ ë™ì  ìƒì„± ì°¸ì¡°")]
+    public GameObject itemSlotPrefab;
+    public Transform contentTransform;
+
     private Coroutine warningCoroutine;
-    private bool isShowingWarning = false;
+    private string currentSelectedNotice = "";
 
     private void Start()
     {
         if (noticeBoxObject != null) noticeBoxObject.SetActive(false);
+
+        // ğŸ§ª DB ì—°ë™ ì „ í…ŒìŠ¤íŠ¸ìš© ë”ë¯¸ ë°ì´í„° (Resources/ItemIcons/ ë‚´ë¶€ ì‹¤ì œ íŒŒì¼ëª…ê³¼ ë§ì¶¤)
+        List<ItemSlot.ItemData> dummyList = new List<ItemSlot.ItemData>()
+        {
+            new ItemSlot.ItemData { item_id = "fire extinguisher", item_name = "ì†Œí™”ê¸°", is_takeable = 1, is_used_in_int = 0 },
+            new ItemSlot.ItemData { item_id = "alimony", item_name = "ìœ„ìë£Œ ë¬¸ì„œ", is_takeable = 1, is_used_in_int = 0 },
+            new ItemSlot.ItemData { item_id = "credit_card", item_name = "ë°•ê°•ë‚¨ ëª…ì˜ì˜ ì‹ ìš©ì¹´ë“œë“¤", is_takeable = 1, is_used_in_int = 1 }, // ì‚¬ìš© ì™„ë£Œ(Grayout)
+            new ItemSlot.ItemData { item_id = "deposit", item_name = "2ì–µì› ì…ê¸ˆì¦", is_takeable = 1, is_used_in_int = 0 },
+            new ItemSlot.ItemData { item_id = "dress", item_name = "í”¼í•´ìì˜ ë“œë ˆìŠ¤ì™€ ìˆ˜ì˜ë³µ", is_takeable = 1, is_used_in_int = 0 },
+            new ItemSlot.ItemData { item_id = "endorphin", item_name = "í™ê¸°ìì˜ ë…¸íŠ¸ë¶ ì† ì—”ëŒí•€ í´ë”", is_takeable = 1, is_used_in_int = 0 }
+
+        };
+
+        PopulateInventory(dummyList);
     }
 
-    // ¾ÆÀÌÅÛ ½½·Ô Å¬¸¯ ½Ã È£Ãâ
-    public void OnSelectSlot(ItemSlot clickedSlot)
+    private string currentAttachedItemId = "";
+    private string currentAttachedItemName = "";
+
+    /// <summary>
+    /// ì¸ë²¤í† ë¦¬ì—ì„œ ì„ íƒí•œ ì•„ì´í…œ ì •ë³´ë¥¼ ì²¨ë¶€ ìƒíƒœë¡œ ë“±ë¡
+    /// </summary>
+    public void SetAttachedItem(string itemId, string itemName)
     {
-        // 1. ÀÌ¹Ì ¼±ÅÃµÈ ¾ÆÀÌÅÛÀ» ÀçÅ¬¸¯ÇÑ °æ¿ì -> ¼±ÅÃ ÇØÁ¦
-        if (currentSelectedSlot == clickedSlot)
+        currentAttachedItemId = itemId;
+        currentAttachedItemName = itemName;
+        Debug.Log($"[ChatManager] ì•„ì´í…œ ì²¨ë¶€ë¨: {itemName} (ID: {itemId})");
+    }
+
+    /// <summary>
+    /// ì•„ì´í…œ ì„ íƒ í•´ì œ ì‹œ ì²¨ë¶€ ì •ë³´ ì´ˆê¸°í™”
+    /// </summary>
+    public void ClearAttachedItem()
+    {
+        currentAttachedItemId = "";
+        currentAttachedItemName = "";
+        Debug.Log("[ChatManager] ì•„ì´í…œ ì²¨ë¶€ í•´ì œë¨");
+    }
+
+    public void PopulateInventory(List<ItemSlot.ItemData> itemList)
+    {
+        Debug.Log("<color=yellow>[PopulateInventory ì§„ì… ì„±ê³µ]</color>");
+
+        if (itemList == null)
         {
-            DeselectCurrentItem();
+            Debug.LogError("[ì—ëŸ¬] itemListê°€ nullì…ë‹ˆë‹¤.");
             return;
         }
 
-        // 2. ´Ù¸¥ ¾ÆÀÌÅÛÀÌ ÀÌ¹Ì ¼±ÅÃµÈ »óÅÂ¿¡¼­ »õ·Î¿î ¾ÆÀÌÅÛ Å¬¸¯ -> Áßº¹ °æ°í Ç¥½Ã
-        if (currentSelectedSlot != null && currentSelectedSlot != clickedSlot)
+        // ê¸°ì¡´ ìŠ¬ë¡¯ ì²­ì†Œ
+        foreach (Transform child in contentTransform)
         {
-            ShowWarningNotice("¾ÆÀÌÅÛ Áßº¹ ¼±ÅÃÀº ºÒ°¡´ÉÇÕ´Ï´Ù.", 5.0f);
-            return;
+            Destroy(child.gameObject);
         }
 
-        // 3. ¾ÆÀÌÅÛ ÃÖÃÊ ¼±ÅÃ
-        SelectItem(clickedSlot);
-    }
-
-    private void SelectItem(ItemSlot slot)
-    {
-        currentSelectedSlot = slot;
-
-        // °æ°í ¸Ş½ÃÁö Ãâ·Â ÁßÀÌ ¾Æ´Ï¶ó¸é ¹Ù·Î ÅØ½ºÆ® ¾÷µ¥ÀÌÆ® ¹× Ç¥½Ã
-        if (!isShowingWarning)
+        // DB / ë”ë¯¸ ì•„ì´í…œ ëª©ë¡ ìˆœíšŒí•˜ì—¬ ìƒì„±
+        foreach (ItemSlot.ItemData data in itemList)
         {
-            UpdateNoticeText($"[{slot.itemName}](ÀÌ)°¡ Àû¿ë µÇ¾ú½À´Ï´Ù.");
-        }
+            GameObject newSlotObj = Instantiate(itemSlotPrefab, contentTransform);
+            ItemSlot slot = newSlotObj.GetComponent<ItemSlot>();
 
-        // ChatManager¿¡ Ã·ºÎ ¾ÆÀÌÅÛ Á¤º¸ Àü´Ş
-        if (chatManager != null)
-        {
-            chatManager.SelectItemForAttack(slot.itemName, slot.itemId);
+            // Resources/ItemIcons/{item_id} ê²½ë¡œì—ì„œ ìŠ¤í”„ë¼ì´íŠ¸ ë¡œë“œ
+            Sprite iconSprite = Resources.Load<Sprite>($"ItemIcons/{data.item_id}");
+
+            if (iconSprite == null)
+            {
+                Debug.LogWarning($"[Resources ë¡œë“œ ì‹¤íŒ¨] ItemIcons/{data.item_id} ì´ë¯¸ì§€ íŒŒì¼ì´ ì—†ìŠµë‹ˆë‹¤.");
+            }
+
+            bool isUsed = (data.is_used_in_int == 1);
+            slot.Setup(data.item_id, data.item_name, iconSprite, isUsed, this);
         }
     }
 
-    public void DeselectCurrentItem()
+    public void ShowNotice(string message)
     {
-        if (currentSelectedSlot == null) return;
+        currentSelectedNotice = message;
+        if (noticeText != null) noticeText.text = message;
+        if (noticeBoxObject != null) noticeBoxObject.SetActive(true);
+    }
 
-        // °æ°í ÄÚ·çÆ¾ÀÌ µ¹°í ÀÖ´Ù¸é Áß´Ü
-        if (warningCoroutine != null) StopCoroutine(warningCoroutine);
-        isShowingWarning = false;
-
-        // ¹Ú½º ¼û±è
+    public void HideNotice()
+    {
+        currentSelectedNotice = "";
         if (noticeBoxObject != null) noticeBoxObject.SetActive(false);
+    }
 
-        // ChatManager Ã·ºÎ »óÅÂ ÇØÁ¦
-        if (chatManager != null)
+    public void ShowWarningToast(string warningMessage)
+    {
+        if (warningCoroutine != null)
         {
-            chatManager.ClearSelectedItem();
+            StopCoroutine(warningCoroutine);
         }
-
-        currentSelectedSlot = null;
+        warningCoroutine = StartCoroutine(WarningToastCoroutine(warningMessage));
     }
 
-    // NoticeBoxÀÇ ÅØ½ºÆ®¸¦ 5ÃÊ°£ °æ°í¹®À¸·Î ¹Ù²Ù¾ú´Ù°¡ ¿øº¹ÇÏ´Â ÇÔ¼ö
-    private void ShowWarningNotice(string warningMessage, float duration)
+    private IEnumerator WarningToastCoroutine(string warningMessage)
     {
-        if (noticeBoxObject == null || noticeText == null) return;
+        if (noticeBoxObject != null) noticeBoxObject.SetActive(true);
+        if (noticeText != null) noticeText.text = $"<color=red>{warningMessage}</color>";
 
-        if (warningCoroutine != null) StopCoroutine(warningCoroutine);
-        warningCoroutine = StartCoroutine(ShowWarningNoticeCoroutine(warningMessage, duration));
-    }
+        yield return new WaitForSeconds(5.0f);
 
-    private IEnumerator ShowWarningNoticeCoroutine(string warningMessage, float duration)
-    {
-        isShowingWarning = true;
-        noticeBoxObject.SetActive(true);
-
-        // 1. ±âÁ¸ ¼±ÅÃµÈ ¾ÆÀÌÅÛ ¹®±¸ ¹é¾÷
-        string originalMessage = currentSelectedSlot != null
-            ? $"[{currentSelectedSlot.itemName}](ÀÌ)°¡ Àû¿ë µÇ¾ú½À´Ï´Ù."
-            : "";
-
-        // 2. °æ°í ÅØ½ºÆ® Ãâ·Â (½Ã°¢Àû ºÎ°¢À» À§ÇØ »ö»ó °­Á¶ °¡´É)
-        noticeText.text = $"<color=red>{warningMessage}</color>";
-
-        // 3. ÁöÁ¤µÈ ½Ã°£(5ÃÊ) ´ë±â
-        yield return new WaitForSeconds(duration);
-
-        // 4. ¿ø·¡ ¾È³» ¹®±¸·Î º¹±¸
-        if (currentSelectedSlot != null)
+        if (!string.IsNullOrEmpty(currentSelectedNotice))
         {
-            noticeText.text = originalMessage;
+            if (noticeText != null) noticeText.text = currentSelectedNotice;
         }
         else
         {
-            noticeBoxObject.SetActive(false);
+            if (noticeBoxObject != null) noticeBoxObject.SetActive(false);
         }
 
-        isShowingWarning = false;
-    }
-
-    private void UpdateNoticeText(string text)
-    {
-        if (noticeBoxObject != null && noticeText != null)
-        {
-            noticeBoxObject.SetActive(true);
-            noticeText.text = text;
-        }
+        warningCoroutine = null;
     }
 }
