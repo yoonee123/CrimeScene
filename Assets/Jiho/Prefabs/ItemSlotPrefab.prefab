@@ -68,6 +68,8 @@ MonoBehaviour:
   itemId: 
   itemName: 
   isUsed: 0
+  isSelected: 0
+  inventoryManager: {fileID: 0}
 --- !u!114 &4104739815093243005
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -176,8 +178,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -126.3, y: -0.6}
-  m_SizeDelta: {x: 95.9, y: 97.1}
+  m_AnchoredPosition: {x: -124.3, y: -0.6}
+  m_SizeDelta: {x: 90.3, y: 78.95}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1552113592800903787
 CanvasRenderer:
@@ -251,8 +253,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 26.5, y: 25.6}
-  m_SizeDelta: {x: -226.89996, y: -90}
+  m_AnchoredPosition: {x: 18.685013, y: 4.1299973}
+  m_SizeDelta: {x: -211.26996, y: -52.54001}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8671718405986139333
 CanvasRenderer:
@@ -310,8 +312,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 25
-  m_fontSizeBase: 25
+  m_fontSize: 22
+  m_fontSizeBase: 22
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -326,7 +328,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 0
+  m_TextWrappingMode: 1
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}
