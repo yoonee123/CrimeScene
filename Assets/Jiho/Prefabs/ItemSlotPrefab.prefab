@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3560696829632510751}
   - component: {fileID: 8641818096048692731}
-  - component: {fileID: 4943587482999324432}
+  - component: {fileID: 3375954003637027878}
   - component: {fileID: 4104739815093243005}
   - component: {fileID: 3727706146684912869}
   m_Layer: 5
@@ -49,7 +49,7 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4467352577832285391}
   m_CullTransparentMesh: 1
---- !u!114 &4943587482999324432
+--- !u!114 &3375954003637027878
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -66,10 +66,11 @@ MonoBehaviour:
   itemNameText: {fileID: 4032167961704376170}
   slotButton: {fileID: 3727706146684912869}
   itemId: 
-  itemName: 
+  itemName: mm
   isUsed: 0
   isSelected: 0
-  inventoryManager: {fileID: 0}
+  inventoryManager: {fileID: 2843542785438014904, guid: ccad62b4a0557fa45bca3e3471f451e8,
+    type: 3}
 --- !u!114 &4104739815093243005
 MonoBehaviour:
   m_ObjectHideFlags: 0

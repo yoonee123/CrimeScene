@@ -408,7 +408,7 @@ app.post('/api/suspects/interrogate', async (req, res, next) => {
 
 app.get('/api/inventory', async (req, res, next) => {
     try {
-        const [rows] = await pool.query('SELECT item_id, room_id, item_name, desc_after, is_used_in_int FROM items');
+        const [rows] = await pool.query('SELECT item_id, room_id, item_name, desc_after, is_takeable, is_used_in_int FROM items');
         res.json({ success: true, total_items: rows.length, inventory: rows });
     } catch (error) { next(error); }
 });
