@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 970eb3f117fcc4a9fb68f7228a580713
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - doorMesh: {instanceID: 0}
+  - interactText: {instanceID: 0}
+  - player: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

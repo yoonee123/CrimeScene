@@ -1,0 +1,21 @@
+fileFormatVersion: 2
+guid: 36f65a68897ed4a68bd10f5ad30c2b68
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - dialogueText: {fileID: 2615356884398367594, guid: 86345ee3159c24a99ba6fc0725cb1d30,
+      type: 3}
+  - guideText: {fileID: 4798842210050242873, guid: f1d744dacebee4a7a85830e10e8fb6c4,
+      type: 3}
+  - nextUI: {fileID: 2946879976202604231, guid: 8165fe2d3dbc84aeaa70eb50903371bb,
+      type: 3}
+  - openDoorPoint: {instanceID: 0}
+  - playerObject: {fileID: 4765751651990680429, guid: 33cdf864d89334a7ebe57d95c75ca001,
+      type: 3}
+  - playerMovementScript: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
