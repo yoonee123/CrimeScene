@@ -4410,7 +4410,7 @@ MonoBehaviour:
   m_HandleRect: {fileID: 187459712}
   m_Direction: 2
   m_Value: 0
-  m_Size: 0.99986506
+  m_Size: 0.9997872
   m_NumberOfSteps: 0
   m_OnValueChanged:
     m_PersistentCalls:
@@ -5878,6 +5878,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   bgmSource: {fileID: 762356019}
+  ambienceSource: {fileID: 0}
   sfxSource: {fileID: 759896065}
   uiSource: {fileID: 672875372}
 --- !u!4 &1587217205 stripped
@@ -5921,7 +5922,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0.000073104}
+  m_AnchoredPosition: {x: 0, y: 0.000029217972}
   m_SizeDelta: {x: 0, y: 300}
   m_Pivot: {x: 0, y: 1}
 --- !u!1 &1604986133
@@ -7828,9 +7829,20 @@ PrefabInstance:
       objectReference: {fileID: 1189414659}
     - target: {fileID: 2843542785438014904, guid: ccad62b4a0557fa45bca3e3471f451e8,
         type: 3}
+      propertyPath: itemSlotPrefab
+      value: 
+      objectReference: {fileID: 4467352577832285391, guid: 85ec37c7f7cd5334cadafc1e41aec223,
+        type: 3}
+    - target: {fileID: 2843542785438014904, guid: ccad62b4a0557fa45bca3e3471f451e8,
+        type: 3}
       propertyPath: noticeBoxObject
       value: 
       objectReference: {fileID: 1012371342}
+    - target: {fileID: 2843542785438014904, guid: ccad62b4a0557fa45bca3e3471f451e8,
+        type: 3}
+      propertyPath: contentTransform
+      value: 
+      objectReference: {fileID: 1596657390}
     - target: {fileID: 5640119547323825707, guid: ccad62b4a0557fa45bca3e3471f451e8,
         type: 3}
       propertyPath: m_Pivot.x
