@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 5f4c96dd1bb7347429a8e2628c75d515
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - dialogueText: {fileID: 1303765848916635450, guid: 46956d478542f4f018afbfd9795164df,
+      type: 3}
+  - guideText: {fileID: 8751479172049747980, guid: 20e1890092ce54b42b8acc883764f004,
+      type: 3}
+  - nextUI: {instanceID: 0}
+  - playerObject: {instanceID: 0}
+  - playerMovementScript: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
