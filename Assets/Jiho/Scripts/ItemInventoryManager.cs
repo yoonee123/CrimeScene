@@ -1,10 +1,30 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
+using UnityEngine.Networking;
 using TMPro;
 
 public class ItemInventoryManager : MonoBehaviour
 {
+    // 백엔드 API 주소
+    private string serverUrl = "http://15.165.65.99:3000/api/inventory";
+
+    [System.Serializable]
+    public class ItemResponse
+    {
+        public bool success;
+        public int total_items;
+        public List<ItemSlot.ItemData> inventory;
+    }
+
+    [System.Serializable]
+    public class ItemUseRequest
+    {
+        public string item_id;
+    }
+
     [Header("상단 안내/경고 박스 UI")]
     public GameObject noticeBoxObject;
     public TextMeshProUGUI noticeText;
@@ -12,87 +32,123 @@ public class ItemInventoryManager : MonoBehaviour
     [Header("ChatManager 연동")]
     public ChatManager chatManager;
 
-    [Header("인벤토리 동적 생성 참조")]
-    public GameObject itemSlotPrefab;
+    [Header("인벤토리 미리 배치된 고정 UI 슬롯들")]
     public Transform contentTransform;
+    public List<ItemSlot> prePlacedSlots;
 
     private Coroutine warningCoroutine;
     private string currentSelectedNotice = "";
 
-    private void Start()
+    private void Awake()
+    {
+        if (chatManager == null)
+        {
+            chatManager = FindObjectOfType<ChatManager>();
+        }
+
+        if (prePlacedSlots == null || prePlacedSlots.Count == 0)
+        {
+            prePlacedSlots = new List<ItemSlot>(contentTransform.GetComponentsInChildren<ItemSlot>(true));
+        }
+    }
+
+    private void OnEnable()
     {
         if (noticeBoxObject != null) noticeBoxObject.SetActive(false);
 
-        // 🧪 DB 연동 전 테스트용 더미 데이터 (Resources/ItemIcons/ 내부 실제 파일명과 맞춤)
-        List<ItemSlot.ItemData> dummyList = new List<ItemSlot.ItemData>()
-        {
-            new ItemSlot.ItemData { item_id = "fire extinguisher", item_name = "소화기", is_takeable = 1, is_used_in_int = 0 },
-            new ItemSlot.ItemData { item_id = "alimony", item_name = "위자료 문서", is_takeable = 1, is_used_in_int = 0 },
-            new ItemSlot.ItemData { item_id = "credit_card", item_name = "박강남 명의의 신용카드들", is_takeable = 1, is_used_in_int = 1 }, // 사용 완료(Grayout)
-            new ItemSlot.ItemData { item_id = "deposit", item_name = "2억원 입금증", is_takeable = 1, is_used_in_int = 0 },
-            new ItemSlot.ItemData { item_id = "dress", item_name = "피해자의 드레스와 수영복", is_takeable = 1, is_used_in_int = 0 },
-            new ItemSlot.ItemData { item_id = "endorphin", item_name = "홍기자의 노트북 속 엔돌핀 폴더", is_takeable = 1, is_used_in_int = 0 }
-
-        };
-
-        PopulateInventory(dummyList);
-    }
-
-    private string currentAttachedItemId = "";
-    private string currentAttachedItemName = "";
-
-    /// <summary>
-    /// 인벤토리에서 선택한 아이템 정보를 첨부 상태로 등록
-    /// </summary>
-    public void SetAttachedItem(string itemId, string itemName)
-    {
-        currentAttachedItemId = itemId;
-        currentAttachedItemName = itemName;
-        Debug.Log($"[ChatManager] 아이템 첨부됨: {itemName} (ID: {itemId})");
+        StartCoroutine(FetchAndFillItemsCo());
     }
 
     /// <summary>
-    /// 아이템 선택 해제 시 첨부 정보 초기화
+    /// GET /api/items 호출하여 DB 아이템 데이터 가져오기
     /// </summary>
-    public void ClearAttachedItem()
+    private IEnumerator FetchAndFillItemsCo()
     {
-        currentAttachedItemId = "";
-        currentAttachedItemName = "";
-        Debug.Log("[ChatManager] 아이템 첨부 해제됨");
-    }
-
-    public void PopulateInventory(List<ItemSlot.ItemData> itemList)
-    {
-        Debug.Log("<color=yellow>[PopulateInventory 진입 성공]</color>");
-
-        if (itemList == null)
+        using (UnityWebRequest req = UnityWebRequest.Get(serverUrl))
         {
-            Debug.LogError("[에러] itemList가 null입니다.");
-            return;
-        }
+            yield return req.SendWebRequest();
 
-        // 기존 슬롯 청소
-        foreach (Transform child in contentTransform)
-        {
-            Destroy(child.gameObject);
-        }
-
-        // DB / 더미 아이템 목록 순회하여 생성
-        foreach (ItemSlot.ItemData data in itemList)
-        {
-            GameObject newSlotObj = Instantiate(itemSlotPrefab, contentTransform);
-            ItemSlot slot = newSlotObj.GetComponent<ItemSlot>();
-
-            // Resources/ItemIcons/{item_id} 경로에서 스프라이트 로드
-            Sprite iconSprite = Resources.Load<Sprite>($"ItemIcons/{data.item_id}");
-
-            if (iconSprite == null)
+            if (req.result == UnityWebRequest.Result.Success)
             {
-                Debug.LogWarning($"[Resources 로드 실패] ItemIcons/{data.item_id} 이미지 파일이 없습니다.");
+                string jsonResult = req.downloadHandler.text;
+                FillDataIntoStaticSlots(jsonResult);
             }
+            else
+            {
+                Debug.LogError($"[아이템 목록 가져오기 실패]: {req.error}");
+            }
+        }
+    }
 
-            bool isUsed = (data.is_used_in_int == 1);
-            slot.Setup(data.item_id, data.item_name, iconSprite, isUsed, this);
+    /// <summary>
+    /// 미리 배치된 고정 슬롯에 DB 데이터 바인딩
+    /// </summary>
+    private void FillDataIntoStaticSlots(string jsonResult)
+    {
+        try
+        {
+            ItemResponse response = JsonUtility.FromJson<ItemResponse>(jsonResult);
+
+            // response.items -> response.inventory 로 변경
+            if (response != null && response.inventory != null)
+            {
+                int loopCount = Mathf.Min(response.inventory.Count, prePlacedSlots.Count);
+
+                for (int i = 0; i < loopCount; i++)
+                {
+                    ItemSlot slot = prePlacedSlots[i];
+                    ItemSlot.ItemData data = response.inventory[i]; // response.inventory 로 변경
+
+                    if (slot == null) continue;
+
+                    Sprite iconSprite = Resources.Load<Sprite>($"ItemIcons/{data.item_id}");
+                    bool isUsed = (data.is_used_in_int == 1);
+
+                    // slot.Setup 호출 (선택하신 방법에 맞춰 연결)
+                    slot.Setup(data.item_id, data.item_name, iconSprite, isUsed, this);
+                }
+
+                Debug.Log($"<color=cyan>[ItemInventoryManager]</color> {loopCount}개 아이템 데이터 바인딩 완료.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"[ItemInventoryManager] JSON 파싱 오류: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 아이템 사용 시 DB에 POST 요청 전달 (POST /api/items/use)
+    /// </summary>
+    public void PostUseItem(string itemId)
+    {
+        StartCoroutine(PostUseItemCo(itemId));
+    }
+
+    private IEnumerator PostUseItemCo(string itemId)
+    {
+        string url = $"{serverUrl}/use".Trim();
+
+        ItemUseRequest reqData = new ItemUseRequest { item_id = itemId };
+        string jsonBody = JsonUtility.ToJson(reqData);
+        byte[] bodyRaw = Encoding.UTF8.GetBytes(jsonBody);
+
+        using (UnityWebRequest request = new UnityWebRequest(url, "POST"))
+        {
+            request.uploadHandler = new UploadHandlerRaw(bodyRaw);
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+
+            yield return request.SendWebRequest();
+
+            if (request.result == UnityWebRequest.Result.Success)
+            {
+                Debug.Log($"✅ [DB 아이템 사용 처리 성공] {itemId}: {request.downloadHandler.text}");
+            }
+            else
+            {
+                Debug.LogError($"❌ [DB 아이템 사용 처리 실패]: {request.error}\n응답: {request.downloadHandler.text}");
+            }
         }
     }
 
@@ -111,10 +167,7 @@ public class ItemInventoryManager : MonoBehaviour
 
     public void ShowWarningToast(string warningMessage)
     {
-        if (warningCoroutine != null)
-        {
-            StopCoroutine(warningCoroutine);
-        }
+        if (warningCoroutine != null) StopCoroutine(warningCoroutine);
         warningCoroutine = StartCoroutine(WarningToastCoroutine(warningMessage));
     }
 
