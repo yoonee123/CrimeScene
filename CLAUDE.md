@@ -1,0 +1,145 @@
+# CLAUDE.md
+
+이 문서는 CrimeScene (Unity 2022.3 / URP, 4인 팀 프로젝트) 에서 Claude와 작업할 때 따르는 **세션 운영 규칙과 프로젝트 고정 사실**이다.
+목적은 컨텍스트 오염을 막고, 확정된 스펙만 세션 간에 전달하며, 팀원 간 작업 영역 충돌을 피하는 것이다.
+
+---
+
+## 1. 기본 원칙
+
+- **한 세션 = 한 목적.** 세션은 아래 세 유형 중 하나의 역할만 맡는다. 역할이 바뀌면 새 세션을 연다.
+- **세션 간에는 대화 전체가 아니라 확정된 스펙만 넘긴다.** 브레인 세션의 미확정 논의, 폐기된 안, 시행착오는 다음 세션으로 가져가지 않는다.
+- **새 작업은 새 세션에서 시작한다.** 대화가 길어졌다고 느껴지면 "확정된 사안만 요약해 줘"로 정리한 뒤 새 세션으로 옮긴다.
+- **팀 프로젝트다.** 내 폴더(`Assets/Jeong`) 밖의 스크립트·프리팹·씬은 수정하지 않는다. 필요하면 공개 API를 호출하거나, 수정 권고를 보고서로 남겨 팀에 전달한다.
+
+---
+
+## 2. 세션 유형과 역할
+
+| 유형 | 세션 제목 접두어 | 역할 | 규칙 |
+|---|---|---|---|
+| 브레인 세션 | `[브레인]` | 요구사항·아키텍처·인터페이스 확정, 병렬 세션 배포, 결과 통합 | 여기서 나온 코드는 곧바로 프로젝트에 넣지 않는다. 종료 시 "확정된 최종 사안만 요약" 으로 명세서를 추출한다. `Main_Scene.unity` 와 인스펙터 연결은 브레인(통합) 세션만 손댄다. |
+| 주제별 세션 | `[S2 <모듈>]` | 확정 명세 범위 안에서 모듈 하나 구현 | 명세서(`Docs/Specs/*.md`)만 입력으로 받는다. 다른 모듈 지시를 섞지 않는다. 씬·프리팹은 건드리지 않고 필요한 인스펙터 연결은 보고서에 적는다. 결과는 검증(S3) 후에만 통합한다. |
+| 서브 에이전트 / 검증 세션 | `[S3 검증]` | 컴파일 확인, 코드 리뷰, QA, 콘솔 분석 | 검증·리뷰 전용. 기능을 새로 구현하지 않는다. 결과는 `Docs/Reviews/<날짜>_<주제>.md` 로 남긴다. Claude Code에서는 Agent 도구나 `/code-review`, `/security-review` 도 사용한다. |
+
+---
+
+## 3. 병렬 세션 및 오케스트레이션
+
+```
+[ 브레인 세션 (지휘자) ]
+        │ 공통 명세서 (Docs/Specs/*.md)
+   ┌────┼────────────┬────────────┐
+   ▼                 ▼            ▼
+[S2 세션 A]      [S2 세션 B]     [S3 검증]
+(게임 로직/흐름)  (UI/데이터)     (리뷰/컴파일)
+```
+
+- 병렬 세션들은 **같은 명세서**를 입력으로 받는다. 세션마다 스펙을 다르게 설명하지 않는다.
+- 의존성이 낮은 모듈만 병렬로 나눈다. 강하게 의존하는 작업은 한 세션에서 순서대로 한다.
+- 세션 간 접점(공유 클래스, 이벤트, 인스펙터 참조)은 브레인 세션에서 먼저 확정하고 명세서에 적는다.
+- Claude Code 병렬 세션은 워크트리로 분리된다. 워크트리에는 커밋되지 않은 파일이 없으므로, 명세서는 메인 작업 트리의 **절대 경로**로 참조한다.
+- 워크트리에서는 Unity 에디터가 열려 있지 않다. 컴파일 검증은 S3 또는 브레인 세션이 메인 트리에서 Unity MCP로 수행한다.
+
+---
+
+## 4. 표준 워크플로우 (4단계)
+
+| 단계 | 세션 | 할 일 | 산출물 |
+|---|---|---|---|
+| 1. 스펙 확정 | 브레인 | 요구사항 정의, 인터페이스 확정 | `Docs/Specs/<모듈>.md` |
+| 2. 병렬 분배 | S2 A, B ... | 명세 범위 안에서 구현 | 워크트리의 코드 + 인스펙터 연결 메모 |
+| 3. 검증 | S3 | 컴파일, 리뷰, 규격 준수 | `Docs/Reviews/*.md` |
+| 4. 통합 | 브레인 | 검증된 코드만 메인 트리로 병합, 씬 연결, MCP로 콘솔 확인 | 커밋 |
+
+**단계 건너뛰기 금지.** 3단계 검증 없이 2단계 결과물을 바로 통합하지 않는다.
+
+---
+
+## 5. Claude가 이 프로젝트에서 지켜야 할 행동
+
+- 요청이 **탐색/구상** 성격이면 코드를 직접 쓰지 말고 설계와 인터페이스를 먼저 정리한 뒤 확정 여부를 확인한다.
+- 요청이 **구현** 성격이면 첨부된 명세서 범위 안에서만 작업하고, 명세에 없는 다른 모듈을 임의로 건드리지 않는다.
+- `Assets/Jeong` 밖의 파일을 고쳐야 결함이 해결된다면, 고치지 말고 파일·줄·이유를 보고서에 적는다.
+- 구현이 끝나면 통합 전에 검증 단계(리뷰 에이전트 또는 `/code-review`)를 제안한다.
+- 한 세션에서 서로 다른 모듈(예: 착석 연출과 채팅 UI)을 동시에 요청받으면 분리 진행을 권한다.
+- 명세서 안의 **⚠ 확인 필요** 표시는 제안 상태의 수치·규칙이다. 임의로 확정하지 말고 그대로 두거나 사용자에게 확인한다.
+
+---
+
+## 6. 프로젝트 컨텍스트 (사실 정보)
+
+세션 시작 시 폴더를 다시 탐색하지 않도록 고정 사실을 적어 둔다. 바뀌면 이 절을 갱신한다. (기준일 2026-09-08)
+
+### 6-1. 환경
+
+- Unity 2022.3.62f3 LTS, URP 14.0.12, C#. 저장소: github.com/yoonee123/CrimeScene, 기본 브랜치 `main`
+- 입력: 레거시 `UnityEngine.Input` (`activeInputHandler: 0`, Input System 패키지 미사용)
+- 패키지: TextMeshPro 3.0.7, Timeline 1.7.7, Visual Scripting 1.9.4, Test Framework 1.1.33, glTFast 6.14.1, uGUI
+- asmdef 없음. 모든 스크립트가 Assembly-CSharp. 테스트 없음 (추가 시 `Assets/Tests/EditMode`, `Assets/Tests/PlayMode`)
+- MCP for Unity (CoplayDev) 패키지 줄은 `Packages/manifest.json` 에 **로컬로만** 넣는다. 팀 저장소이므로 `manifest.json`·`packages-lock.json` 변경은 팀 합의 전에는 커밋하지 않는다. 연결 절차는 `/unity-mcp` 스킬.
+- `ProjectSettings/EditorBuildSettings.asset` 이 존재하지 않는 `Assets/Scenes/SampleScene.unity` 를 가리킨다 (⚠ 확인 필요: 빌드 씬 목록 정리 담당자).
+
+### 6-2. 폴더와 담당 (1인 1폴더)
+
+| 폴더 | 담당 | 내용 |
+|---|---|---|
+| `Assets/Jeong/` | **정서윤 (이 저장소의 Claude 사용자)** | 심문 흐름·채팅·플레이어. `Scripts/`, `Prefabs/` (Player, Suspect, 의자, 말풍선), `Animation/` (Suspect.controller, 감정별 anim, UpperBody.mask), `Seoyoon_Scene.unity` |
+| `Assets/Jiho/` | 지호 | 용의자 선택 UI, 아이템 인벤토리 슬롯. `SuspectSelect/SuspectSelect_Scene.unity` |
+| `Assets/Sleepyeon/` | 슬립연 | 수첩(Notebook), 방별 인벤토리, 마우스 커서, 스톱워치. `Sleep_yeon_Scene.unity` |
+| `Assets/Yeonju/` | 연주 | 오디오 매니저, 오프닝·전화 시퀀스, 타자기 효과, 발소리. `Interrogation Room.unity`, `YJ_Test_Scene.unity` |
+| `Assets/Main/` | 통합 | `Main_Scene.unity` (통합 플레이 씬). 브레인/통합 세션만 수정 |
+| `Assets/Resources/` | 공용 | `ItemIcons/<item_id>.png`, `Font/`, `Prefabs/` |
+| `Assets/etc/` | - | Unity 샘플 Readme. 수정하지 않음 |
+| `Server/` | 백엔드 | Node.js (Express 5, `@google/genai` Gemini, mysql2). 배포 주소 `http://15.165.65.99:3000` |
+| `Docs/` | 문서 | `Specs/` 모듈 명세, `Reviews/` 검증 보고서 |
+
+`Main_Scene` 에 실제로 올라간 스크립트: ChatManager, Inter_Manager, Inter_UI, PlayerController(2), SuspectEntrance(5), InputFieldEnterSubmit, CanvasMouseController(2), AudioManager, PlayerFootsteps(2). 주요 오브젝트 이름: `InterrogationManager`, `InterUI`, `InterPanel`, `BpmPanel`, `SuspectUI`, `UserInputField`, `Player (Office)`, `Player (Interrogation)`.
+
+### 6-3. 핵심 클래스와 역할
+
+| 클래스 | 위치 | 역할 |
+|---|---|---|
+| `PlayerController` | Jeong | 1인칭 이동·회전·헤드밥. `isUIActive` 가 true 면 조작 차단 + 커서 해제. `SetCursorLock`, `SetVerticalRotation`, `SetCameraHeight`, `GetVerticalRotation` |
+| `Inter_Trigger` | Jeong | 심문석 트리거. Player 태그 진입 시 안내 UI, `E` 키로 `Inter_Manager.StartInterrogation()` |
+| `Inter_Manager` | Jeong | 심문 흐름. 플레이어 착석 연출 → 용의자 선택 UI → `SetSuspectArrived(true)` 수신 시 `Inter_UI` 오픈. `Update` 에서 UI 활성 상태를 보고 `playerController.isUIActive` 갱신 |
+| `SuspectEntrance` | Jeong | 용의자 이동·착석 애니메이션. `TriggerWalkToChair()` → 도착 후 `Inter_Manager.SetSuspectArrived(true)`. Animator 파라미터 `isWalking`, `isSitting`, `IsTalking`, `EmotionIndex`(0 normal,1 smirk,2 sad,3 nervous,4 angry,5 panic), 레이어 `UpperBodyTalk` |
+| `Inter_UI` | Jeong | 심문 패널·BPM 표시. `SetupInterrogationUI(tension)`, `UpdateBPM(tension)`, `HideUI()`. `TensionToBPM` 은 서버의 `tensionToBpm` 과 동일 곡선 |
+| `ChatManager` | Jeong | 채팅 말풍선 생성, `POST /api/chat`, 응답의 emotion → Animator, tension → `Inter_UI.UpdateBPM`. `SetCurrentSuspect(id)`, `SelectItemForAttack(name,id)`, `ClearSelectedItem()` |
+| `SuspectManager` | Jiho | `GET /api/suspects` + `/interrogate-count` 로 고정 슬롯 채움. 심문 버튼 → `ChatManager.SetCurrentSuspect`, `POST /api/suspects/interrogate`, `SuspectEntrance.TriggerWalkToChair` |
+| `ItemInventoryManager`, `ItemSlot` | Jiho | `GET /api/inventory` 로 슬롯 바인딩. 슬롯 클릭 → `ChatManager.SelectItemForAttack`. `PostUseItem(itemId)` → `POST /api/inventory/use` |
+| `RoomInventoryManager` | Sleepyeon | 방별 아이템 탭·상세 팝업. 최상위 `ItemData`, `ItemResponse` DTO 를 정의 (Jiho 쪽은 중첩 클래스로 별도 정의) |
+| `NotebookManager` | Sleepyeon | 수첩 탭·메모 (PlayerPrefs `NotebookMemo_Tab_*`) |
+| `AudioManager`, `AudioSystem` | Yeonju | 싱글톤 `Instance`. BGM/앰비언스/SFX/UI(또는 Voice) 소스 |
+| `OpeningSequence`, `PhoneSequence`, `PhoneTrigger`, `TypewriterEffect` | Yeonju | 오프닝·전화 연출 |
+
+### 6-4. 서버 API (Server/index.js)
+
+| 메서드·경로 | 요청 | 응답 요약 |
+|---|---|---|
+| `POST /api/chat` | `{message, is_item, item_id, suspect_id}` | `{success, suspect_id, response, emotion, tension, tensionDelta, bpm, evidenceValid, deceptive, caseResolved, isRetried}`. tension 은 서버 인메모리(재시작 시 10으로 초기화). `caseResolved` 는 tension ≥ 100 |
+| `POST /api/reset-tension` | `{suspect_id?}` | 해당(또는 전체) 용의자 tension 10, 로그 비움 |
+| `GET /api/suspects` | - | `{suspects:[{suspect_id,name,profile,relations,arrest_status}]}` |
+| `GET /api/suspects/interrogate-count` | - | `{interrogations:[{suspect_id,chat_count}]}` |
+| `POST /api/suspects/interrogate` | `{suspect_id}` | chat_count +1 |
+| `GET /api/interrogation-log/:suspectId` | - | 서버 인메모리 로그 (tension·emotion 통계만, 대사 원문 없음) |
+| `GET /api/inventory` | - | `{inventory:[{item_id,room_id,item_name,desc_after,is_takeable,is_used_in_int}]}` |
+| `POST /api/inventory/use` | `{item_id}` | `is_used_in_int = TRUE` |
+
+용의자 ID: `beautiful`(진범), `director`, `reporter`, `screening`, `swan`. 별칭 `hanminyeo` 등도 서버가 받는다.
+
+### 6-5. 코딩 규약
+
+- 네임스페이스 없음(전역). 새 코드도 전역에 두고 임의로 네임스페이스를 만들지 않는다.
+- 매니저 간 참조는 `public` 필드로 인스펙터 연결하고, 비어 있으면 `FindObjectOfType` 로 보완하는 관례. 새 코드는 `[SerializeField] private` 를 우선하되 기존 파일 수정 시 파일 관례를 따른다.
+- 서버 DTO 는 `[System.Serializable] class` + `JsonUtility`. 필드명은 서버 JSON 키와 동일한 snake_case.
+- 주석은 한국어. 기존 파일에 이모지 주석이 많지만 **새 코드에는 넣지 않는다.**
+- 코루틴 중지는 `StopCoroutine(Coroutine 핸들)` 을 쓴다. 문자열 `StopCoroutine("이름")` 은 `IEnumerator` 로 시작한 코루틴을 멈추지 못한다.
+- 서버 주소는 각 스크립트가 문자열로 들고 있다. 새 코드에서는 `[SerializeField] string serverBaseUrl` 로 빼되, 남의 스크립트의 주소는 건드리지 않는다.
+
+### 6-6. 검증 시 Unity MCP 사용
+
+- Unity MCP 서버는 user 범위로 등록되어 있고 (`http://127.0.0.1:8080/mcp`), 여러 Unity 인스턴스가 붙을 수 있다. 작업 전에 `mcpforunity://instances` 를 읽고 `set_active_instance` 로 **CrimeScene** 인스턴스를 지정한다.
+- 컴파일 확인: `refresh_unity` 후 `read_console` 로 에러 유무 확인
+- 런타임 확인: `manage_editor` 로 Play Mode 진입 후 `read_console`
+- 리뷰 에이전트는 코드 읽기만으로 끝내지 말고 위 중 하나 이상을 실제로 실행해 결과를 보고한다. 워크트리에서는 MCP를 쓸 수 없으므로, 그 경우 배치모드 컴파일(`Unity.exe -batchmode -quit -nographics -projectPath <워크트리> -logFile <로그>`)로 대체한다.
