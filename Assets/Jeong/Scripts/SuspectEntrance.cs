@@ -11,6 +11,14 @@ public class SuspectEntrance : MonoBehaviour
     [Header("앉은 상태 대기")]
     public string sittingIdleStateName = "Sitting Idle";
 
+    [Header("기립·퇴장 설정")]
+    public string standToSitStateName = "Stand to Sit";
+    public string idleStateName = "Idle";
+    [Tooltip("isSitting=false 이후 컨트롤러의 기립 전이가 끝나기를 기다리는 최대 시간(초)")]
+    public float standUpTimeout = 3f;
+    [Tooltip("컨트롤러에 기립 전이가 없을 때 Idle 상태로 강제 크로스페이드하는 시간(초)")]
+    public float standUpCrossFadeDuration = 0.25f;
+
     [Header("이동 설정")]
     public Transform targetChairTransform; // 걸어갈 의자 앞 목적지 오브젝트
     public float moveSpeed = 2.0f;         // 걷는 속도
@@ -20,30 +28,104 @@ public class SuspectEntrance : MonoBehaviour
 
     [Header("용의자 착석 완료 후 띄울 심문 채팅 UI")]
     // 🔴 [핵심 추가]: 용의자가 착석 완료 시 띄워줄 Inter_UI 스크립트를 연결합니다.
-    public Inter_UI interrogationUI; 
+    public Inter_UI interrogationUI;
 
     private bool isArrived = false;
     private bool isMoving = false; // 중복 실행 방지용 플래그
     private int upperBodyLayerIndex = -1;
 
+    // 시작 위치·회전 (퇴장 시 되돌아갈 곳)
+    private Vector3 startPosition;
+    private Quaternion startRotation;
+    private bool hasStartPose = false;
+
+    // 코루틴 핸들 (문자열 StopCoroutine 은 사용하지 않는다)
+    private Coroutine walkRoutine;
+    private Coroutine leaveRoutine;
+    private Coroutine upperBodyRoutine;
+
+    /// <summary>
+    /// 의자에 도착해 착석한 상태. 퇴장 루틴이 끝나면 false 로 돌아간다
+    /// </summary>
+    public bool IsSeated => isArrived;
+
+    /// <summary>
+    /// 의자로 이동 중이거나 퇴장 중이면 true
+    /// </summary>
+    public bool IsMoving => isMoving;
+
     void Start()
     {
         animator = GetComponent<Animator>();
+        CacheStartPose();
         ResolveUpperBodyLayerIndex();
         SetUpperBodyLayerWeight(0f);
     }
 
-    [ContextMenu("의자로 이동 시키기")] 
+    private void CacheStartPose()
+    {
+        if (hasStartPose) return;
+
+        startPosition = transform.position;
+        startRotation = transform.rotation;
+        hasStartPose = true;
+    }
+
+    [ContextMenu("의자로 이동 시키기")]
     public void TriggerWalkToChair()
     {
-        if (isMoving || isArrived) 
+        if (isMoving || isArrived)
         {
             Debug.LogWarning("용의자가 이미 이동 중이거나 의자에 도착한 상태입니다.");
             return;
         }
 
+        if (targetChairTransform == null)
+        {
+            Debug.LogError("의자 목적지(Target Chair Transform)가 지정되지 않았습니다!");
+            return;
+        }
+
+        CacheStartPose();
         SetUpperBodyLayerWeight(0f);
-        StartCoroutine(WalkToChairRoutine());
+        walkRoutine = StartCoroutine(WalkToChairRoutine());
+    }
+
+    /// <summary>
+    /// 기립 -> 시작 위치·회전으로 걸어감 -> 상태 초기화.
+    /// 의자로 이동 중이었다면 이동을 취소하고 현재 위치에서 되돌아간다.
+    /// </summary>
+    [ContextMenu("의자에서 퇴장 시키기")]
+    public void TriggerLeaveChair()
+    {
+        if (leaveRoutine != null)
+        {
+            Debug.LogWarning("용의자가 이미 퇴장 중입니다.");
+            return;
+        }
+
+        bool wasSeated = isArrived;
+        bool wasWalking = walkRoutine != null;
+
+        if (!wasSeated && !wasWalking)
+        {
+            Debug.Log("[SuspectEntrance] 앉아 있지도, 이동 중이지도 않아 퇴장을 건너뜁니다.");
+            return;
+        }
+
+        if (wasWalking)
+        {
+            StopCoroutine(walkRoutine);
+            walkRoutine = null;
+        }
+
+        if (upperBodyRoutine != null)
+        {
+            StopCoroutine(upperBodyRoutine);
+            upperBodyRoutine = null;
+        }
+
+        leaveRoutine = StartCoroutine(LeaveChairRoutine(wasSeated));
     }
 
     private IEnumerator WalkToChairRoutine()
@@ -51,6 +133,7 @@ public class SuspectEntrance : MonoBehaviour
         if (targetChairTransform == null)
         {
             Debug.LogError("의자 목적지(Target Chair Transform)가 지정되지 않았습니다!");
+            walkRoutine = null;
             yield break;
         }
 
@@ -96,10 +179,10 @@ public class SuspectEntrance : MonoBehaviour
         transform.eulerAngles = new Vector3(transform.eulerAngles.x, YAxisFixAngle, transform.eulerAngles.z);
 
         // [앉기 애니메이션 발동]
-        // SuspectEntrance.cs 루틴 최하단부 예시
         animator.SetBool("isSitting", true);
-        StartCoroutine(EnableUpperBodyLayerAfterSittingIdle());
-        isMoving = false; 
+        upperBodyRoutine = StartCoroutine(EnableUpperBodyLayerAfterSittingIdle());
+        isMoving = false;
+        walkRoutine = null;
 
         Debug.Log("용의자 착석 완료 -> 심문 UI 세팅 프로세스 시작");
 
@@ -108,6 +191,121 @@ public class SuspectEntrance : MonoBehaviour
         {
             interManager.SetSuspectArrived(true);
         }
+    }
+
+    private IEnumerator LeaveChairRoutine(bool wasSeated)
+    {
+        isMoving = true;
+        SetUpperBodyLayerWeight(0f);
+
+        if (animator != null)
+        {
+            animator.SetBool("IsTalking", false);
+            animator.SetBool("isWalking", false);
+
+            if (wasSeated)
+            {
+                // [기립] 컨트롤러에 기립 전이가 있으면 기다리고, 없으면 Idle 로 강제 전이
+                animator.SetBool("isSitting", false);
+                yield return StartCoroutine(WaitForStandUp());
+            }
+        }
+
+        isArrived = false;
+
+        // [시작 위치로 이동 루프]
+        if (animator != null) animator.SetBool("isWalking", true);
+
+        while (true)
+        {
+            Vector3 targetPos = new Vector3(startPosition.x, transform.position.y, startPosition.z);
+            float distance = Vector3.Distance(transform.position, targetPos);
+
+            if (distance <= stopDistance)
+            {
+                break;
+            }
+
+            Vector3 direction = (targetPos - transform.position).normalized;
+            if (direction != Vector3.zero)
+            {
+                Quaternion targetRotation = Quaternion.LookRotation(direction);
+                transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
+            }
+
+            transform.position = Vector3.MoveTowards(transform.position, targetPos, moveSpeed * Time.deltaTime);
+
+            yield return null;
+        }
+
+        if (animator != null) animator.SetBool("isWalking", false);
+
+        // [시작 회전으로 정렬 루프]
+        float rotateTime = 0f;
+        while (rotateTime < 1.0f)
+        {
+            transform.rotation = Quaternion.Slerp(transform.rotation, startRotation, rotationSpeed * Time.deltaTime);
+            rotateTime += Time.deltaTime;
+            yield return null;
+        }
+
+        // 재진입을 위해 시작 포즈로 정확히 스냅
+        transform.position = startPosition;
+        transform.rotation = startRotation;
+
+        // [상태 초기화]
+        SetUpperBodyLayerWeight(0f);
+        isMoving = false;
+        isArrived = false;
+        leaveRoutine = null;
+
+        Debug.Log("[SuspectEntrance] 용의자 퇴장 완료, 상태 초기화");
+    }
+
+    /// <summary>
+    /// isSitting=false 이후 Base Layer 가 앉은 상태(Sitting Idle / Stand to Sit)를 벗어날 때까지 대기.
+    /// 두 프레임이 지나도 전이가 시작되지 않으면 컨트롤러에 기립 전이가 없는 것으로 보고 Idle 로 크로스페이드한다.
+    /// </summary>
+    private IEnumerator WaitForStandUp()
+    {
+        if (animator == null)
+        {
+            yield break;
+        }
+
+        yield return null;
+        yield return null;
+
+        if (!animator.IsInTransition(0) && IsInSittingState())
+        {
+            Debug.Log("[SuspectEntrance] 컨트롤러에 기립 전이가 없어 Idle 상태로 강제 전이합니다.");
+            animator.CrossFadeInFixedTime(idleStateName, standUpCrossFadeDuration, 0);
+            yield return new WaitForSeconds(standUpCrossFadeDuration);
+            yield break;
+        }
+
+        float waited = 0f;
+        while (waited < standUpTimeout && (animator.IsInTransition(0) || IsInSittingState()))
+        {
+            waited += Time.deltaTime;
+            yield return null;
+        }
+
+        if (waited >= standUpTimeout)
+        {
+            Debug.LogWarning("[SuspectEntrance] 기립 전이 대기 시간을 초과했습니다. 그대로 퇴장을 진행합니다.");
+        }
+    }
+
+    private bool IsInSittingState()
+    {
+        if (animator == null) return false;
+
+        AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
+        return stateInfo.IsName(sittingIdleStateName)
+            || stateInfo.IsName($"Base Layer.{sittingIdleStateName}")
+            || stateInfo.IsName(standToSitStateName)
+            || stateInfo.IsName($"Base Layer.{standToSitStateName}");
     }
 
     private void ResolveUpperBodyLayerIndex()
@@ -179,5 +377,6 @@ public class SuspectEntrance : MonoBehaviour
 
         yield return new WaitForSeconds(1f);
         SetUpperBodyLayerWeight(1f);
+        upperBodyRoutine = null;
     }
 }
