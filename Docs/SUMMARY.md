@@ -1,0 +1,73 @@
+# SUMMARY — 프로젝트 요약
+
+> **제목**: CrimeScene (⚠ 확인 필요: 정식 제목. `ProjectSettings.productName` 은 아직 "My project")
+> **한 줄 컨셉**: 미인대회 살인사건의 수사관이 되어 현장 4곳에서 증거를 모으고, AI 로 연기하는 용의자 5명을 심문해 긴장도를 끌어올려 진범의 자백을 받아낸다.
+
+## 기본 정보
+
+| 항목 | 내용 |
+|---|---|
+| 장르 | 1인칭 탐색 + 텍스트 심문 추리 |
+| 인원 | 싱글 플레이 |
+| 엔진 | Unity 2022.3.62f3 LTS, URP 14, 레거시 Input, TextMeshPro |
+| 백엔드 | Node.js (Express 5) + Google Gemini + MySQL. 배포 `http://15.165.65.99:3000` (`206_server.md`) |
+| 팀 | 4명, 1인 1폴더 (`201_common.md`) — 정서윤(심문·플레이어), 지호(용의자 선택·아이템), 슬립연(방 인벤토리·수첩·조력자), 연주(오디오·연출) |
+| 저장소 | github.com/yoonee123/CrimeScene, `main` 보호 (소유자만 머지) |
+| 시작일 | 2026-04-08 (첫 커밋) |
+
+## 코어 루프 (Main_Scene 기준)
+
+```
+오프닝 독백 (사무실, 타자기 자막)  ⚠ 현재 Main_Scene 에서 비활성
+   ↓
+전화벨 → M 키로 수신 → 조력자 대사 → 문 앞 [M] 안내 → 문 열기
+   ↓
+심문실 진입 → 심문석 트리거 [E] → 착석 연출
+   ↓
+용의자 선택 UI (DB 5명 + 심문 횟수) → 용의자가 걸어와 착석
+   ↓
+채팅 심문: 질문 입력 / 증거 첨부 → 서버(Gemini) 응답 → 감정 애니메이션 + BPM
+   ↓
+긴장도 100 → 자백(진범) / 결백 호소(비범인)  ⚠ 이후 체포·엔딩 흐름 미구현
+   ↓
+닫기 버튼으로 심문 종료 → 용의자 퇴장·플레이어 기립 → 다른 용의자 재심문 (대화 기록은 용의자별 보관)
+```
+
+- 증거 수집(방별 인벤토리·수첩)은 `Sleep_yeon_Scene` 에 구현되어 있고 Main_Scene 에는 아직 없다 (⚠ 통합 시점)
+- 긴장도(tension)는 서버가 용의자별로 보관한다. 클라이언트는 응답에 실린 값을 표시만 한다
+
+## 핵심 시스템 (요약)
+
+- **용의자 5명**: `beautiful`(한미녀, 진범) · `director`(채원장) · `reporter`(정기자) · `screening`(장심사) · `swan`(김백조). 프롬프트·핵심 증거는 서버 상수 (`100_game_design.md` 3장)
+- **긴장도**: 시작 10. 질문마다 Gemini 가 압박 점수 0~20 부여(최소 5, 날카로운 질문 15). 유효 증거 +20 / 무효 증거 −5. 100 도달 시 `caseResolved` (`100_game_design.md` 5장)
+- **감정 6종** `normal / smirk / sad / nervous / angry / panic` → `Suspect.controller` 의 `EmotionIndex` 0~5
+- **BPM**: 긴장도 → 65~160 bpm 곡선 (서버·클라이언트 동일 식), 하트 아이콘 박동
+- **증거 23종**: DB `items` 테이블, 아이콘 `Resources/ItemIcons/<item_id>.png`, 4개 방에 배치 (`100_game_design.md` 4장)
+
+## 현재 구현 상태 (2026-09-09)
+
+| 영역 | 상태 |
+|---|---|
+| 심문 진입·착석·용의자 입장·채팅·감정·BPM | 동작 (Main_Scene) |
+| 심문 종료·재진입, 용의자 전환 시 대화 보관 | 동작 (Main_Scene, PR #55 머지 2026-09-09) |
+| 용의자 선택 UI, 아이템 인벤토리 슬롯 | 동작 (Main_Scene, DB 연동) |
+| 방별 증거 인벤토리·수첩·조력자·문 | 동작 (Sleep_yeon_Scene / 프리팹), Main 미통합 |
+| 오디오 매니저·오프닝·전화 | 동작 (YJ 씬), Main 에서는 Office Room 비활성 |
+| 증거 제시 → DB `is_used_in_int` 갱신 | **미연결** (호출부 없음, S3 M3) |
+| 서버 증거 판정 `keyItems` ↔ DB `item_id` | **불일치** (S3 H3, 게임 진행에 치명적) |
+| 체포·엔딩·타이머 | 미구현 (⚠ 기획 필요) |
+| 감정 애니메이션이 선택한 용의자가 아닌 모델에 적용될 수 있음, 커서 잠금 3중 덮어쓰기 | **미해결** (S3 H1·H2, 다음 라운드 명세 대상) |
+
+## 기술적 핵심 결정
+
+- 씬은 `Assets/Main/Main_Scene.unity` 하나에 통합. 팀원 씬은 개인 테스트용 (`201_common.md` 3장)
+- 서버 통신은 각 매니저가 `UnityWebRequest` + `JsonUtility` 로 직접 호출. DTO 는 서버 JSON 키와 같은 snake_case
+- 용의자 성격·증거 판정·긴장도는 **전부 서버**에 있다. 클라이언트는 표시·연출만 담당
+- 매니저 간 참조는 인스펙터 연결 + `FindObjectOfType` 폴백. 네임스페이스·asmdef 없음
+- 문서 체계·세션 운영은 해커톤 프로젝트(뜻밖의난관)와 동일 (`CLAUDE.md`)
+
+## 문서 맵
+
+- 기획: `100_game_design.md`
+- 기술: `201_common.md` / `202_interrogation.md` / `203_suspect_items.md` / `204_rooms_notebook.md` / `205_audio_sequence.md` / `206_server.md`
+- 세션: `Specs/` · `Reviews/`

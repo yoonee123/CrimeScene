@@ -1,0 +1,87 @@
+# 202 — 심문 흐름 · 채팅 · 플레이어 (Assets/Jeong)
+
+> 소유: 정서윤. 스크립트 `Assets/Jeong/Scripts/`, 프리팹 `Assets/Jeong/Prefabs/`, 애니메이션 `Assets/Jeong/Animation/`.
+> 기획 근거: `100_game_design.md` 5~7장. 서버 계약: `206_server.md` 1장.
+
+## 1. 구성 요소
+
+| 클래스 | 역할 | public API |
+|---|---|---|
+| `PlayerController` | 1인칭 이동(CharacterController)·마우스 회전·헤드밥·중력. `isUIActive` 가 true 면 조작 차단 + 커서 해제, false 면 매 프레임 커서 잠금 | `isUIActive`, `SetCursorLock(bool)`, `SetVerticalRotation(float)`, `GetVerticalRotation()`, `SetCameraHeight(float)` |
+| `Inter_Trigger` | 심문석 트리거. Player 태그 진입 시 `interrogationUI`(실제로는 "E" 안내 텍스트) 표시, E 키로 `Inter_Manager.StartInterrogation()` | 인스펙터 필드 2개 |
+| `Inter_Manager` | 심문 흐름 FSM 역할. 플레이어 착석 연출 → 용의자 선택 UI → 용의자 착석 신호 → 심문 UI → (닫기) 종료·복귀. `Update` 에서 UI 활성 여부로 `playerController.isUIActive` 갱신 | `StartInterrogation()`, `EndInterrogation()`, `SetSuspectArrived(bool)`, `UpdatePlayerControlState()`, `IsInterrogating`, 이벤트 `OnInterrogationStarted / OnInterrogationEnded`, 인스펙터 `endWithEscapeKey`(false 고정), `OnSelectSuspect()`(미사용) |
+| `SuspectEntrance` | 용의자 모델의 입장·착석·퇴장 애니메이션. 의자 앞까지 걷기 → 정면 회전 → `isSitting` → `Sitting Idle` 진입 후 상체 대화 레이어 가중치 1. 퇴장은 기립(`Idle` 크로스페이드 폴백, `standUpTimeout` 3s) → 원위치로 걷기 | `TriggerWalkToChair()`, `TriggerLeaveChair()`, `SetUpperBodyLayerWeight(float)`, `IsSeated`, `IsMoving` |
+| `Inter_UI` | 심문 패널·BPM 패널. 긴장도 → BPM 변환·±3 흔들림·하트 박동. 입력창 포커스. 닫기 버튼 → `Inter_Manager.EndInterrogation()` | `SetupInterrogationUI(float)`, `UpdateBPM(int)`, `HideUI()`, `OnClickClose()`, `TensionToBPM(int)`, `CurrentBpm`, 필드 `interrogationManager` |
+| `ChatManager` | 말풍선 생성, `POST /api/chat`, 응답의 emotion → Animator, tension → `Inter_UI.UpdateBPM`, 증거 첨부 상태. 대화 기록을 용의자별로 보관해 전환 시 말풍선 교체 | `SetCurrentSuspect(string)`, `ResetConversation()`, `ClearHistory(string)`, `SelectItemForAttack(name, id)`, `OnClickSelectItemByName(name)`, `ClearSelectedItem()`, `OnClickSend()`, 이벤트 `OnResponseReceived(id, ServerResponse) / OnCaseResolved(id) / OnEvidenceJudged(id, item_id, valid)`, 필드 `currentSuspectId`, `serverBaseUrl` |
+
+## 2. 흐름
+
+```
+Inter_Trigger [E] → Inter_Manager.StartInterrogation()
+  ├ interrogationTrigger.SetActive(false)
+  └ MoveToSeatRoutine: approachPoint 로 1.0s 이동 → 회전·pitch 20° 1.0s → 0.3s → seatPoint 로 0.8s 착석(카메라 높이 standing→sitting) → 0.5s
+       → isPlayerSeated = true → suspectSelectUI.SetActive(true)
+[Jiho] SuspectManager 심문 버튼
+  → ChatManager.SetCurrentSuspect(id) → POST /api/suspects/interrogate → 선택 캔버스 off → SuspectEntrance.TriggerWalkToChair()
+       → WalkToChairRoutine: moveSpeed 2.0 으로 targetChairTransform 까지 → 회전 1.0s → Y 각도 고정(YAxisFixAngle) → isSitting=true
+       → Sitting Idle 진입(최대 3s 대기) + 1s → 상체 레이어 1 → FindObjectOfType<Inter_Manager>().SetSuspectArrived(true)
+  → isPlayerSeated && isSuspectSeated → Inter_UI.mainPanel on, SetupInterrogationUI(10)  (초기 긴장도 10 하드코딩 ⚠ 서버값과 다를 수 있음)
+ChatManager.OnClickSend
+  → 플레이어 말풍선 → 0.5s → "음. . ." 말풍선 → POST /api/chat (4s 넘으면 "그거는요 . . .")
+  → 응답: 말풍선 갱신, ApplySuspectEmotion(emotion), Inter_UI.UpdateBPM(tension), 이벤트 발행
+     (응답 대기 중 용의자를 바꾸면 그 응답은 보낸 용의자 기록에만 저장, 화면·애니메이션·BPM 은 건드리지 않음 — 콘솔 `[대답 보류]`)
+InterPanel/CloseButton → Inter_UI.OnClickClose → Inter_Manager.EndInterrogation
+  → Inter_UI.HideUI → SuspectEntrance.TriggerLeaveChair (기립 → 원위치로 걷기) → 플레이어 기립 연출(카메라 높이 복귀)
+  → OnInterrogationEnded → 조작 복구·커서 잠금 → interrogationTrigger.SetActive(true) → E 로 재진입 가능
+용의자 전환: SetCurrentSuspect(B) → 말풍선 전부 제거 → B 의 기록 복원 (A 로 돌아오면 A 기록 복원). 종료 시 ResetConversation 은 호출하지 않는다 (대화 유지 결정)
+```
+
+증거 첨부: `ItemSlot`(Jiho) 클릭 → `SelectItemForAttack` → 전송 시 `is_item=true, item_id`, 표시 문구 `[증거 제시: 이름]\n"질문"`, LLM 에는 `[시스템: 플레이어가 '이름'(ID) 증거를 제시하며…]` 접두. 전송 후 첨부 해제.
+
+## 3. 애니메이션 (`Suspect.controller`)
+
+| 파라미터 | 형 | 설정자 |
+|---|---|---|
+| `isWalking` | bool | SuspectEntrance |
+| `isSitting` | bool | SuspectEntrance |
+| `IsTalking` | bool | ChatManager (응답 시 true, 4초 뒤 false) |
+| `EmotionIndex` | float 0~5 | ChatManager: normal 0, smirk 1, sad 2, nervous 3, angry 4, panic 5 |
+
+- Base Layer 상태: `Idle`, `Walking`, `Stand to Sit`, `Sitting Idle`. **`Sitting Idle` 에서 나가는 전이가 없다** — 현재는 `SuspectEntrance.TriggerLeaveChair` 가 `Idle` 로 크로스페이드하는 코드 폴백을 쓴다. `Sitting Idle → Idle` 전이(기립 클립) 추가는 다음 라운드 (통합 세션, 애니메이션 에셋)
+- `UpperBodyTalk` 레이어(`UpperBody.mask`): `Talk1` + `EmotionBlendTree`. 앉은 뒤에만 가중치 1
+- 클립: `Anim_Normal/Smirk/Sad/Nervous/Angry/Panic`, `Sitting Talking`, `Sitting Laughing`, `Sitting Disbelief`, `Nervously Look Around`, `Praying` (Mixamo 계열 fbx)
+
+## 4. 프리팹
+
+| 프리팹 | 내용 |
+|---|---|
+| `Player.prefab` | CharacterController + PlayerController + Main Camera |
+| `Suspect.prefab` | 용의자 모델 + Animator(Suspect.controller) + SuspectEntrance |
+| `Player_Chair.prefab`, `Suspect_Chair.prefab` | 의자 + Inter_Trigger(플레이어 의자) |
+| `InterragationRoom.prefab` | 심문실 전체 (용의자 5명 배치, 의자, 책상) — `Assets/Main/Prefabs`, `Assets/Sleepyeon/Prefab` 에 사본 있음 (⚠ 원본 하나로 정리) |
+| `Player_Message.prefab`, `AI_Message.prefab` | 말풍선 (TextMeshProUGUI 자식) |
+| `Desk.prefab`, `Office Room.prefab` | 환경 |
+
+## 5. 알려진 문제·결정 (2026-09-09)
+
+| # | 내용 | 상태 |
+|---|---|---|
+| 1 | 심문 종료·재진입 경로 없음 | **해결 — PR #55 머지 (2026-09-09)** (`Specs/Interrogation_Flow.md` 2장, `Reviews/2026-09-08_S2_InterrogationFlow.md`). 닫기 버튼 → 용의자 퇴장 → 플레이어 기립 → 트리거 재활성 |
+| 2 | 용의자 전환 시 말풍선 잔존, `caseResolved` 미처리 | **해결 — PR #55 머지** (3장, `Reviews/2026-09-08_S2_ChatManager.md`) — `ResetConversation`, `ClearHistory`, 이벤트 `OnResponseReceived / OnCaseResolved / OnEvidenceJudged`. `caseResolved` 연출(자백 후 흐름)은 아직 없음 (⚠ `100_game_design.md` 5장) |
+| 3 | `ChatManager` 가 `FindObjectOfType<SuspectEntrance>()` 로 임의의 용의자 Animator 를 영구 캐시 → 감정이 엉뚱한 모델에 적용 | 미해결 (S3 H1). 다음 라운드: `SuspectEntrance` 가 입장 시 자신을 `ChatManager` 에 바인딩 |
+| 4 | 조작 차단·커서를 3곳이 덮어씀 | 미해결 (S3 H2, `201_common.md` 4.2) |
+| 5 | `StopCoroutine("ResetTalkingState")` 무효 | 해결 — PR #55 에서 핸들로 교체 |
+| 6 | 초기 긴장도 10 하드코딩 (서버 실제값과 불일치 가능) | 미해결. 서버에 조회 API 요청 (`206_server.md` ⚠) |
+| 7 | 심문 종료는 닫기 버튼만. ESC 미사용 (`endWithEscapeKey = false`). 종료 시 대화 초기화하지 않음 | 결정 (2026-09-09) |
+| 9 | 용의자 선택 UI 만 열린 상태에서는 닫는 경로가 없음 | 미지원. 선택 UI 에도 닫기 버튼을 둘지 ⚠ 확인 필요 |
+| 8 | `SuspectEntrance.interrogationUI`, `Inter_Manager.OnSelectSuspect` 미사용 | 정리 예정 |
+
+## 6. 테스트 체크리스트 (Play Mode)
+
+- [ ] E → 착석 → 선택 → 입장 → 심문 패널 → 질문 2회(감정·BPM 갱신) → 닫기 → 원위치·재진입
+- [ ] 증거 첨부 후 전송 시 payload `is_item=true` 와 첨부 해제
+- [ ] 서버 다운 시 "미안해요…" 말풍선 후 다음 전송 가능
+- [ ] 용의자 A→B→A 전환 시 대화 복원
+
+---
+**관련 문서**: `100_game_design.md` · `203_suspect_items.md` · `206_server.md` · `Specs/Interrogation_Flow.md`
