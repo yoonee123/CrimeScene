@@ -77,7 +77,7 @@
 - 입력: 레거시 `UnityEngine.Input` (`activeInputHandler: 0`, Input System 패키지 미사용)
 - 패키지: TextMeshPro 3.0.7, Timeline 1.7.7, Visual Scripting 1.9.4, Test Framework 1.1.33, glTFast 6.14.1, uGUI
 - asmdef 없음. 모든 스크립트가 Assembly-CSharp. 테스트 없음 (추가 시 `Assets/Tests/EditMode`, `Assets/Tests/PlayMode`)
-- MCP for Unity (CoplayDev) 패키지 줄은 `Packages/manifest.json` 에 **로컬로만** 넣는다. 팀 저장소이므로 `manifest.json`·`packages-lock.json` 변경은 팀 합의 전에는 커밋하지 않는다. 연결 절차는 `/unity-mcp` 스킬.
+- MCP for Unity (CoplayDev) 패키지가 `Packages/manifest.json` 에 커밋되어 있다 (2026-09-08). 연결 절차는 `/unity-mcp` 스킬. `manifest.json`·`packages-lock.json` 의 다른 변경은 팀 공유 후 커밋한다.
 - `ProjectSettings/EditorBuildSettings.asset` 이 존재하지 않는 `Assets/Scenes/SampleScene.unity` 를 가리킨다 (⚠ 확인 필요: 빌드 씬 목록 정리 담당자).
 
 ### 6-2. 폴더와 담당 (1인 1폴더)
@@ -137,7 +137,19 @@
 - 코루틴 중지는 `StopCoroutine(Coroutine 핸들)` 을 쓴다. 문자열 `StopCoroutine("이름")` 은 `IEnumerator` 로 시작한 코루틴을 멈추지 못한다.
 - 서버 주소는 각 스크립트가 문자열로 들고 있다. 새 코드에서는 `[SerializeField] string serverBaseUrl` 로 빼되, 남의 스크립트의 주소는 건드리지 않는다.
 
-### 6-6. 검증 시 Unity MCP 사용
+### 6-6. Git · PR 규칙 (2026-09-09 확정)
+
+팀의 협업 방식은 Claude Code 도입 전과 같다: **브랜치에서 작업 → PR → 저장소 소유자(정서윤)가 테스트 후 머지.** GitHub Ruleset 으로 `main` 은 소유자만 갱신할 수 있고(직접 푸시·PR 머지), 팀원은 PR 만 올릴 수 있다.
+
+- **`main` 에 직접 커밋하지 않는다.** 통합 세션도 마찬가지다. 통합 결과는 브랜치에 커밋하고 PR 로 올린 뒤 사용자가 에디터에서 확인하고 머지한다.
+- 브랜치 이름: `feat/<주제>`, `fix/<주제>`, `refactor/<주제>`, `docs/<주제>`. S2 워크트리 세션이 만드는 `claude/*` 브랜치는 통합 후 정리한다.
+- 커밋 메시지: 첫 줄 `[Feat] 한글 요약` 형식 (`[Fix]`, `[Refactor]`, `[Docs]`, `[Design]`). 본문에 변경 파일별 요약과 검증 방법. 마지막 줄 `Co-Authored-By: Claude ...`.
+- PR 은 `gh pr create --base main` 으로 만든다. 제목은 커밋 첫 줄과 같은 `[Feat] 한글 요약`. 본문은 팀 형식(`.github/pull_request_template.md`)을 그대로 따른다: 첫 줄 `_YYYY-MM-DD_` → `## 주요 변경 사항` (번호 + **굵은 항목명**, 아래 `-` 세부, 항목 사이 빈 줄) → `## 테스트 방법` → `## 주의 사항 및 참고`. 마지막 줄에 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
+- PR 은 만들기만 하고 **머지는 사용자가 한다.** Claude 는 `gh pr merge` 를 실행하지 않는다.
+- 남의 폴더 파일이 PR 에 섞이면 안 된다. `git diff --stat origin/main` 으로 변경 범위를 PR 본문에 적는다.
+- gh CLI: `C:\Program Files\GitHub CLI\gh.exe` (2.100.0, 계정 yoonee123 로그인됨). 새 터미널에서는 `gh` 로 바로 실행된다.
+
+### 6-7. 검증 시 Unity MCP 사용
 
 - Unity MCP 서버는 user 범위로 등록되어 있고 (`http://127.0.0.1:8080/mcp`), 여러 Unity 인스턴스가 붙을 수 있다. 작업 전에 `mcpforunity://instances` 를 읽고 `set_active_instance` 로 **CrimeScene** 인스턴스를 지정한다.
 - 컴파일 확인: `refresh_unity` 후 `read_console` 로 에러 유무 확인
