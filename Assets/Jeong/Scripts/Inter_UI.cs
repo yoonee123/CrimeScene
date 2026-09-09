@@ -29,6 +29,10 @@ public class Inter_UI : MonoBehaviour
     [Header("Input Control")]
     public TMP_InputField chatInputField; // 수사관이 타이핑할 인풋필드
 
+    [Header("심문 매니저 연동")]
+    // 닫기 버튼(OnClickClose)이 심문 종료를 요청할 대상. 비어 있으면 FindObjectOfType 으로 보완
+    public Inter_Manager interrogationManager;
+
     public int CurrentBpm { get; private set; }
     private int baseTension;
     private int baseBpm;
@@ -39,6 +43,7 @@ public class Inter_UI : MonoBehaviour
     void Start()
     {
         if (bpmIcon != null) heartBaseScale = bpmIcon.rectTransform.localScale;
+        if (interrogationManager == null) interrogationManager = FindObjectOfType<Inter_Manager>();
         // 게임 시작 시에는 심문 UI를 확실하게 꺼둡니다.
         HideUI();
     }
@@ -47,7 +52,7 @@ public class Inter_UI : MonoBehaviour
     public void SetupInterrogationUI(float initialTension)
     {
         // 🔴 [수정] 이제 패널 활성화는 부모나 Entrance가 담당하므로, 여기서는 값 세팅과 편의 기능만 수행합니다.
-        
+
         // 서버에서 관리하는 초기 긴장도를 BPM으로 변환
         UpdateBPM(Mathf.RoundToInt(initialTension));
 
@@ -68,6 +73,12 @@ public class Inter_UI : MonoBehaviour
         if (mainPanel != null) mainPanel.SetActive(false);
         if (bpmPanel != null) bpmPanel.SetActive(false);
 
+        if (chatInputField != null)
+        {
+            chatInputField.DeactivateInputField();
+        }
+
+        StopBpmRoutine();
         StopHeartBeat();
 
         // 다시 인게임 1인칭 시점으로 돌리기 위해 커서 숨김
@@ -75,14 +86,25 @@ public class Inter_UI : MonoBehaviour
         Cursor.visible = false;
     }
 
-    private void OnDisable()
+    /// <summary>
+    /// 심문 패널의 닫기 버튼 OnClick 에 연결. 심문 종료를 매니저에 위임한다
+    /// </summary>
+    public void OnClickClose()
     {
-        if (bpmRoutine != null)
+        if (interrogationManager == null) interrogationManager = FindObjectOfType<Inter_Manager>();
+
+        if (interrogationManager == null)
         {
-            StopCoroutine(bpmRoutine);
-            bpmRoutine = null;
+            Debug.LogError("[Inter_UI] Inter_Manager 를 찾지 못해 심문을 종료할 수 없습니다.");
+            return;
         }
 
+        interrogationManager.EndInterrogation();
+    }
+
+    private void OnDisable()
+    {
+        StopBpmRoutine();
         StopHeartBeat();
     }
 
@@ -164,6 +186,15 @@ public class Inter_UI : MonoBehaviour
             float tensionProgress = Mathf.InverseLerp(10f, 100f, baseTension);
             float beatInterval = Mathf.Lerp(calmHeartbeatInterval, panicHeartbeatInterval, tensionProgress);
             yield return new WaitForSeconds(Mathf.Max(0.05f, beatInterval - beatDuration * 2f));
+        }
+    }
+
+    private void StopBpmRoutine()
+    {
+        if (bpmRoutine != null)
+        {
+            StopCoroutine(bpmRoutine);
+            bpmRoutine = null;
         }
     }
 

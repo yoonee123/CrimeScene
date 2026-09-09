@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine.Networking;
 using UnityEngine.UI; //자동스크롤
 using TMPro;
@@ -21,20 +22,97 @@ public class ChatManager : MonoBehaviour
     public SuspectEntrance suspectEntrance;
     public Inter_UI interrogationUI;
 
+    [Header("서버")]
+    [SerializeField] private string serverBaseUrl = "http://15.165.65.99:3000";
+    private const string ChatEndpoint = "/api/chat";
+
     private Animator suspectAnimator;
     private bool isProcessing = false; // 중복 전송 방지 플래그
+
+    // 말하기 상태 해제 코루틴 핸들 (문자열 StopCoroutine 은 IEnumerator 코루틴을 멈추지 못하므로 핸들로 관리)
+    private Coroutine talkingResetRoutine;
+
+    // 현재 응답을 기다리는 "음. . ." 말풍선. ResetConversation 시 함께 제거된다.
+    private GameObject pendingBubble;
 
     // 🟣 [신규 추가] 현재 심문 중인 용의자 ID
     public string currentSuspectId = "beautiful";
 
-    // 🟣 [신규 추가] 다른 스크립트에서 호출하여 현재 용의자를 변경
+    // ---------------------------------------------------------------
+    // 로컬 대화 기록 (세션 내 메모리에만 보관. 씬 재시작 시 유지하지 않음)
+    // ---------------------------------------------------------------
+    private class ChatHistoryEntry
+    {
+        public bool isPlayer;
+        public string text;
+
+        public ChatHistoryEntry(bool isPlayer, string text)
+        {
+            this.isPlayer = isPlayer;
+            this.text = text;
+        }
+    }
+
+    private readonly Dictionary<string, List<ChatHistoryEntry>> historyBySuspect
+        = new Dictionary<string, List<ChatHistoryEntry>>();
+
+    // caseResolved 이벤트를 용의자별로 1회만 발행하기 위한 집합
+    private readonly HashSet<string> resolvedSuspects = new HashSet<string>();
+
+    // ---------------------------------------------------------------
+    // 이벤트 (UI 연출은 구독 측 책임. 여기서는 발행과 Debug.Log 만 한다)
+    // ---------------------------------------------------------------
+    // (suspect_id, 응답). 파싱에 성공한 모든 응답에서 발행. 화면 표시 여부와 무관.
+    public event System.Action<string, ServerResponse> OnResponseReceived;
+
+    // (suspect_id). caseResolved 가 처음 true 가 된 응답에서 용의자별 1회.
+    public event System.Action<string> OnCaseResolved;
+
+    // (suspect_id, item_id, evidenceValid). is_item 요청의 응답에서만.
+    public event System.Action<string, string, bool> OnEvidenceJudged;
+
+    // 다른 스크립트에서 호출하여 현재 용의자를 변경한다.
+    // 다른 ID 로 바뀌면 화면 말풍선을 비우고 새 용의자의 로컬 기록을 복원한다. 같은 ID 면 아무것도 하지 않는다.
+    // 대화 기록은 전송/수신 시점에 이미 용의자별로 저장되므로 전환 시 별도 스냅샷은 필요 없다.
     public void SetCurrentSuspect(string suspectId)
     {
         if (string.IsNullOrEmpty(suspectId)) return;
+        if (suspectId == currentSuspectId) return;
+
+        string previousId = currentSuspectId;
         currentSuspectId = suspectId;
-        Debug.Log($"<color=cyan>[ChatManager]</color> currentSuspectId set to: {currentSuspectId}");
-        Debug.Log($"<color=cyan>[ChatManager]</color> {currentSuspectId}를 심문 대상으로 수신했습니다.");
+
+        ResetConversation();
+        RestoreConversation(currentSuspectId);
+
+        Debug.Log($"<color=cyan>[ChatManager]</color> 용의자 전환: {previousId} -> {currentSuspectId} (복원된 기록 {GetHistoryCount(currentSuspectId)}건)");
     }
+
+    // 화면 말풍선 제거 + 첨부 해제 + 대기 말풍선 정리. 로컬 기록은 지우지 않는다.
+    public void ResetConversation()
+    {
+        pendingBubble = null;
+        ClearSelectedItem();
+        DestroyAllBubbles();
+    }
+
+    // 해당 용의자의 로컬 기록 삭제. null 이면 전체 삭제.
+    // caseResolved 1회 발행 플래그도 함께 초기화한다 (서버 tension 리셋 후 다시 심문하는 경우를 위해).
+    public void ClearHistory(string suspectId)
+    {
+        if (suspectId == null)
+        {
+            historyBySuspect.Clear();
+            resolvedSuspects.Clear();
+            Debug.Log("<color=cyan>[ChatManager]</color> 전체 대화 기록 삭제");
+            return;
+        }
+
+        historyBySuspect.Remove(suspectId);
+        resolvedSuspects.Remove(suspectId);
+        Debug.Log($"<color=cyan>[ChatManager]</color> 대화 기록 삭제: {suspectId}");
+    }
+
     // 🟢 [신규 추가] 현재 첨부된 아이템 상태 저장 변수
     private string selectedItemId = "";
     private string selectedItemName = "";
@@ -96,6 +174,7 @@ public class ChatManager : MonoBehaviour
     public void OnClickSend()
     {
         if (isProcessing) return;
+        if (inputField == null) return;
 
         string userText = inputField.text.Trim();
         if (string.IsNullOrEmpty(userText)) return;
@@ -133,12 +212,11 @@ public class ChatManager : MonoBehaviour
         }
 
         // 🟣 [신규 추가] 현재 활성 용의자 ID를 payload에 포함
-        if (payload != null)
-        {
-            payload.suspect_id = currentSuspectId;
-        }
-        // 플레이어 말풍선 생성 및 입력창 초기화
+        payload.suspect_id = currentSuspectId;
+
+        // 플레이어 말풍선 생성 및 입력창 초기화. 화면에 표시한 문구 그대로 로컬 기록에 남긴다.
         CreateMessage(playerMessagePrefab, displayMessage);
+        AppendHistory(currentSuspectId, true, displayMessage);
         inputField.text = "";
 
         // 서버 전송 코루틴 시작
@@ -202,9 +280,15 @@ public class ChatManager : MonoBehaviour
 
         yield return new WaitForSeconds(0.5f);
 
-        GameObject pendingBubble = CreateMessage(aiMessagePrefab, "음. . .");
+        // 대기 중 용의자가 바뀌었으면 대기 말풍선을 화면에 만들지 않는다.
+        GameObject bubble = null;
+        if (payload.suspect_id == currentSuspectId)
+        {
+            bubble = CreateMessage(aiMessagePrefab, "음. . .");
+            pendingBubble = bubble;
+        }
 
-        string url = "http://15.165.65.99:3000/api/chat";
+        string url = serverBaseUrl.TrimEnd('/') + ChatEndpoint;
 
         // JSON 직렬화
         string json = JsonUtility.ToJson(payload);
@@ -225,45 +309,77 @@ public class ChatManager : MonoBehaviour
         {
             timer += Time.deltaTime;
 
+            // 용의자가 바뀌어 말풍선이 파괴됐으면 UpdateBubbleText 의 null 검사로 건너뛴다.
             if (timer > 4f && !textChangedToDelay)
             {
                 textChangedToDelay = true;
-                UpdateBubbleText(pendingBubble, "그거는요 . . .");
+                UpdateBubbleText(bubble, "그거는요 . . .");
             }
             yield return null;
         }
 
-        if (request.result == UnityWebRequest.Result.Success)
+        // 응답 처리 중 예외가 나도 isProcessing 이 true 로 남지 않도록 finally 로 해제한다.
+        try
         {
-            string jsonResponse = request.downloadHandler.text;
-            Debug.Log($"[심문 서버 응답 원문] {jsonResponse}");
-            HandleServerResponse(jsonResponse, pendingBubble);
-        }
-        else
-        {
-            UpdateBubbleText(pendingBubble, "미안해요. 지금은 대답할 수 없을거 같아요.");
-            Debug.LogError($"<color=red><b>[통신 에러]</b></color> Node.js 서버 연결 실패: {request.error}");
-        }
+            if (request.result == UnityWebRequest.Result.Success)
+            {
+                string jsonResponse = request.downloadHandler.text;
+                Debug.Log($"[심문 서버 응답 원문] {jsonResponse}");
+                HandleServerResponse(jsonResponse, bubble, payload);
+            }
+            else
+            {
+                Debug.LogError($"<color=red><b>[통신 에러]</b></color> Node.js 서버 연결 실패: {request.error}");
 
-        isProcessing = false;
+                // 통신 실패 안내는 용의자의 대사가 아니므로 로컬 기록에는 남기지 않는다.
+                if (payload.suspect_id == currentSuspectId)
+                {
+                    ShowOrUpdateAiBubble(bubble, "미안해요. 지금은 대답할 수 없을거 같아요.");
+                }
+            }
+        }
+        finally
+        {
+            if (pendingBubble == bubble) pendingBubble = null;
+            request.Dispose();
+            isProcessing = false;
+        }
     }
 
     // 🎯 [3] 서버 응답 파싱 및 애니메이션/UI 적용 함수
-    private void HandleServerResponse(string jsonResponse, GameObject bubbleToUpdate)
+    private void HandleServerResponse(string jsonResponse, GameObject bubbleToUpdate, ChatRequestPayload payload)
     {
+        ServerResponse data;
         try
         {
-            ServerResponse data = JsonUtility.FromJson<ServerResponse>(jsonResponse);
+            data = JsonUtility.FromJson<ServerResponse>(jsonResponse);
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError($"<color=red><b>[파싱 에러]</b></color> JSON 처리 중 오류: {e.Message}");
+            return;
+        }
 
-            string replyText = data.response;
-            string emotionTag = string.IsNullOrEmpty(data.emotion) ? "normal" : data.emotion;
-            int tensionValue = data.tension;
-            Debug.Log($"[심문 응답 파싱] suspect_id={data.suspect_id} | tension={tensionValue} | delta={data.tensionDelta} | bpm={data.bpm}");
+        if (data == null)
+        {
+            Debug.LogError("<color=red><b>[파싱 에러]</b></color> 응답이 비어 있습니다.");
+            return;
+        }
 
-            // 1. 화면 말풍선 텍스트 갱신
-            UpdateBubbleText(bubbleToUpdate, replyText);
+        // 기록 키는 요청 시점의 용의자 ID 를 쓴다 (서버가 별칭을 정규화해 다른 문자열을 돌려줄 수 있음).
+        string requestSuspectId = payload.suspect_id;
+        string replyText = data.response;
+        string emotionTag = string.IsNullOrEmpty(data.emotion) ? "normal" : data.emotion;
+        int tensionValue = data.tension;
+        Debug.Log($"[심문 응답 파싱] suspect_id={data.suspect_id} | tension={tensionValue} | delta={data.tensionDelta} | bpm={data.bpm}");
 
-            // 2. 🎬 감정 Blend Tree 및 애니메이션 스위치 제어
+        // 1. 보낸 시점의 용의자 기록에 저장 (화면 표시 여부와 무관)
+        AppendHistory(requestSuspectId, false, replyText);
+
+        // 2. 현재 용의자의 응답일 때만 화면·애니메이션·BPM 갱신
+        if (requestSuspectId == currentSuspectId)
+        {
+            ShowOrUpdateAiBubble(bubbleToUpdate, replyText);
             ApplySuspectEmotion(emotionTag);
 
             if (interrogationUI == null) interrogationUI = FindObjectOfType<Inter_UI>();
@@ -271,15 +387,48 @@ public class ChatManager : MonoBehaviour
             {
                 interrogationUI.UpdateBPM(tensionValue);
             }
-
-            // 3. 디버그 로그
-            Debug.Log($"<color=#00FF00><b>[대답 수신]</b></color> {replyText}");
-            Debug.Log($"<color=#FF9900><b>[용의자 상태]</b></color> 긴장도: {tensionValue}/100 | 감정: {emotionTag}");
         }
-        catch (System.Exception e)
+        else
         {
-            Debug.LogError($"<color=red><b>[파싱 에러]</b></color> JSON 처리 중 오류: {e.Message}");
+            Debug.Log($"<color=#AAAAAA>[대답 보류]</color> {requestSuspectId} 의 응답이 도착했지만 현재 용의자({currentSuspectId})가 아니어서 기록에만 저장");
         }
+
+        // 3. 디버그 로그
+        Debug.Log($"<color=#00FF00><b>[대답 수신]</b></color> {replyText}");
+        Debug.Log($"<color=#FF9900><b>[용의자 상태]</b></color> 긴장도: {tensionValue}/100 | 감정: {emotionTag} | 거짓말: {data.deceptive} | 사건 해결: {data.caseResolved}");
+
+        // 4. 이벤트 발행. 구독자 예외는 각각 격리해 다른 이벤트 발행을 막지 않는다.
+        RaiseResponseReceived(requestSuspectId, data);
+
+        if (payload.is_item)
+        {
+            Debug.Log($"<color=#00BFFF>[증거 판정]</color> item_id={payload.item_id} | evidenceValid={data.evidenceValid}");
+            RaiseEvidenceJudged(requestSuspectId, payload.item_id, data.evidenceValid);
+        }
+
+        if (data.caseResolved && resolvedSuspects.Add(requestSuspectId))
+        {
+            Debug.Log($"<color=#FF00FF><b>[사건 해결]</b></color> suspect_id={requestSuspectId}");
+            RaiseCaseResolved(requestSuspectId);
+        }
+    }
+
+    private void RaiseResponseReceived(string suspectId, ServerResponse data)
+    {
+        try { OnResponseReceived?.Invoke(suspectId, data); }
+        catch (System.Exception e) { Debug.LogException(e, this); }
+    }
+
+    private void RaiseEvidenceJudged(string suspectId, string itemId, bool evidenceValid)
+    {
+        try { OnEvidenceJudged?.Invoke(suspectId, itemId, evidenceValid); }
+        catch (System.Exception e) { Debug.LogException(e, this); }
+    }
+
+    private void RaiseCaseResolved(string suspectId)
+    {
+        try { OnCaseResolved?.Invoke(suspectId); }
+        catch (System.Exception e) { Debug.LogException(e, this); }
     }
 
     // 🎭 [4] 감정 문자열 -> Blend Tree Float 변환 및 애니메이터 전달
@@ -305,8 +454,11 @@ public class ChatManager : MonoBehaviour
         suspectAnimator.SetBool("IsTalking", true);
         suspectAnimator.SetFloat("EmotionIndex", emotionIndex);
 
-        StopCoroutine("ResetTalkingState");
-        StartCoroutine(ResetTalkingState(4.0f));
+        if (talkingResetRoutine != null)
+        {
+            StopCoroutine(talkingResetRoutine);
+        }
+        talkingResetRoutine = StartCoroutine(ResetTalkingState(4.0f));
     }
 
     private IEnumerator ResetTalkingState(float delay)
@@ -316,6 +468,7 @@ public class ChatManager : MonoBehaviour
         {
             suspectAnimator.SetBool("IsTalking", false);
         }
+        talkingResetRoutine = null;
     }
 
     // 📝 [5] 말풍선 텍스트 변경 헬퍼 함수
@@ -332,9 +485,24 @@ public class ChatManager : MonoBehaviour
         }
     }
 
+    // 대기 말풍선이 살아 있으면 갱신하고, 전환으로 파괴됐거나 만들지 않았으면 새로 만든다.
+    private void ShowOrUpdateAiBubble(GameObject bubble, string text)
+    {
+        if (bubble != null)
+        {
+            UpdateBubbleText(bubble, text);
+        }
+        else
+        {
+            CreateMessage(aiMessagePrefab, text);
+        }
+    }
+
     // 📝 [6] 말풍선 생성 헬퍼 함수
     private GameObject CreateMessage(GameObject prefab, string message)
     {
+        if (prefab == null || content == null) return null;
+
         GameObject newMessage = Instantiate(prefab, content);
         TextMeshProUGUI tmp = newMessage.GetComponentInChildren<TextMeshProUGUI>();
         if (tmp != null)
@@ -346,25 +514,70 @@ public class ChatManager : MonoBehaviour
         return newMessage;
     }
 
-
-// 🟢 [추가] 자동 스크롤 트리거 함수
-private void AutoScrollToBottom()
-{
-    if (scrollRect != null)
+    // content 의 자식(말풍선)을 모두 제거한다.
+    // Destroy 는 프레임 끝에 실행되므로, 같은 프레임에 복원되는 말풍선과 겹쳐 보이지 않도록 먼저 비활성화한다.
+    private void DestroyAllBubbles()
     {
-        StartCoroutine(ScrollToBottomCoroutine());
-    }
-}
+        if (content == null) return;
 
-// 🟢 [추가] Canvas 레이아웃 갱신 후 맨 아래로 스크롤하는 코루틴
-// (UI 레이아웃 계산이 1프레임 뒤에 완료되기 때문에 WaitForEndOfFrame이 필수입니다)
-private IEnumerator ScrollToBottomCoroutine()
-{
-    yield return new WaitForEndOfFrame();
-    Canvas.ForceUpdateCanvases();
-    if (scrollRect != null)
-    {
-        scrollRect.verticalNormalizedPosition = 0f; // 0f = 최하단
+        for (int i = content.childCount - 1; i >= 0; i--)
+        {
+            GameObject child = content.GetChild(i).gameObject;
+            child.SetActive(false);
+            Destroy(child);
+        }
     }
-}
+
+    // 로컬 기록을 말풍선으로 다시 그린다.
+    private void RestoreConversation(string suspectId)
+    {
+        List<ChatHistoryEntry> history;
+        if (!historyBySuspect.TryGetValue(suspectId, out history)) return;
+
+        for (int i = 0; i < history.Count; i++)
+        {
+            ChatHistoryEntry entry = history[i];
+            CreateMessage(entry.isPlayer ? playerMessagePrefab : aiMessagePrefab, entry.text);
+        }
+    }
+
+    private void AppendHistory(string suspectId, bool isPlayer, string text)
+    {
+        if (string.IsNullOrEmpty(suspectId)) return;
+
+        List<ChatHistoryEntry> history;
+        if (!historyBySuspect.TryGetValue(suspectId, out history))
+        {
+            history = new List<ChatHistoryEntry>();
+            historyBySuspect[suspectId] = history;
+        }
+        history.Add(new ChatHistoryEntry(isPlayer, text));
+    }
+
+    private int GetHistoryCount(string suspectId)
+    {
+        List<ChatHistoryEntry> history;
+        return historyBySuspect.TryGetValue(suspectId, out history) ? history.Count : 0;
+    }
+
+    // [추가] 자동 스크롤 트리거 함수
+    private void AutoScrollToBottom()
+    {
+        if (scrollRect != null)
+        {
+            StartCoroutine(ScrollToBottomCoroutine());
+        }
+    }
+
+    // [추가] Canvas 레이아웃 갱신 후 맨 아래로 스크롤하는 코루틴
+    // (UI 레이아웃 계산이 1프레임 뒤에 완료되기 때문에 WaitForEndOfFrame이 필수입니다)
+    private IEnumerator ScrollToBottomCoroutine()
+    {
+        yield return new WaitForEndOfFrame();
+        Canvas.ForceUpdateCanvases();
+        if (scrollRect != null)
+        {
+            scrollRect.verticalNormalizedPosition = 0f; // 0f = 최하단
+        }
+    }
 }
