@@ -144,7 +144,7 @@
 - **`main` 에 직접 커밋하지 않는다.** 통합 세션도 마찬가지다. 통합 결과는 브랜치에 커밋하고 PR 로 올린 뒤 사용자가 에디터에서 확인하고 머지한다.
 - 브랜치 이름: `feat/<주제>`, `fix/<주제>`, `refactor/<주제>`, `docs/<주제>`. S2 워크트리 세션이 만드는 `claude/*` 브랜치는 통합 후 정리한다.
 - 커밋 메시지: 첫 줄 `[Feat] 한글 요약` 형식 (`[Fix]`, `[Refactor]`, `[Docs]`, `[Design]`). 본문에 변경 파일별 요약과 검증 방법. 마지막 줄 `Co-Authored-By: Claude ...`.
-- PR 은 `gh pr create --base main` 으로 만든다. 본문은 `.github/pull_request_template.md` 구성(내용 / 변경 범위 / 검증 / 테스트 방법 / 후속 과제)을 따르고, 마지막 줄에 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
+- PR 은 `gh pr create --base main` 으로 만든다. 제목은 커밋 첫 줄과 같은 `[Feat] 한글 요약`. 본문은 팀 형식(`.github/pull_request_template.md`)을 그대로 따른다: 첫 줄 `_YYYY-MM-DD_` → `## 주요 변경 사항` (번호 + **굵은 항목명**, 아래 `-` 세부, 항목 사이 빈 줄) → `## 테스트 방법` → `## 주의 사항 및 참고`. 마지막 줄에 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 - PR 은 만들기만 하고 **머지는 사용자가 한다.** Claude 는 `gh pr merge` 를 실행하지 않는다.
 - 남의 폴더 파일이 PR 에 섞이면 안 된다. `git diff --stat origin/main` 으로 변경 범위를 PR 본문에 적는다.
 - gh CLI: `C:\Program Files\GitHub CLI\gh.exe` (2.100.0, 계정 yoonee123 로그인됨). 새 터미널에서는 `gh` 로 바로 실행된다.
