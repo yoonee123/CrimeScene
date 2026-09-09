@@ -147,6 +147,7 @@
 - 커밋 메시지: 첫 줄 `[Feat] 한글 요약` 형식 (`[Fix]`, `[Refactor]`, `[Docs]`, `[Design]`). 본문에 변경 파일별 요약과 검증 방법. 마지막 줄 `Co-Authored-By: Claude ...`.
 - PR 은 `gh pr create --base main` 으로 만든다. 제목은 커밋 첫 줄과 같은 `[Feat] 한글 요약`. 본문은 팀 형식(`.github/pull_request_template.md`)을 그대로 따른다: 첫 줄 `_YYYY-MM-DD_` → `## 주요 변경 사항` (번호 + **굵은 항목명**, 아래 `-` 세부, 항목 사이 빈 줄) → `## 테스트 방법` → `## 주의 사항 및 참고`. 마지막 줄에 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 - PR 은 만들기만 하고 **머지는 사용자가 한다.** Claude 는 `gh pr merge` 를 실행하지 않는다.
+- **브레인 세션은 코드·씬·프리팹·Packages 를 수정하지 않고, 코드 브랜치의 병합·충돌 해결·커밋·PR 도 하지 않는다.** 그런 요청이 오면 통합 세션으로 넘긴다고 먼저 말하고 넘긴다. 브레인이 커밋해도 되는 것은 `Docs/` 와 `CLAUDE.md` 뿐이며, 이때도 메인 작업 트리가 아니라 **자기 워크트리**(`git worktree add .claude/worktrees/docs-<주제> -b docs/<주제> origin/main`)에서 커밋·PR 한다. 같은 작업 트리를 두 세션(또는 GitHub Desktop)이 동시에 만지면 서로의 변경을 지운다 (2026-09-09 실제 발생, 브레인이 씬 충돌을 직접 해결한 위반 사례와 함께 추가).
 - 남의 폴더 파일이 PR 에 섞이면 안 된다. `git diff --stat origin/main` 으로 변경 범위를 PR 본문에 적는다.
 - gh CLI: `C:\Program Files\GitHub CLI\gh.exe` (2.100.0, 계정 yoonee123 로그인됨). 새 터미널에서는 `gh` 로 바로 실행된다.
 
