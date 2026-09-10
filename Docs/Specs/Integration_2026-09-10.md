@@ -4,6 +4,7 @@
 - 대상 세션: `[통합] CrimeScene 라운드 2` (메인 작업 트리 `C:\Unity\Workspace\CrimeScene` 에서 Unity 에디터·MCP 를 연결한 채 진행. 워크트리 아님)
 - 규칙: `CLAUDE.md` 2장 통합 세션, 4단계 "통합", 6-6 Git·PR, 6-7 MCP. **아래 확정 사항만 입력으로 쓴다.** 원 명세는 `Docs/Specs/Round2_SuspectBinding_UIFocus.md`, 검증 보고서는 `Docs/Reviews/2026-09-10_S3_round2_review.md` (c)절.
 - 머지는 하지 않는다. PR 까지만.
+- **진행 상태 (2026-09-10)**: 통합 완료. PR #60 (`feat/round2-suspect-binding-uifocus`, d4acfa4) 머지 대기. 보고서 `Docs/Reviews/2026-09-10_Integration_round2.md`. Play Mode 시나리오 1·2·3·5 통과, 4 는 대체 재현으로 통과. 기립 전이는 동작하나 미끄러짐이 있어 5장 B-8 로 이월.
 
 ---
 
@@ -124,3 +125,4 @@ Base Layer 에 상태·전이 추가:
 | B-5 | `InterUI` 의 `CanvasMouseController` 로드 순서 의존 → Sleepyeon 이관(`UIFocus`) 후 해소 |
 | B-6 | `Inter_Manager.OnDisable` 에서 `UIFocus.Release(this)` |
 | B-7 | `SuspectEntrance.cs:40-41` 주석 정정 ("오브젝트 이름이 이미 swan/…" 은 사실과 다름) |
+| **B-8** | **기립 미끄러짐** (통합 세션 발견): `SuspectEntrance.WaitForStandUp` 의 `IsInSittingState()` 가 `Sitting Idle`/`Stand to Sit` 만 검사해 `Sit to Stand` 전이 직후(0.26초)에 걷기가 시작되고, 클립이 끝나는 2.0초까지 일어나는 자세로 약 5.3 유닛을 미끄러진다. 수정: 직렬화 필드 `sitToStandStateName = "Sit to Stand"` 추가 후 `IsInSittingState()` 에 포함 (1~3줄, Jeong). 눈에 띄는 연출 결함이므로 라운드 3 첫 항목 |

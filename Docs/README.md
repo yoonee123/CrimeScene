@@ -37,6 +37,7 @@
 | `Specs/Integration_2026-09-10.md` | 라운드 2 통합 지시 (패치 적용, `suspectId` 5개 매핑, `CanvasMouseController` 재연결, 기립 전이, Play Mode) | 브레인 세션 |
 | `Reviews/2026-09-10_S2_SuspectBinding.md`, `Reviews/2026-09-10_S2_UIFocus.md` | 라운드 2 S2 구현 보고 | S2 |
 | `Reviews/2026-09-10_S3_round2_review.md` | 라운드 2 합본 컴파일·리뷰. 채택 권고 그대로 채택, 🟡 이월 B-2~B-7 | S3 |
+| `Reviews/2026-09-10_Integration_round2.md` | 라운드 2 통합 보고 (인스펙터 연결, 기립 전이 관찰 로그, Play Mode 콘솔 원문, PR #60) | 통합 |
 
 ## 읽는 순서
 
@@ -64,6 +65,7 @@
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-09-10 | **라운드 2 통합 완료, PR #60 머지 대기** (`Reviews/2026-09-10_Integration_round2.md`). 기립 미끄러짐(B-8)은 라운드 3 첫 항목. `CLAUDE.md` 6-3·`202` 를 라운드 2 API 로 갱신 |
 | 2026-09-10 | 라운드 2 (S3 H1 감정 애니메이션 바인딩, H2 UIFocus) 명세 확정 → S2 2개 구현 → S3 합본 검증 통과 → 통합 지시 (`Specs/Integration_2026-09-10.md`). 씬 파싱으로 `SuspectEntrance` 가 모델 오브젝트에 붙어 있음을 확인해 `suspectId` 인스펙터 입력을 필수로 정정 |
 | 2026-09-09 | **문서 폴더 신설.** 코드·서버·Main_Scene 을 역분석해 README/SUMMARY/100/201~206 작성. 해커톤 프로젝트(뜻밖의난관)의 문서 체계를 그대로 적용 |
 | 2026-09-09 | 세션 유형에 `[통합]` 추가, 브레인은 기획·문서 전용으로 재정의, Git·PR 규칙 확정 (`CLAUDE.md` 2장·6-6, PR #56·#57). 브레인 인계 요약 `Specs/Brain_Handoff_2026-09-09.md` 신설 |
