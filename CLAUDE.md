@@ -101,12 +101,13 @@
 
 | 클래스 | 위치 | 역할 |
 |---|---|---|
-| `PlayerController` | Jeong | 1인칭 이동·회전·헤드밥. `isUIActive` 가 true 면 조작 차단 + 커서 해제. `SetCursorLock`, `SetVerticalRotation`, `SetCameraHeight`, `GetVerticalRotation` |
+| `PlayerController` | Jeong | 1인칭 이동·회전·헤드밥. `IsBlocked`(= `isUIActive` ‖ `UIFocus.IsAnyOpen`) 면 조작 차단 + 커서 해제. 커서는 이 클래스만 만진다. `SetCursorLock`, `SetVerticalRotation`, `SetCameraHeight`, `GetVerticalRotation` |
+| `UIFocus` | Jeong | 정적 참조 카운트. UI·연출은 `isUIActive` 를 직접 쓰지 말고 `UIFocus.Acquire(this)`/`Release(this)`. `IsAnyOpen`, `Count`, `OnChanged` (PR #60) |
 | `Inter_Trigger` | Jeong | 심문석 트리거. Player 태그 진입 시 안내 UI, `E` 키로 `Inter_Manager.StartInterrogation()` |
-| `Inter_Manager` | Jeong | 심문 흐름. 플레이어 착석 연출 → 용의자 선택 UI → `SetSuspectArrived(true)` 수신 시 `Inter_UI` 오픈. `Update` 에서 UI 활성 상태를 보고 `playerController.isUIActive` 갱신 |
-| `SuspectEntrance` | Jeong | 용의자 이동·착석 애니메이션. `TriggerWalkToChair()` → 도착 후 `Inter_Manager.SetSuspectArrived(true)`. Animator 파라미터 `isWalking`, `isSitting`, `IsTalking`, `EmotionIndex`(0 normal,1 smirk,2 sad,3 nervous,4 angry,5 panic), 레이어 `UpperBodyTalk` |
+| `Inter_Manager` | Jeong | 심문 흐름. `StartInterrogation()` → 착석 연출 → 용의자 선택 UI → `SetSuspectArrived(true)` 수신 시 `Inter_UI` 오픈 → `EndInterrogation()`(닫기 버튼) → 용의자 퇴장·플레이어 기립·트리거 재활성. 심문 동안 `UIFocus` 를 한 번 쥐고 놓는다. 이벤트 `OnInterrogationStarted/Ended` |
+| `SuspectEntrance` | Jeong | 용의자 이동·착석·퇴장 애니메이션. `TriggerWalkToChair()` (시작 시 `ChatManager.BindSuspect(this)`) → 도착 후 `Inter_Manager.SetSuspectArrived(true)`. `TriggerLeaveChair()` → 기립·원위치·바인딩 해제. `SuspectId`(인스펙터 `suspectId`, 씬에서는 필수 입력: 컴포넌트가 모델 오브젝트 dancer/indian office woman/Ch31_nonPBR/Male Standing Pose/Ch22_nonPBR 에 붙어 있음). Animator 파라미터 `isWalking`, `isSitting`, `IsTalking`, `EmotionIndex`(0 normal,1 smirk,2 sad,3 nervous,4 angry,5 panic), 레이어 `UpperBodyTalk`, 상태 `Sit to Stand`(역재생) |
 | `Inter_UI` | Jeong | 심문 패널·BPM 표시. `SetupInterrogationUI(tension)`, `UpdateBPM(tension)`, `HideUI()`. `TensionToBPM` 은 서버의 `tensionToBpm` 과 동일 곡선 |
-| `ChatManager` | Jeong | 채팅 말풍선 생성, `POST /api/chat`, 응답의 emotion → Animator, tension → `Inter_UI.UpdateBPM`. `SetCurrentSuspect(id)`, `SelectItemForAttack(name,id)`, `ClearSelectedItem()` |
+| `ChatManager` | Jeong | 채팅 말풍선 생성, `POST /api/chat`, 응답의 emotion → 바인딩된 용의자(`BindSuspect`/`BoundSuspect`)의 Animator, tension → `Inter_UI.UpdateBPM`. 용의자별 대화 기록 보관. `SetCurrentSuspect(id)`, `ResetConversation()`, `ClearHistory(id)`, `SelectItemForAttack(name,id)`, `ClearSelectedItem()`, 이벤트 `OnResponseReceived/OnCaseResolved/OnEvidenceJudged` |
 | `SuspectManager` | Jiho | `GET /api/suspects` + `/interrogate-count` 로 고정 슬롯 채움. 심문 버튼 → `ChatManager.SetCurrentSuspect`, `POST /api/suspects/interrogate`, `SuspectEntrance.TriggerWalkToChair` |
 | `ItemInventoryManager`, `ItemSlot` | Jiho | `GET /api/inventory` 로 슬롯 바인딩. 슬롯 클릭 → `ChatManager.SelectItemForAttack`. `PostUseItem(itemId)` → `POST /api/inventory/use` |
 | `RoomInventoryManager` | Sleepyeon | 방별 아이템 탭·상세 팝업. 최상위 `ItemData`, `ItemResponse` DTO 를 정의 (Jiho 쪽은 중첩 클래스로 별도 정의) |
