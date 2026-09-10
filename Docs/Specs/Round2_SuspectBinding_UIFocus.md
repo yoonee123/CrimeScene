@@ -98,7 +98,17 @@ public string SuspectId { get; }   // suspectId 가 비면 gameObject.name
 
 ### 2-4. 인스펙터 연결 메모 (보고서에 그대로 남길 것)
 
-- `Main_Scene` 의 `SuspectEntrance` 5개: `suspectId` 는 비워 두어도 된다(오브젝트 이름 사용). `chatManager` 는 `GameManager/ChatManager` 연결 권장(비어 있으면 자동 탐색).
+- `Main_Scene` 의 `SuspectEntrance` 5개: **`suspectId` 를 반드시 입력한다** (정정 2026-09-10: 씬 파싱 결과 이 컴포넌트는 `swan` 같은 부모가 아니라 **모델 오브젝트**에 붙어 있어 `gameObject.name` 이 `dancer`, `indian office woman`, `Ch31_nonPBR`, `Male Standing Pose`, `Ch22_nonPBR` 로 나온다). 매핑은 아래 표. `chatManager` 는 `GameManager/ChatManager` 연결 권장(비어 있으면 자동 탐색).
+
+| 모델 오브젝트 (`SuspectEntrance` 호스트) | 부모 | `suspectId` | `SuspectManager.suspectEntrances` 인덱스 |
+|---|---|---|---|
+| `dancer` | `beautiful` | `beautiful` | 0 |
+| `indian office woman` | `director` | `director` | 1 |
+| `Ch31_nonPBR` | `reporter` | `reporter` | 2 |
+| `Male Standing Pose` | `screening` | `screening` | 3 |
+| `Ch22_nonPBR` | `swan` | `swan` | 4 |
+
+  인덱스 순서가 `suspect_id` 알파벳순과 같으므로 DB 가 PK 순으로 돌아오는 동안은 H5 불일치가 나지 않는다.
 - `ChatManager.suspectEntrance` 는 비워 둔다(초기 바인딩 불필요).
 - Jiho 전달(선택): `SuspectManager` 심문 버튼에서 `chatManager.BindSuspect(matchingEntrance)` 를 명시 호출해도 되지만, 이 명세대로면 **호출하지 않아도 동작**한다. 호출부 변경은 요구하지 않는다.
 
@@ -218,3 +228,20 @@ S2 범위 밖. 통합 세션이 에디터에서 애니메이션 에셋을 수정
 | `[통합]` | `Specs/Integration_<날짜>.md` (S3 후 브레인이 작성) | 패치 적용, 4장 컨트롤러 작업, 3-4 씬 재연결, MCP Play Mode |
 
 두 S2 세션은 서로 다른 파일을 담당하므로 병렬 진행이 가능하다. 단, S2-A 의 `SuspectEntrance` 와 S2-B 의 `Inter_Manager` 는 서로를 호출하지 않는다(현재 `FindObjectOfType<Inter_Manager>()` 도착 통지는 그대로).
+
+---
+
+## 8. 브레인 검토 결과 (2026-09-10)
+
+두 S2 결과 모두 **채택**. 코드 재작업 없음. 배치모드 컴파일 각각 error 0 / warning 0.
+
+| 세션 | 워크트리 | 브랜치 | 변경 |
+|---|---|---|---|
+| `[S2 애니바인딩]` | `.claude/worktrees/fervent-moser-65826a` | `claude/fervent-moser-65826a` | `ChatManager.cs`, `SuspectEntrance.cs` (+99/−11). 보고서 `Docs/Reviews/2026-09-10_S2_SuspectBinding.md` |
+| `[S2 UIFocus]` | `.claude/worktrees/jovial-jennings-a4882d` | `claude/jovial-jennings-a4882d` | `PlayerController.cs`, `Inter_Manager.cs` (+41/−21), 신규 `UIFocus.cs`(+`.meta`). 보고서 `Docs/Reviews/2026-09-10_S2_UIFocus.md` |
+
+검토 메모:
+- S2-A: 명세 2-2 그대로. 단 2-4 의 "`suspectId` 비워도 됨" 은 씬 구조와 맞지 않아 위와 같이 정정했다. 통합 시 5개 값을 반드시 입력해야 하며, 비우면 모든 응답이 "ID 불일치" 경고로 애니메이션을 건너뛴다.
+- S2-B: 명세 3-2 그대로. `Inter_Manager` 에 `isUIActive`·`SetCursorLock` 참조가 남지 않았다. `Inter_UI.SetupInterrogationUI/HideUI` 가 `Cursor` 를 직접 만지는 4줄은 S2-B 범위 밖이라 남아 있다 — `PlayerController.Update` 가 다음 프레임에 덮어쓰므로 동작 문제는 없고, 라운드 3 정리 항목으로 이월.
+- 두 패치는 서로 다른 파일만 건드리므로 합치기에 충돌이 없어야 한다. 합친 상태의 컴파일과 정적 리뷰는 S3 가 한다.
+- 씬에는 `SuspectEntrance` 가 모델 5개 외에 `Suspect.prefab` 인스턴스(부모 `swan`·`reporter`·`screening`·`director` 등)에도 프리팹 내장으로 존재할 수 있다. `Inter_Manager.EndInterrogationRoutine` 은 `IsSeated/IsMoving` 인 것만 다루므로 영향 없지만, 통합 세션은 Play Mode 에서 `FindObjectsOfType<SuspectEntrance>().Length` 를 콘솔로 확인해 보고서에 적는다.
