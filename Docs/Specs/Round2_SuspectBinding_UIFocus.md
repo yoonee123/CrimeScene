@@ -1,7 +1,7 @@
 # 명세: 라운드 2 — 감정 애니메이션 용의자 바인딩 · 조작 차단 단일 소유 · 기립 전이 (Round2_SuspectBinding_UIFocus)
 
 - 작성: `[브레인] CrimeScene` 세션, 2026-09-10
-- 상태: **브레인 세션 초안.** ⚠ 표시는 사용자 확정 전 제안값이다. S2 세션은 ⚠ 항목을 임의로 바꾸지 말고, 구현 시 택한 가정을 보고서에 적는다.
+- 상태: **확정 (2026-09-10, 사용자가 제안값 채택).** 2-2·3-1·4장의 결정은 확정값이다. 남은 ⚠ 는 5장 팀 전달 항목뿐이며 S2 범위가 아니다. S2 세션은 명세 밖의 판단이 필요하면 임의로 정하지 말고 보고서에 가정으로 적는다.
 - 근거: `Docs/Reviews/2026-09-08_S3_main_review.md` H1·H2 ((b)절, (c)절 Jeong 항목만). (d)(e)절의 S3 코드 수정안은 **참고하지 않는다**(불채택).
 - 범위: **`Assets/Jeong/Scripts/` 만 수정한다.** 씬(`Main_Scene.unity`)·프리팹·애니메이션 컨트롤러·다른 폴더는 수정하지 않는다. 필요한 인스펙터 연결과 에셋 작업은 보고서에 적고 통합 세션이 한다.
 - 공통 규칙은 `C:\Unity\Workspace\CrimeScene\CLAUDE.md` 를 따른다. 문서 체계는 `Docs/README.md`(PR #58).
@@ -86,7 +86,7 @@ public string SuspectId { get; }   // suspectId 가 비면 gameObject.name
 - `SuspectEntrance.TriggerWalkToChair()` 성공 경로(이동 코루틴을 시작하는 시점)에서 `chatManager.BindSuspect(this)` 를 호출한다. 도착을 기다리지 않는다(걸어오는 동안 응답이 올 수 있음).
 - `SuspectEntrance.LeaveChairRoutine` 종료(상태 초기화 시점)에서 `chatManager.BoundSuspect == this` 이면 `chatManager.BindSuspect(null)` 을 호출한다. 다른 용의자가 이미 바인딩돼 있으면 건드리지 않는다.
 - `ChatManager.ApplySuspectEmotion` 은 `BoundSuspect` 의 Animator 만 쓴다. `ResolveSuspectAnimator()` 는 삭제하고, `Awake` 에서는 인스펙터 `suspectEntrance` 가 있을 때만 `BindSuspect(suspectEntrance)` 를 호출한다.
-- `SetCurrentSuspect(id)` 는 바인딩을 바꾸지 않는다(ID 와 모델은 각각 `SuspectManager` 와 `SuspectEntrance` 가 알려준다). 단, `BoundSuspect != null && BoundSuspect.SuspectId != currentSuspectId` 인 상태로 응답이 오면 애니메이션을 건너뛰고 경고 로그를 남긴다 (⚠ 확인 필요: 경고만 할지, ID 가 다르면 바인딩을 해제할지. 제안은 경고만).
+- `SetCurrentSuspect(id)` 는 바인딩을 바꾸지 않는다(ID 와 모델은 각각 `SuspectManager` 와 `SuspectEntrance` 가 알려준다). 단, `BoundSuspect != null && BoundSuspect.SuspectId != currentSuspectId` 인 상태로 응답이 오면 애니메이션을 건너뛰고 경고 로그를 남긴다 (확정: 경고만 남기고 바인딩은 유지한다. 해제는 퇴장 시에만).
 - 응답 대기 중 전환된 응답(보낸 용의자 ≠ 현재 용의자)에 애니메이션을 적용하지 않는 라운드 1 규칙은 유지한다.
 
 ### 2-3. 구현 지침
@@ -111,7 +111,7 @@ public string SuspectId { get; }   // suspectId 가 비면 gameObject.name
 1. "지금 플레이어 조작을 막아야 하는가" 를 **한 곳**이 판정한다. 여러 UI 가 동시에 열려도 하나라도 열려 있으면 차단, 전부 닫히면 해제(참조 카운트).
 2. `Inter_Manager` 는 매 프레임 `isUIActive` 를 덮어쓰지 않는다. 심문 시작~종료 동안 자기 몫의 차단을 **한 번 획득하고 한 번 해제**한다.
 3. `PlayerController.isUIActive` 는 **호환용 public 필드로 남긴다**(다른 폴더가 쓰고 있음). 차단 여부는 `isUIActive || UIFocus.IsAnyOpen` 이다.
-4. 커서 잠금·표시는 `PlayerController` 만 담당한다. 이번 라운드에서는 기존처럼 매 프레임 강제한다(다른 폴더가 아직 커서를 직접 만지므로, 동작 변화를 최소화). 매 프레임 강제를 상태 변화 시점(edge)으로 바꾸는 것은 Sleepyeon 이관 후 다음 라운드 (⚠ 확인 필요).
+4. 커서 잠금·표시는 `PlayerController` 만 담당한다. 이번 라운드에서는 기존처럼 매 프레임 강제한다(다른 폴더가 아직 커서를 직접 만지므로, 동작 변화를 최소화). 매 프레임 강제를 상태 변화 시점(edge)으로 바꾸는 것은 Sleepyeon 이관 후 다음 라운드 (확정: 이번 라운드는 매 프레임 강제 유지).
 5. 다른 폴더 코드는 수정하지 않는다. `CanvasMouseController` 가 `isUIActive` 를 쓰는 현재 동작(Office 플레이어 참조)은 그대로 두고 통합 세션이 씬 연결만 바로잡는다(3-4).
 
 ### 3-2. 인터페이스 (확정)
@@ -171,7 +171,7 @@ public bool IsBlocked => isUIActive || UIFocus.IsAnyOpen; // 신규, 읽기 전�
 S2 범위 밖. 통합 세션이 에디터에서 애니메이션 에셋을 수정한다. S2-A 완료와 무관하게 진행 가능.
 
 - 목표: `Sitting Idle` 에서 `isSitting == false` 일 때 일어나서 `Idle` 로 가는 전이. `SuspectEntrance.WaitForStandUp` 은 전이를 감지하면 최대 3초 기다리므로 코드 수정 불필요.
-- 방법 ⚠ 확인 필요 (둘 중 하나):
+- 방법 (확정: **(a)** 를 먼저 적용하고, 역재생 품질이 나쁘면 (b) 로 교체):
   - (a) 새 상태 `Sit to Stand` = `Stand to Sit` 클립, Speed −1. 전이 `Sitting Idle → Sit to Stand` (조건 `isSitting == false`, Has Exit Time 끔, Duration 0.25) → `Idle` (Has Exit Time 켬, Exit Time 0.9). 에셋 추가 없이 가능하나 역재생 품질 확인 필요.
   - (b) Mixamo 에서 "Sit To Stand" 클립을 받아 `Assets/Jeong/Animation/` 에 추가하고 (a) 와 같은 전이 구성. 에셋은 정서윤이 준비.
 - 어느 쪽이든 `UpperBodyTalk` 레이어 가중치는 `SuspectEntrance.LeaveChairRoutine` 이 0 으로 내리므로 상체 레이어는 손대지 않는다.
