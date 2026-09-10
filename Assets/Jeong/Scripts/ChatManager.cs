@@ -19,6 +19,8 @@ public class ChatManager : MonoBehaviour
     public TextMeshProUGUI attachedItemText; // 예: "첨부된 물증: 소화기" 표시용 텍스트
 
     [Header("용의자 연동")]
+    // 초기 바인딩 용도로만 쓴다. 비어 있으면 아무것도 하지 않는다 (씬 탐색 폴백 없음).
+    // 실제 바인딩은 SuspectEntrance 가 입장할 때 BindSuspect(this) 로 알려 준다.
     public SuspectEntrance suspectEntrance;
     public Inter_UI interrogationUI;
 
@@ -26,8 +28,15 @@ public class ChatManager : MonoBehaviour
     [SerializeField] private string serverBaseUrl = "http://15.165.65.99:3000";
     private const string ChatEndpoint = "/api/chat";
 
+    // 감정 애니메이션을 적용할 용의자. BindSuspect 로만 바뀐다.
+    private SuspectEntrance boundSuspect;
+
+    // boundSuspect 의 Animator 캐시. BindSuspect 안에서만 갱신한다.
     private Animator suspectAnimator;
     private bool isProcessing = false; // 중복 전송 방지 플래그
+
+    // 현재 바인딩된 용의자 (없으면 null). 읽기 전용.
+    public SuspectEntrance BoundSuspect => boundSuspect;
 
     // 말하기 상태 해제 코루틴 핸들 (문자열 StopCoroutine 은 IEnumerator 코루틴을 멈추지 못하므로 핸들로 관리)
     private Coroutine talkingResetRoutine;
@@ -146,28 +155,53 @@ public class ChatManager : MonoBehaviour
 
     private void Awake()
     {
-        ResolveSuspectAnimator();
+        // 인스펙터에 초기 바인딩 대상이 있을 때만 바인딩한다. 씬에서 임의의 SuspectEntrance 를 찾지 않는다.
+        if (suspectEntrance != null)
+        {
+            BindSuspect(suspectEntrance);
+        }
+
         ClearSelectedItem(); // 초기화
         if (interrogationUI == null) interrogationUI = FindObjectOfType<Inter_UI>();
     }
 
-    private void ResolveSuspectAnimator()
+    // 감정 애니메이션을 적용할 용의자를 지정한다. null 이면 바인딩 해제.
+    // 같은 SuspectEntrance 를 다시 넘기면 아무것도 하지 않는다.
+    // 바인딩이 바뀔 때 이전 애니메이터의 IsTalking 을 false 로 내리고 진행 중인 ResetTalkingState 코루틴을 멈춘다.
+    // 입장 시 SuspectEntrance.TriggerWalkToChair 가, 퇴장 완료 시 SuspectEntrance.LeaveChairRoutine 이 호출한다.
+    public void BindSuspect(SuspectEntrance entrance)
     {
-        if (suspectAnimator != null) return;
+        if (entrance == boundSuspect) return;
 
-        if (suspectEntrance != null)
+        // 이전 용의자의 말하기 상태 정리
+        if (talkingResetRoutine != null)
         {
-            suspectAnimator = suspectEntrance.GetComponent<Animator>();
+            StopCoroutine(talkingResetRoutine);
+            talkingResetRoutine = null;
+        }
+        if (suspectAnimator != null)
+        {
+            suspectAnimator.SetBool("IsTalking", false);
+        }
+
+        string previousName = boundSuspect != null ? boundSuspect.SuspectId : "없음";
+
+        boundSuspect = entrance;
+        suspectAnimator = entrance != null ? entrance.GetComponent<Animator>() : null;
+
+        if (entrance == null)
+        {
+            Debug.Log($"<color=cyan>[ChatManager]</color> 용의자 바인딩 해제: {previousName}");
+            return;
         }
 
         if (suspectAnimator == null)
         {
-            SuspectEntrance foundSuspect = FindObjectOfType<SuspectEntrance>();
-            if (foundSuspect != null)
-            {
-                suspectAnimator = foundSuspect.GetComponent<Animator>();
-            }
+            // 바인딩은 유지하되 애니메이션은 건너뛴다. 경고는 바인딩 시 1회만 남긴다.
+            Debug.LogWarning($"[ChatManager] 바인딩된 용의자 '{entrance.SuspectId}' ({entrance.gameObject.name}) 에 Animator 가 없어 감정 애니메이션을 건너뜁니다.");
         }
+
+        Debug.Log($"<color=cyan>[ChatManager]</color> 용의자 바인딩: {previousName} -> {entrance.SuspectId} ({entrance.gameObject.name})");
     }
 
     // 🕵️‍♂️ [1] 텍스트 전송 버튼 연결 함수
@@ -432,9 +466,23 @@ public class ChatManager : MonoBehaviour
     }
 
     // 🎭 [4] 감정 문자열 -> Blend Tree Float 변환 및 애니메이터 전달
+    // 바인딩된 용의자(BoundSuspect)의 Animator 에만 적용한다.
     private void ApplySuspectEmotion(string emotion)
     {
-        ResolveSuspectAnimator();
+        if (boundSuspect == null)
+        {
+            Debug.Log($"<color=#AAAAAA>[ChatManager]</color> 바인딩된 용의자가 없어 감정 애니메이션({emotion})을 건너뜁니다.");
+            return;
+        }
+
+        // 바인딩된 모델과 현재 심문 ID 가 다르면 경고만 남기고 바인딩은 유지한다 (해제는 퇴장 시에만).
+        if (boundSuspect.SuspectId != currentSuspectId)
+        {
+            Debug.LogWarning($"[ChatManager] 바인딩된 용의자({boundSuspect.SuspectId})와 현재 심문 ID({currentSuspectId})가 달라 감정 애니메이션({emotion})을 건너뜁니다.");
+            return;
+        }
+
+        // Animator 가 없는 경우는 BindSuspect 에서 이미 경고했으므로 조용히 건너뛴다.
         if (suspectAnimator == null) return;
 
         float emotionIndex = 0.0f;

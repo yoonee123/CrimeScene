@@ -15,8 +15,16 @@ public class PlayerController : MonoBehaviour
     private float verticalVelocity = 0f;
 
     // 🔴 UI 활성화 또는 착석 연출 등 조작 차단 플래그 (기본값 false)
+    // 다른 폴더(CanvasMouseController 등)가 직접 대입하므로 호환용으로 남긴다.
+    // 새 코드는 이 필드 대신 UIFocus.Acquire/Release 를 쓴다.
     [HideInInspector]
     public bool isUIActive = false; 
+
+    /// <summary>
+    /// 지금 플레이어 조작을 막아야 하는지. 호환 플래그(isUIActive) 또는 UIFocus 가 하나라도 열려 있으면 true.
+    /// 커서 잠금·표시는 이 값을 보고 Update 가 매 프레임 맞춘다.
+    /// </summary>
+    public bool IsBlocked => isUIActive || UIFocus.IsAnyOpen;
 
     private CharacterController cc; 
     private Transform cameraTransform;
@@ -37,8 +45,8 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        // 💡 UI가 켜져 있거나 조작 차단 상태일 때
-        if (isUIActive)
+        // UI 가 켜져 있거나(UIFocus·호환 플래그) 조작 차단 상태일 때
+        if (IsBlocked)
         {
             SetCursorLock(false); // 마우스 커서 해제
             return; // 이동 및 회전 완벽 차단
