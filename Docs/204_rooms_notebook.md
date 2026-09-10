@@ -1,0 +1,57 @@
+# 204 — 방별 증거 인벤토리 · 수첩 · 조력자 · 문 · 커서 (Assets/Sleepyeon)
+
+> 소유: 슬립연. 스크립트 `Assets/Sleepyeon/SourceCode/`, 프리팹 `Assets/Sleepyeon/Prefab/`, 테스트 씬 `Sleep_yeon_Scene.unity`.
+> 기획 근거: `100_game_design.md` 4장(장소·증거), 7장(조작). 서버: `206_server.md` 4장.
+> ⚠ `CanvasMouseController` 를 제외하면 이 폴더의 기능은 아직 `Main_Scene` 에 없다 (`201_common.md` 3장).
+
+## 1. 구성 요소
+
+| 클래스 | 역할 | public API |
+|---|---|---|
+| `RoomInventoryManager` | `GET /api/inventory` 로 전체 아이템을 받아 **방(room_id) 탭별** 로 슬롯 생성. 미획득 아이템은 `unsearchedSlotPrefab`. 슬롯 클릭 → 우측 상세 패널(이름·요약·아이콘) → 서브 팝업(전체 설명 `desc_after`, 큰 이미지). 탭 전환·팝업 효과음 | `OnClickTab(roomId)`, `RefreshAllRooms()`, `AcquireItem(itemId)`, `OnClickOpenSubDetail(roomId)`. 최상위 DTO `ItemData`, `ItemResponse.ParseItemsFromJson` |
+| `NotebookManager` | 탭 N개(페이지·버튼·메모 입력창). 메모는 `PlayerPrefs["NotebookMemo_Tab_i"]` 에 즉시 저장(한글 조합 문자열 포함). **ESC** 로 열기/닫기 (`OnGUI` 에서 이벤트 소비) | `OpenNotebook()`, `CloseNotebook()`, `SwitchTab(int)` |
+| `HelperDialogueTrigger` | 트리거 진입 시 `Time.timeScale = 0`, 플레이어·카메라 스크립트 비활성, 조력자 대사를 `messageTime` 간격으로 순차 출력 → 종료 후 `[M]` 안내 UI(`nextUI`) 표시 | 인스펙터 `messages[]`, `messageTime` |
+| `DoorController` | 플레이어가 `openDistance` 안에서 M 키 → 플레이어 반대편으로 `openAngleY` 회전, `autoCloseDelay` 후 자동 닫힘. 열릴 때 `interrogationRoomObject.SetActive(true)` | `OpenDoor()`, `CloseDoor()` |
+| `CanvasMouseController` | UI 캔버스 `OnEnable/OnDisable` 에서 `playerController.isUIActive` 토글 + 커서 잠금/해제 + 커서 텍스처 | 인스펙터 `playerController` |
+| `MouseInteractor` (`MouseInteractor1.cs`) | 시작 시 커서 표시·텍스처 | ⚠ 파일명≠클래스명이라 컴포넌트가 로드되지 않음 (S3 M4) |
+| `Stopwatch` | 240초 카운트다운 `00:MM:SS:ms`, 60초 이하 점멸 + 경고음 루프, 0 에서 정지 | 인스펙터 `countdownTime` |
+
+## 2. 방·아이템 매핑
+
+- 탭 = `RoomContentMapping` 목록(인스펙터). 각 항목: `roomId`, 페이지 오브젝트, 슬롯 부모, 큰 흰 배경, 상세 패널(이름·설명·아이콘), 서브 팝업(이름·설명·아이콘·큰 이미지·열기/닫기 버튼)
+- `room_id` 매칭은 대소문자 무시, `room_` 접두어 유무 무시
+- 아이템 → 방 배정은 `GetRoomIdFromItemId` switch (`100_game_design.md` 4.2 표). ⚠ DB `room_id` 가 있으므로 switch 대신 DB 값을 쓰는 방향 검토
+- 상세 패널 요약문은 코드 안 switch (`case "alimony": …` 23건). ⚠ DB `desc_after` 와 역할 분담 확인, 캐릭터 이름(박미녀·홍기자·오원장·하백조) 을 서버 이름과 통일
+- 아이콘 매핑: `iconMappings[]`(matchKey → Sprite). `Resources/ItemIcons` 와 중복 경로 (⚠ 하나로)
+- 획득 상태 `acquiredItemIds` 는 현재 **서버 응답의 전체 아이템을 획득으로 간주**한다. `AcquireItem` 호출부 없음 → 탐색으로 획득하는 흐름 ⚠ 미구현
+
+## 3. 조력자·문 흐름 (`InterragationRoom.prefab`, Sleepyeon 버전)
+
+```
+플레이어가 HelperDialogueTrigger 진입 → timeScale 0, 조작 정지 → 대사 N개 (WaitForSecondsRealtime) → 대사창 off, timeScale 1 → nextUI "[M]" 표시
+DoorController: 거리 ≤ openDistance && interactText 활성 && M → 문 열림 → interrogationRoomObject 활성 → autoCloseDelay 후 닫힘
+```
+
+⚠ `HelperDialogueTrigger` 가 대사 중 파괴·비활성되면 `Time.timeScale` 이 0 으로 남는다 (S3 L3). `OnDisable` 에서 복구 필요.
+
+## 4. 알려진 문제 (2026-09-09)
+
+| # | 내용 | 권고 |
+|---|---|---|
+| H2 | `RoomInventoryManager.Update` 가 매 프레임 `Cursor.lockState = None`, `Start` 가 `inventoryPanel` 을 강제로 켬. `PlayerController.Update` 의 매 프레임 잠금과 실행 순서 경쟁 → 통합 시 인벤토리 클릭 불가 또는 시점 튐 | 열기/닫기 시점에만 커서·조작 상태 변경. 공용 `UIFocus` 도입 후 `Acquire/Release` 호출 (`201_common.md` 4.2) |
+| H2 | `NotebookManager.OnGUI` 의 `e.Use()` 가 ESC 를 전역 소비, 수첩이 닫혀 있으면 무조건 연다 | 심문 중(`Inter_Manager.IsInterrogating`) ESC 무시 가드, 또는 열기 키 분리 |
+| M4 | `MouseInteractor1.cs` 파일명/클래스명 불일치 | 파일명을 `MouseInteractor.cs` 로 (에디터에서 rename, guid 유지). `CanvasMouseController` 와 기능 중복 정리 |
+| M6 | 최상위 `ItemData/ItemResponse` 가 Jiho 중첩 DTO 와 이름 충돌. `item_icon` 필드는 서버가 주지 않음, `is_takeable` 누락, 빈 목록을 실패로 취급 | 공용 DTO |
+| M7 | 서버 주소 하드코딩 | `ServerConfig` |
+| L3 | `"fire extinguisher"`(공백) vs `fire_extinguisher` | 언더스코어로 통일 |
+| L3 | `Stopwatch.timerText` 자동 탐색 실패 시 매 프레임 NRE | null 가드 |
+
+## 5. 테스트 체크리스트
+
+- [ ] 탭 4개 전환, 각 방의 아이템 슬롯·미획득 슬롯 표시
+- [ ] 슬롯 클릭 → 상세 → 서브 팝업 열기/닫기, 효과음
+- [ ] 수첩 ESC 토글, 탭 전환 시 메모 유지, 재시작 후 메모 복원
+- [ ] 조력자 대사 중 이동 불가, 종료 후 [M] 안내 → 문 열림 → 자동 닫힘
+
+---
+**관련 문서**: `100_game_design.md` · `201_common.md` · `206_server.md` · `202_interrogation.md`
