@@ -30,6 +30,18 @@ public class SuspectEntrance : MonoBehaviour
     // 🔴 [핵심 추가]: 용의자가 착석 완료 시 띄워줄 Inter_UI 스크립트를 연결합니다.
     public Inter_UI interrogationUI;
 
+    [Header("감정 애니메이션 바인딩")]
+    [Tooltip("이 용의자의 서버 suspect_id. 비어 있으면 오브젝트 이름을 쓴다")]
+    [SerializeField] private string suspectId = "";
+    [Tooltip("입장·퇴장 시 바인딩을 알릴 ChatManager. 비어 있으면 씬에서 1회 탐색한다")]
+    [SerializeField] private ChatManager chatManager;
+
+    /// <summary>
+    /// 이 용의자의 서버 suspect_id. 인스펙터 값이 비어 있으면 gameObject.name 을 쓴다
+    /// (Main_Scene 의 용의자 오브젝트 이름이 이미 swan/reporter/screening/director/beautiful).
+    /// </summary>
+    public string SuspectId => string.IsNullOrEmpty(suspectId) ? gameObject.name : suspectId;
+
     private bool isArrived = false;
     private bool isMoving = false; // 중복 실행 방지용 플래그
     private int upperBodyLayerIndex = -1;
@@ -89,6 +101,27 @@ public class SuspectEntrance : MonoBehaviour
         CacheStartPose();
         SetUpperBodyLayerWeight(0f);
         walkRoutine = StartCoroutine(WalkToChairRoutine());
+
+        // 이동을 시작하는 시점에 바로 바인딩한다. 걸어오는 동안 응답이 올 수 있으므로 도착을 기다리지 않는다.
+        ChatManager manager = ResolveChatManager();
+        if (manager != null)
+        {
+            manager.BindSuspect(this);
+        }
+    }
+
+    // 인스펙터 연결이 비어 있으면 씬에서 1회 탐색해 보완한다 (기존 관례).
+    private ChatManager ResolveChatManager()
+    {
+        if (chatManager == null)
+        {
+            chatManager = FindObjectOfType<ChatManager>();
+            if (chatManager == null)
+            {
+                Debug.LogWarning($"[SuspectEntrance] {gameObject.name}: ChatManager 를 찾지 못해 감정 애니메이션 바인딩을 건너뜁니다.");
+            }
+        }
+        return chatManager;
     }
 
     /// <summary>
@@ -258,6 +291,13 @@ public class SuspectEntrance : MonoBehaviour
         isMoving = false;
         isArrived = false;
         leaveRoutine = null;
+
+        // 내가 바인딩돼 있을 때만 해제한다. 다른 용의자가 이미 바인딩돼 있으면 건드리지 않는다.
+        ChatManager manager = ResolveChatManager();
+        if (manager != null && manager.BoundSuspect == this)
+        {
+            manager.BindSuspect(null);
+        }
 
         Debug.Log("[SuspectEntrance] 용의자 퇴장 완료, 상태 초기화");
     }
