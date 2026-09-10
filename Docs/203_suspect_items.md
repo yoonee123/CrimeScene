@@ -1,0 +1,52 @@
+# 203 — 용의자 선택 UI · 심문용 아이템 인벤토리 (Assets/Jiho)
+
+> 소유: 지호. 스크립트 `Assets/Jiho/Scripts/`, 프리팹 `Assets/Jiho/Prefabs/`, `SuspectManager.prefab`, `Suspect_ScrollView.prefab`, 테스트 씬 `SuspectSelect/SuspectSelect_Scene.unity`.
+> 기획 근거: `100_game_design.md` 3~4장. 서버: `206_server.md` 2·4장.
+
+## 1. 구성 요소
+
+| 클래스 | 역할 | public API |
+|---|---|---|
+| `SuspectManager` | `OnEnable` 시 `GET /api/suspects` + `GET /api/suspects/interrogate-count` 를 순서대로 호출해 미리 배치된 슬롯(`prePlacedSlots`)에 이름·"N번 심문한 용의자" 바인딩. 심문 버튼 → `ChatManager.SetCurrentSuspect`, `POST /api/suspects/interrogate`, 선택 캔버스 off, `SuspectEntrance.TriggerWalkToChair()` | 인스펙터 필드(`suspectSelectionPanel`, `prePlacedSlots`, `suspectEntrances`, `suspectSelectionCanvas`, `interManager`, `chatManager`) |
+| `ItemInventoryManager` | `OnEnable` 시 `GET /api/inventory` → `ItemSlot.Setup` 으로 슬롯 바인딩. 안내 박스(`ShowNotice/HideNotice`), 경고 토스트 5초. `PostUseItem(itemId)` → `POST /api/inventory/use` | `PostUseItem`, `ShowNotice`, `HideNotice`, `ShowWarningToast`, 필드 `chatManager` |
+| `ItemSlot` | 슬롯 1개. 클릭 토글 → `ChatManager.SelectItemForAttack / ClearSelectedItem`. 사용된 아이템(`is_used_in_int==1`)은 비활성. 한 번에 하나만 선택(static `currentSelectedSlot`) | `Setup(id, name, icon, used, manager)`, `OnSlotClicked()`, 중첩 DTO `ItemData` |
+| `InputFieldEnterSubmit` | TMP 입력창에서 Enter 로 전송 버튼 클릭 | — |
+
+## 2. 슬롯 바인딩 방식
+
+- 슬롯은 프리팹을 런타임 생성하지 않고 **씬에 미리 배치**한 고정 슬롯을 순서대로 채운다 (`Mathf.Min(응답 개수, 슬롯 개수)`)
+- 용의자 슬롯 자식 이름 규약: `Name_Text(TMP)`, `Seate_Text(TMP)`, `interrogate_Button`
+- 아이템 아이콘: `Resources.Load<Sprite>($"ItemIcons/{item_id}")`
+- 아이템 이름은 첫 번째 또는 두 번째 공백에서 줄바꿈해 표시
+
+## 3. 데이터 흐름
+
+```
+SuspectManager.OnEnable → GET /api/suspects ─┐
+                        → GET /interrogate-count ┴→ suspect_id 로 chat_count 결합 → 슬롯 i ↔ response.suspects[i] ↔ suspectEntrances[i]
+심문 버튼(i) → ChatManager.SetCurrentSuspect(suspect_id) → POST /api/suspects/interrogate {suspect_id} → suspectEntrances[i].TriggerWalkToChair()
+ItemInventoryManager.OnEnable → GET /api/inventory → prePlacedSlots[i].Setup(inventory[i])
+ItemSlot 클릭 → ChatManager.SelectItemForAttack(name, id)  (해제: ClearSelectedItem)
+```
+
+## 4. 알려진 문제 (2026-09-09, `Reviews/2026-09-08_S3_main_review.md`)
+
+| # | 내용 | 권고 |
+|---|---|---|
+| H5 | DB 행 순서와 `suspectEntrances[i]` 를 **인덱스로** 짝지음. 서버 쿼리에 `ORDER BY` 가 없어 순서가 바뀌면 엉뚱한 모델이 걸어옴 | `suspect_id` 로 매칭 (씬 용의자 오브젝트 이름이 이미 `swan/reporter/screening/director/beautiful`). 서버에 `ORDER BY suspect_id` 요청 |
+| M3 | 전송 후 `ChatManager` 는 첨부를 해제하지만 `ItemSlot` 은 선택 상태로 남아 다음 아이템 선택 시 "중복 선택 불가" 토스트. `PostUseItem` 호출부가 없어 `is_used_in_int` 가 갱신되지 않음 | main 에 있는 `ChatManager.OnEvidenceJudged(suspect_id, item_id, evidenceValid)` 이벤트(PR #55)를 구독 → 슬롯 리셋 + `PostUseItem`. `evidenceValid=false` 도 사용 처리할지 ⚠ 확인 필요 |
+| M6 | `ItemSlot.ItemData` 가 Sleepyeon 의 최상위 `ItemData` 와 이름이 같음 | 공용 DTO 로 통합 (`201_common.md` 4.1) |
+| M7 | 서버 주소 하드코딩 2곳 | `ServerConfig` 도입 시 교체 |
+| L4 | `SuspectManager` 가 상시 활성이라 `chat_count` 를 씬 로드 시 1회만 조회 | 선택 UI 열릴 때 재조회 |
+| — | `ItemInventoryManager.cs:121` 주석의 URL 이 `/api/items/use` (실제 `/api/inventory/use`) | 주석 수정 |
+| L1 | `InputFieldEnterSubmit.cs` CP949 인코딩 | UTF-8 재저장 |
+
+## 5. 테스트 체크리스트
+
+- [ ] 용의자 5명 이름·심문 횟수 표시, 버튼 클릭 시 해당 모델만 걸어옴
+- [ ] 아이템 슬롯 아이콘 로드, 사용된 아이템 비활성
+- [ ] 아이템 선택 → 안내 문구, 다른 슬롯 클릭 시 경고 토스트, 같은 슬롯 재클릭 시 해제
+- [ ] 전송 후 슬롯 선택 상태 해제 (M3 반영 후)
+
+---
+**관련 문서**: `100_game_design.md` · `202_interrogation.md` · `206_server.md` · `201_common.md`
