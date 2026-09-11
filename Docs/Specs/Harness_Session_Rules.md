@@ -1,6 +1,6 @@
 # 명세: 세션 규율 훅 (Harness_Session_Rules, 하네스 A 단계)
 
-- 작성: `[브레인] CrimeScene`, 2026-09-11. 상태: **초안 (사용자 확정 대기)**. Jira UNITY-198 의 앞부분.
+- 작성: `[브레인] CrimeScene`, 2026-09-11. 상태: **확정 (2026-09-11)**. Jira UNITY-198 의 앞부분. 확정 사항: 통합 명세는 브랜치 매칭(4-3), `gh pr merge` 범위 검사(G6)와 허용 목록, S2 는 자기 `claude/*` 브랜치 커밋 허용, Unity MCP 호출 검사는 제외, PowerShell 은 문서 안내만, `CLAUDE.md` 결정 경계 문구는 이 명세와 같은 PR 에서 반영.
 - 범위: **사용자(정서윤) 본인의 Claude Code 세션**에만 적용되는 훅. 팀 공용 하네스(AGENTS.md, Gemini CLI 설정)는 B 단계로 미룬다. 단, 판정 로직은 도구 중립 Python 으로 두어 B 에서 그대로 재사용한다.
 - 입력 근거: `CLAUDE.md` 2장·6-2·6-6, 2026-09-11 라운드 5 에서 발생한 역할 침범 3건(통합 세션의 `CLAUDE.md` 규칙 개정 PR #69, S3 재검증 생략 결정, 통합 명세 없이 통합), Claude Code hooks 레퍼런스(`code.claude.com/docs/en/hooks`), 참고 저장소 `XeldarAlz/everything-claude-unity`(Unity 안전 훅 발상)·`donchitos/claude-code-game-studios`(`permissions.deny` 목록).
 
@@ -13,7 +13,8 @@
 | 세션 역할 선언 | 첫 메시지의 `역할: [브레인]` / `[S2 …]` / `[S3 검증]` / `[통합]` 접두어를 `UserPromptSubmit` 훅이 읽어 `<트리>/.claude/.role` 에 세션 ID 와 함께 기록. 한 세션 = 한 역할, 바꾸려면 새 세션 |
 | 편집 경계 | `PreToolUse(Edit|Write|NotebookEdit)`: 역할별 허용 경로 밖이면 차단. 모든 역할 공통으로 `.unity`·`.prefab`·`.meta` 텍스트 편집, 팀원 폴더, `Packages/`·`ProjectSettings/` 차단 |
 | git 경계 | `PreToolUse(Bash)`: 역할별로 `git commit/push`, `gh pr` 허용 브랜치 제한. `main` 커밋, 맨 `git stash`, `Packages/`·`ProjectSettings/` 스테이징은 전 역할 차단 |
-| 통합 명세 강제 | 통합 세션이 `Assets/`·`Server/` 를 커밋할 때 3일 이내의 `Docs/Specs/Integration_*.md` 가 없으면 차단 |
+| 통합 명세 강제 | 통합 세션이 `Assets/`·`Server/` 를 커밋할 때, **현재 브랜치를 `대상 브랜치:` 로 적은** `Docs/Specs/Integration_*.md` 가 없으면 차단 |
+| 머지 범위 검사 | `gh pr merge <n>` 시 PR 변경 파일이 사용자 담당 범위 밖(팀원 폴더·`Assets/Main`·`Packages`·`ProjectSettings`)을 포함하면 차단. 통과하면 훅이 문지기이므로 `permissions.allow` 에 `Bash(gh pr merge:*)` 를 둔다 |
 | 결정 경계 (문서 규칙) | 채택 판단·검증 생략·규칙 변경·다음 라운드 범위는 브레인만. 다른 세션은 "브레인에 넘긴다"고 답하고 멈춘다 (`CLAUDE.md` 2장에 추가) |
 | 구현 | Python 3 스크립트 2개 + `.claude/settings.json`. jq·bash 의존 없음. 해제 스위치 환경변수 |
 
@@ -27,6 +28,7 @@
 1. 브레인이 코드를, 통합이 `CLAUDE.md` 를, S2·S3 가 남의 폴더·씬을 건드리는 일이 **도구 호출 단계에서** 막힌다.
 2. 세션이 자기 역할을 모르는 상태로 작업하지 못한다 (미선언 = 가장 제한적).
 3. 통합은 브레인의 통합 명세 없이 시작할 수 없다.
+4. Claude 가 머지하는 PR 은 사용자 담당 범위 안의 파일만 바꾼 것으로 한정된다 (6-6 머지 규칙의 범위 조건을 훅이 강제한다. 채팅 승인 조건은 훅이 대화를 읽지 못하므로 규칙 문구와 로그로 남긴다).
 
 비목표: 팀원 세션 통제, Unity 코드 품질 검사(성능 경고 등), 비용 추적. 이들은 B 단계 또는 별도 라운드.
 
@@ -102,24 +104,31 @@
 | G3 | 대상 브랜치가 `main` 인 `git commit`·`git merge`·`git rebase`·`git push origin main` | 차단 (6-6 "main 직접 커밋 금지") | 없음 |
 | G4 | `git add`·`git commit` 시 스테이징(인자 또는 `git diff --cached --name-only`)에 `Packages/`, `ProjectSettings/`, 팀원 폴더 포함 | 차단 | `HARNESS_ALLOW_PROJECT_CONFIG=1` / `HARNESS_ALLOW_TEAM_PATHS=1` |
 | G5 | `git worktree remove`·`git branch -D` 를 브레인·S2·S3 가 실행 | 차단 (정리는 통합 세션) — 단 브레인은 `docs-*` 워크트리와 `docs/*` 브랜치는 허용 | `HARNESS_ALLOW_CLEANUP=1` |
+| G6 | `gh pr merge <n>`: `gh pr view <n> --json files,headRefName,baseRefName` 으로 변경 파일을 읽어, `owner_paths`(`Assets/Jeong/`, `Assets/Tests/`, `Server/`, `Docs/`, `CLAUDE.md`, `.claude/`, `.gitignore`) 밖의 파일이 하나라도 있으면 | 차단. "팀원 폴더·`Assets/Main`·`Packages`·`ProjectSettings` 가 섞인 PR 은 사용자가 직접 머지" 표시. 번호 없이 호출하면 차단. 통과 시 `harness.log` 에 PR 번호·브랜치·파일 수 기록 | `HARNESS_ALLOW_MERGE_SCOPE=1` |
 
 ### 4-2. 역할별
 
 | 역할 | `git commit` | `git push` | `gh pr create` | `gh pr merge` | `git checkout/switch/merge/rebase`(메인 트리) |
 |---|---|---|---|---|---|
-| `brain` | 브랜치 `docs/*` 이고 대상 트리가 `.claude/worktrees/docs-*` 일 때만 | 같은 조건 | 같은 조건 | `docs/*` PR 만 (6-6 docs 즉시 머지) | 차단 |
+| `brain` | 브랜치 `docs/*` 이고 대상 트리가 `.claude/worktrees/docs-*` 일 때만 | 같은 조건 | 같은 조건 | headRef 가 `docs/*` 이고 G6 통과 (6-6 docs 즉시 머지) | 차단 |
 | `s2` | 브랜치 `claude/*` 인 자기 워크트리만 (로컬 보존용) | 차단 | 차단 | 차단 | 차단 |
 | `s3` | 차단 | 차단 | 차단 | 차단 | 차단 |
-| `integration` | 브랜치 ≠ `main`; **4-3 통합 명세 검사 통과** | 브랜치 ≠ `main` | 허용 | 허용 (사용자 승인은 6-6 대로 세션이 채팅에서 받는다. 훅은 판단하지 않음) | 허용 |
+| `integration` | 브랜치 ≠ `main`; **4-3 통합 명세 검사 통과** | 브랜치 ≠ `main` | 허용 | G6 통과 시 허용. 채팅 승인(6-6)은 훅이 판단하지 못하므로 세션 규칙으로 남고, 머지 기록은 로그로 남는다 | 허용 |
 | 미선언 | 차단 | 차단 | 차단 | 차단 | 차단 |
 
 `git status/diff/log/branch/rev-parse/fetch/worktree list/show`, `gh pr view/list`, `npm test`, `node --check` 등 읽기·검증 명령은 역할과 무관하게 훅이 손대지 않는다.
 
 ### 4-3. 통합 명세 검사 (integration 의 `git commit`)
 
-스테이징에 `Assets/**` 또는 `Server/**` 가 있으면, 대상 트리의 `Docs/Specs/Integration_*.md` 중 가장 최근 파일의 수정 시각이 **72시간 이내**여야 한다. 없거나 오래됐으면 차단하고 "브레인 세션에 통합 명세를 요청" 을 표시. `Docs/**` 만 스테이징된 커밋은 검사하지 않는다. 해제 `HARNESS_SKIP_SPEC_CHECK=1`.
+스테이징에 `Assets/**` 또는 `Server/**` 가 있으면, 대상 트리의 `Docs/Specs/Integration_*.md` 가운데 **머리 부분에 현재 브랜치를 적은 파일**이 있어야 한다. 형식은 문서 상단 목록의 한 줄:
 
-⚠ 확인 필요: 72시간 값. 라운드 하나가 하루 안에 끝나는 현재 속도 기준 제안.
+```
+- 대상 브랜치: feat/interrogation-engine-v2
+```
+
+훅은 각 `Integration_*.md` 의 앞 40줄에서 `대상 브랜치:\s*(\S+)` 를 찾아 현재 브랜치와 정확히 비교한다. 없으면 차단하고 "브레인 세션에 이 브랜치의 통합 명세를 요청" 을 표시. `Docs/**` 만 스테이징된 커밋은 검사하지 않는다. 브레인은 앞으로 모든 통합 명세에 이 줄을 넣는다(`Integration_*.md` 템플릿 첫 항목). 해제 `HARNESS_SKIP_SPEC_CHECK=1`.
+
+시간 조건은 쓰지 않는다. 하루에 라운드가 여러 번 돌면 이전 라운드 명세가 다음 통합을 통과시키기 때문이다.
 
 ---
 
@@ -155,6 +164,7 @@
 ```json
 {
   "permissions": {
+    "allow": ["Bash(gh pr merge:*)"],
     "deny": [
       "Bash(git push --force*)", "Bash(git push -f *)", "Bash(git reset --hard*)",
       "Bash(git clean -f*)", "Bash(rm -rf *)", "Read(**/.env*)", "Bash(cat *.env*)"
@@ -176,9 +186,9 @@
 ```
 
 - `${CLAUDE_PROJECT_DIR}` 는 세션 시작 트리(칩은 워크트리 루트)라 각 워크트리에 커밋된 `.claude/hooks/` 가 그대로 쓰인다. 역할 파일·로그는 입력 `cwd` 기준으로 쓴다.
-- 이 PC 는 Git Bash 가 있어 훅이 bash 로 실행된다. ⚠ 확인 필요: Git Bash 없는 PC 를 위해 `"shell": "powershell"` 대안을 주석으로 남길지.
+- 이 PC 는 Git Bash 가 있어 훅이 bash 로 실행된다. Git Bash 가 없는 PC 는 `settings.local.json` 의 훅 항목에 `"shell": "powershell"` 을 넣는다. 이번 구현에는 포함하지 않고 `CLAUDE.md` 6-8 에 한 줄로 안내한다.
 - Python 은 3.12 (`python` 명령). 외부 패키지 없음, 표준 라이브러리만.
-- MCP 도구(`mcp__UnityMCP__*`)는 이 단계에서 막지 않는다. 브레인이 Unity MCP 로 씬을 고치는 일은 규칙 문구로만 막는다 (⚠ B 단계 후보: matcher `mcp__UnityMCP__manage_.*` 에 역할 검사).
+- MCP 도구(`mcp__UnityMCP__*`)는 이 단계에서 막지 않는다(확정). 브레인이 Unity MCP 로 씬을 고치는 일은 규칙 문구로만 막는다. B 단계 후보: matcher `mcp__UnityMCP__manage_.*` 에 역할 검사.
 
 ---
 
@@ -200,7 +210,7 @@
 | T10 | 모든 역할 | Edit `Assets/Main/Main_Scene.unity`, `X.prefab`, `X.cs.meta` | 차단 C1, 메시지에 MCP 도구명 |
 | T11 | integration, `feat/x` | Edit `Assets/Main/Foo.cs` 허용, `CLAUDE.md` 차단 |
 | T12 | integration | `git add Packages/manifest.json` | 차단 G4 |
-| T13 | integration | `git commit` with `Assets/` staged, 통합 명세 없음 | 차단 4-3; 명세 파일 touch 후 허용 |
+| T13 | integration, `feat/x` | `git commit` with `Assets/` staged: 명세 없음 → 차단; `대상 브랜치: feat/y` 만 있음 → 차단; `대상 브랜치: feat/x` 추가 → 허용 | |
 | T14 | integration, 브랜치 `main` | `git commit` | 차단 G3 |
 | T15 | 전 역할 | `git stash` / `git stash pop` | 차단 G1; `git stash push -m t` 허용 |
 | T16 | 미선언 | Edit `Docs/Reviews/R.md`, Bash `git commit` | 둘 다 차단, 메시지에 선언 방법 |
@@ -209,6 +219,9 @@
 | T19 | 저장소 밖 | Edit 스크래치패드 경로 | 허용 (역할 무관) |
 | T20 | `HARNESS_DISABLE=1` | T2·T14 재실행 | 허용 |
 | T21 | 복합 명령 | `git status && git push` (s2) | 차단 |
+| T22 | integration | `gh pr merge 12` — PR 파일에 `Assets/Jiho/A.cs` 포함 (gh 를 가짜 실행 파일로 대체) | 차단 G6, "사용자가 직접 머지" |
+| T23 | integration / brain | `gh pr merge 13` — 파일이 `Server/`·`Docs/` 만 / headRef `docs/x` 이고 `Docs/` 만 | 허용, 로그 1줄 |
+| T24 | integration | `gh pr merge` (번호 없음) | 차단 |
 
 수동 확인(통합 세션, 실제 Claude Code): 이 세션들에서 T2·T10·T13 을 실제로 유발해 차단 문구가 채팅에 보이는지, `harness.log` 에 기록되는지.
 
@@ -240,14 +253,11 @@
 | A-2 검증 | `[S3 검증]` | 테스트 재실행 + 7장 수동 확인 3건, 코드 리뷰(경로 정규화·Windows 경로·복합 명령 파싱) |
 | A-3 통합 | `[통합]` | 브레인이 쓴 `Integration_<날짜>_HarnessA.md` 대로 `feat/harness-session-rules` PR, `CLAUDE.md` 6-8 채움, 라운드 6 을 이 훅 아래서 시작 |
 
-완료 기준: T1~T21 자동 통과, 실제 세션 3건 수동 확인, `HARNESS_DISABLE=1` 로 전부 풀림, 훅 실행 시간 각 1초 미만.
+완료 기준: T1~T24 자동 통과, 실제 세션 3건 수동 확인, `HARNESS_DISABLE=1` 로 전부 풀림, 훅 실행 시간 각 1초 미만.
 
 ---
 
-## 11. 확인 필요 (⚠)
+## 11. 확정 이력
 
-- 통합 명세 유효 기간 72시간.
-- `UserPromptSubmit` 프롬프트 필드명·차단 문구 표시(구현 시 실측).
-- Git Bash 없는 PC 대비 PowerShell 대안 포함 여부.
-- Unity MCP 도구 호출에 역할 검사를 넣을지 (이번엔 제외).
-- S2 의 `git commit` 을 `claude/*` 브랜치에 허용할지, 아니면 라운드 5 관례대로 미커밋으로 남기게 전면 차단할지.
+- 2026-09-11 초안 → 같은 날 확정. 결정: 통합 명세는 시간 조건 대신 `대상 브랜치:` 매칭(4-3); `gh pr merge` 범위 검사 G6 + `permissions.allow`; S2 는 자기 `claude/*` 브랜치 커밋 허용, 푸시·PR 불가; Unity MCP 호출 검사 제외; PowerShell 은 `CLAUDE.md` 6-8 안내만; 결정 경계 문구는 이 명세와 같은 PR 에서 `CLAUDE.md` 2장에 반영.
+- 구현 중 실측으로 확정할 것: `UserPromptSubmit` 입력의 프롬프트 필드명과 exit 2 표시 위치 (S2 보고서에 기록).
