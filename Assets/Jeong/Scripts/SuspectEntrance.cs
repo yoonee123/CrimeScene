@@ -13,6 +13,7 @@ public class SuspectEntrance : MonoBehaviour
 
     [Header("기립·퇴장 설정")]
     public string standToSitStateName = "Stand to Sit";
+    public string sitToStandStateName = "Sit to Stand";
     public string idleStateName = "Idle";
     [Tooltip("isSitting=false 이후 컨트롤러의 기립 전이가 끝나기를 기다리는 최대 시간(초)")]
     public float standUpTimeout = 3f;
@@ -31,14 +32,15 @@ public class SuspectEntrance : MonoBehaviour
     public Inter_UI interrogationUI;
 
     [Header("감정 애니메이션 바인딩")]
-    [Tooltip("이 용의자의 서버 suspect_id. 비어 있으면 오브젝트 이름을 쓴다")]
+    [Tooltip("이 용의자의 서버 suspect_id. 비어 있으면 오브젝트 이름을 쓴다. Main_Scene 에서는 이 컴포넌트가 모델 오브젝트(dancer 등)에 붙어 있으므로 반드시 입력한다")]
     [SerializeField] private string suspectId = "";
     [Tooltip("입장·퇴장 시 바인딩을 알릴 ChatManager. 비어 있으면 씬에서 1회 탐색한다")]
     [SerializeField] private ChatManager chatManager;
 
     /// <summary>
-    /// 이 용의자의 서버 suspect_id. 인스펙터 값이 비어 있으면 gameObject.name 을 쓴다
-    /// (Main_Scene 의 용의자 오브젝트 이름이 이미 swan/reporter/screening/director/beautiful).
+    /// 이 용의자의 서버 suspect_id. 인스펙터 값이 비어 있으면 gameObject.name 을 쓴다.
+    /// Main_Scene 에서는 이 컴포넌트가 모델 오브젝트(dancer 등)에 붙어 있어 오브젝트 이름이 suspect_id 와 다르므로
+    /// 반드시 인스펙터에 suspect_id 를 입력한다.
     /// </summary>
     public string SuspectId => string.IsNullOrEmpty(suspectId) ? gameObject.name : suspectId;
 
@@ -303,7 +305,7 @@ public class SuspectEntrance : MonoBehaviour
     }
 
     /// <summary>
-    /// isSitting=false 이후 Base Layer 가 앉은 상태(Sitting Idle / Stand to Sit)를 벗어날 때까지 대기.
+    /// isSitting=false 이후 Base Layer 가 앉은 상태(Sitting Idle / Stand to Sit / Sit to Stand)를 벗어날 때까지 대기.
     /// 두 프레임이 지나도 전이가 시작되지 않으면 컨트롤러에 기립 전이가 없는 것으로 보고 Idle 로 크로스페이드한다.
     /// </summary>
     private IEnumerator WaitForStandUp()
@@ -342,10 +344,13 @@ public class SuspectEntrance : MonoBehaviour
         if (animator == null) return false;
 
         AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
+        // Sit to Stand(기립 역재생) 도 앉은 상태로 봐야 기립이 끝나기 전에 걷기가 시작되지 않는다.
         return stateInfo.IsName(sittingIdleStateName)
             || stateInfo.IsName($"Base Layer.{sittingIdleStateName}")
             || stateInfo.IsName(standToSitStateName)
-            || stateInfo.IsName($"Base Layer.{standToSitStateName}");
+            || stateInfo.IsName($"Base Layer.{standToSitStateName}")
+            || stateInfo.IsName(sitToStandStateName)
+            || stateInfo.IsName($"Base Layer.{sitToStandStateName}");
     }
 
     private void ResolveUpperBodyLayerIndex()

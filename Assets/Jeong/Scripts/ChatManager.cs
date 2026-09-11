@@ -167,7 +167,7 @@ public class ChatManager : MonoBehaviour
 
     // 감정 애니메이션을 적용할 용의자를 지정한다. null 이면 바인딩 해제.
     // 같은 SuspectEntrance 를 다시 넘기면 아무것도 하지 않는다.
-    // 바인딩이 바뀔 때 이전 애니메이터의 IsTalking 을 false 로 내리고 진행 중인 ResetTalkingState 코루틴을 멈춘다.
+    // 바인딩이 바뀔 때 이전 애니메이터의 IsTalking 을 false 로 내리고 EmotionIndex 를 0 으로 되돌리며, 진행 중인 ResetTalkingState 코루틴을 멈춘다.
     // 입장 시 SuspectEntrance.TriggerWalkToChair 가, 퇴장 완료 시 SuspectEntrance.LeaveChairRoutine 이 호출한다.
     public void BindSuspect(SuspectEntrance entrance)
     {
@@ -182,6 +182,7 @@ public class ChatManager : MonoBehaviour
         if (suspectAnimator != null)
         {
             suspectAnimator.SetBool("IsTalking", false);
+            suspectAnimator.SetFloat("EmotionIndex", 0f);
         }
 
         string previousName = boundSuspect != null ? boundSuspect.SuspectId : "없음";
@@ -416,8 +417,9 @@ public class ChatManager : MonoBehaviour
             ShowOrUpdateAiBubble(bubbleToUpdate, replyText);
             ApplySuspectEmotion(emotionTag);
 
+            // 심문 패널이 보일 때만 BPM 을 갱신한다. 심문 종료 후 도착한 응답이 BPM 코루틴을 다시 켜지 않도록 한다.
             if (interrogationUI == null) interrogationUI = FindObjectOfType<Inter_UI>();
-            if (interrogationUI != null)
+            if (interrogationUI != null && interrogationUI.mainPanel != null && interrogationUI.mainPanel.activeInHierarchy)
             {
                 interrogationUI.UpdateBPM(tensionValue);
             }
@@ -479,6 +481,13 @@ public class ChatManager : MonoBehaviour
         if (boundSuspect.SuspectId != currentSuspectId)
         {
             Debug.LogWarning($"[ChatManager] 바인딩된 용의자({boundSuspect.SuspectId})와 현재 심문 ID({currentSuspectId})가 달라 감정 애니메이션({emotion})을 건너뜁니다.");
+            return;
+        }
+
+        // 입장·퇴장 중에는 상체 대화 레이어 가중치가 0 이라 보이지 않으므로 착석 상태에서만 적용한다.
+        if (!boundSuspect.IsSeated)
+        {
+            Debug.Log($"<color=#AAAAAA>[ChatManager]</color> 용의자가 착석 상태가 아니어서 감정 애니메이션({emotion})을 건너뜁니다.");
             return;
         }
 

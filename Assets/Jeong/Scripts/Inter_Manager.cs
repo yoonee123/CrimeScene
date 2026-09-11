@@ -79,6 +79,17 @@ public class Inter_Manager : MonoBehaviour
         UpdatePlayerControlState();
     }
 
+    private void OnDisable()
+    {
+        // 비활성·파괴 시 조작 차단 소유가 남아 PlayerController.IsBlocked 가 고정되지 않도록 해제한다.
+        // 상태 플래그는 건드리지 않는다 (재활성 시 OnEnable 이 UI 상태로 다시 동기화).
+        if (isInterrogating)
+        {
+            Debug.LogWarning("[Inter_Manager] 심문 진행 중 비활성화되어 조작 차단을 해제합니다.");
+        }
+        UIFocus.Release(this);
+    }
+
     private void Update()
     {
         if (endWithEscapeKey && Input.GetKeyDown(KeyCode.Escape) && CanEndByInput())
