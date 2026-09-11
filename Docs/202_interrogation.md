@@ -11,7 +11,7 @@
 | `UIFocus` (정적) | 조작 차단 참조 카운트. UI·연출이 `Acquire(this)`/`Release(this)` 로 쥐고 놓는다. 씬 오브젝트 없음 (PR #60) | `IsAnyOpen`, `Count`, `Acquire(object)`, `Release(object)`, `IsHeldBy(object)`, `ReleaseAll()`, 이벤트 `OnChanged(bool)` |
 | `Inter_Trigger` | 심문석 트리거. Player 태그 진입 시 `interrogationUI`(실제로는 "E" 안내 텍스트) 표시, E 키로 `Inter_Manager.StartInterrogation()` | 인스펙터 필드 2개 |
 | `Inter_Manager` | 심문 흐름 FSM 역할. 플레이어 착석 연출 → 용의자 선택 UI → 용의자 착석 신호 → 심문 UI → (닫기) 종료·복귀. `StartInterrogation` 에서 `UIFocus.Acquire(this)`, 복귀 완료 시 `Release(this)`. 매 프레임 `isUIActive` 대입 없음 (PR #60) | `StartInterrogation()`, `EndInterrogation()`, `SetSuspectArrived(bool)`, `UpdatePlayerControlState()`, `IsInterrogating`, 이벤트 `OnInterrogationStarted / OnInterrogationEnded`, 인스펙터 `endWithEscapeKey`(false 고정), `OnSelectSuspect()`(미사용) |
-| `SuspectEntrance` | 용의자 모델의 입장·착석·퇴장 애니메이션. 입장 시작 시 `ChatManager.BindSuspect(this)`, 퇴장 완료 시 해제. 의자 앞까지 걷기 → 정면 회전 → `isSitting` → `Sitting Idle` 진입 후 상체 대화 레이어 가중치 1. 퇴장은 `Sit to Stand` 전이 → 원위치로 걷기 (⚠ B-8 미끄러짐) | `TriggerWalkToChair()`, `TriggerLeaveChair()`, `SetUpperBodyLayerWeight(float)`, `IsSeated`, `IsMoving`, `SuspectId`(인스펙터 `suspectId`, 비면 오브젝트 이름 — **씬에서는 반드시 입력**) |
+| `SuspectEntrance` | 용의자 모델의 입장·착석·퇴장 애니메이션. 입장 시작 시 `ChatManager.BindSuspect(this)`, 퇴장 완료 시 해제. 의자 앞까지 걷기 → 정면 회전 → `isSitting` → `Sitting Idle` 진입 후 상체 대화 레이어 가중치 1. 퇴장은 `Sit to Stand` 전이(완료 대기) → 원위치로 걷기 | `TriggerWalkToChair()`, `TriggerLeaveChair()`, `SetUpperBodyLayerWeight(float)`, `IsSeated`, `IsMoving`, `SuspectId`(인스펙터 `suspectId`, 비면 오브젝트 이름 — **씬에서는 반드시 입력**) |
 | `Inter_UI` | 심문 패널·BPM 패널. 긴장도 → BPM 변환·±3 흔들림·하트 박동. 입력창 포커스. 닫기 버튼 → `Inter_Manager.EndInterrogation()` | `SetupInterrogationUI(float)`, `UpdateBPM(int)`, `HideUI()`, `OnClickClose()`, `TensionToBPM(int)`, `CurrentBpm`, 필드 `interrogationManager` |
 | `ChatManager` | 말풍선 생성, `POST /api/chat`, 응답의 emotion → **바인딩된 용의자**(`BoundSuspect`)의 Animator, tension → `Inter_UI.UpdateBPM`, 증거 첨부 상태. 대화 기록을 용의자별로 보관해 전환 시 말풍선 교체. 바인딩 없음·ID 불일치 시 애니메이션 건너뜀(로그) | `BindSuspect(SuspectEntrance)`, `BoundSuspect`, `SetCurrentSuspect(string)`, `ResetConversation()`, `ClearHistory(string)`, `SelectItemForAttack(name, id)`, `OnClickSelectItemByName(name)`, `ClearSelectedItem()`, `OnClickSend()`, 이벤트 `OnResponseReceived(id, ServerResponse) / OnCaseResolved(id) / OnEvidenceJudged(id, item_id, valid)`, 필드 `currentSuspectId`, `serverBaseUrl` |
 
@@ -48,7 +48,7 @@ InterPanel/CloseButton → Inter_UI.OnClickClose → Inter_Manager.EndInterrogat
 | `IsTalking` | bool | ChatManager (응답 시 true, 4초 뒤 false) |
 | `EmotionIndex` | float 0~5 | ChatManager: normal 0, smirk 1, sad 2, nervous 3, angry 4, panic 5 |
 
-- Base Layer 상태: `Idle`, `Walking`, `Stand to Sit`, `Sitting Idle`, `Sit to Stand`(PR #60: `Stand to Sit` 클립 Speed −1). 전이 `Sitting Idle → Sit to Stand`(isSitting false) → `Idle`(Exit Time 0.9). 코드 폴백(`Idle` 크로스페이드)은 전이가 없을 때만 동작. ⚠ B-8: `WaitForStandUp` 이 `Sit to Stand` 를 앉은 상태로 보지 않아 클립 도중 걷기 시작
+- Base Layer 상태: `Idle`, `Walking`, `Stand to Sit`, `Sitting Idle`, `Sit to Stand`(PR #60: `Stand to Sit` 클립 Speed −1). 전이 `Sitting Idle → Sit to Stand`(isSitting false) → `Idle`(Exit Time 0.9). 코드 폴백(`Idle` 크로스페이드)은 전이가 없을 때만 동작. B-8 해결(PR #62): `WaitForStandUp` 이 `Sit to Stand` 를 앉은 상태로 보고 클립이 끝난 뒤 걷기 시작
 - `UpperBodyTalk` 레이어(`UpperBody.mask`): `Talk1` + `EmotionBlendTree`. 앉은 뒤에만 가중치 1
 - 클립: `Anim_Normal/Smirk/Sad/Nervous/Angry/Panic`, `Sitting Talking`, `Sitting Laughing`, `Sitting Disbelief`, `Nervously Look Around`, `Praying` (Mixamo 계열 fbx)
 
@@ -69,13 +69,13 @@ InterPanel/CloseButton → Inter_UI.OnClickClose → Inter_Manager.EndInterrogat
 |---|---|---|
 | 1 | 심문 종료·재진입 경로 없음 | **해결 — PR #55 머지 (2026-09-09)** (`Specs/Interrogation_Flow.md` 2장, `Reviews/2026-09-08_S2_InterrogationFlow.md`). 닫기 버튼 → 용의자 퇴장 → 플레이어 기립 → 트리거 재활성 |
 | 2 | 용의자 전환 시 말풍선 잔존, `caseResolved` 미처리 | **해결 — PR #55 머지** (3장, `Reviews/2026-09-08_S2_ChatManager.md`) — `ResetConversation`, `ClearHistory`, 이벤트 `OnResponseReceived / OnCaseResolved / OnEvidenceJudged`. `caseResolved` 연출(자백 후 흐름)은 아직 없음 (⚠ `100_game_design.md` 5장) |
-| 3 | `ChatManager` 가 `FindObjectOfType<SuspectEntrance>()` 로 임의의 용의자 Animator 를 영구 캐시 → 감정이 엉뚱한 모델에 적용 | **해결 — PR #60 (머지 대기)**. `SuspectEntrance` 가 입장 시 `BindSuspect(this)`. 씬의 `suspectId` 5개 입력 필수 (`Specs/Integration_2026-09-10.md` 2-4) |
-| 4 | 조작 차단·커서를 3곳이 덮어씀 | **Jeong 쪽 해결 — PR #60 (머지 대기)**. `UIFocus` 도입, `Inter_Manager` 매 프레임 대입 제거. Sleepyeon 이관(`204_rooms_notebook.md` 4장)과 `Inter_UI` 커서 4줄(B-2)은 남음 |
+| 3 | `ChatManager` 가 `FindObjectOfType<SuspectEntrance>()` 로 임의의 용의자 Animator 를 영구 캐시 → 감정이 엉뚱한 모델에 적용 | **해결 — PR #60 (머지됨 2026-09-10)**. `SuspectEntrance` 가 입장 시 `BindSuspect(this)`. 씬의 `suspectId` 5개 입력 필수 (`Specs/Integration_2026-09-10.md` 2-4) |
+| 4 | 조작 차단·커서를 3곳이 덮어씀 | **Jeong 쪽 해결 — PR #60 (머지됨 2026-09-10)**. `UIFocus` 도입, `Inter_Manager` 매 프레임 대입 제거. Sleepyeon 이관(`204_rooms_notebook.md` 4장)과 `Inter_UI` 커서 4줄(B-2)은 남음 |
 | 5 | `StopCoroutine("ResetTalkingState")` 무효 | 해결 — PR #55 에서 핸들로 교체 |
 | 6 | 초기 긴장도 10 하드코딩 (서버 실제값과 불일치 가능) | 미해결. 서버에 조회 API 요청 (`206_server.md` ⚠) |
 | 7 | 심문 종료는 닫기 버튼만. ESC 미사용 (`endWithEscapeKey = false`). 종료 시 대화 초기화하지 않음 | 결정 (2026-09-09) |
 | 9 | 용의자 선택 UI 만 열린 상태에서는 닫는 경로가 없음 | 미지원. 선택 UI 에도 닫기 버튼을 둘지 ⚠ 확인 필요 |
-| 10 | 기립 미끄러짐 (`Sit to Stand` 도중 걷기 시작) | 미해결 — 라운드 3 B-8 (`Specs/Integration_2026-09-10.md` 5장). 그 외 이월 B-2~B-7 도 같은 표 |
+| 10 | 기립 미끄러짐 (`Sit to Stand` 도중 걷기 시작) | **해결 — PR #62 (머지 대기)**. `IsInSittingState` 가 `Sit to Stand` 포함. 통합 측정: 닫기 후 2.316s 에 걷기 시작, 그 전 이동 0 (`Reviews/2026-09-10_Integration_round3.md`). 같은 PR 에 B-2 커서 4줄 삭제, B-3·B-4 가드, B-6 `OnDisable`, B-7 주석, B-9 `EmotionIndex` 초기화. 남은 🟡: b-2 폴백 오발동 저확률, b-6 비활성 시 플래그 잔존, B-5 간헐(Sleepyeon 이관으로 해소) |
 | 8 | `SuspectEntrance.interrogationUI`, `Inter_Manager.OnSelectSuspect` 미사용 | 정리 예정 |
 
 ## 6. 테스트 체크리스트 (Play Mode)
