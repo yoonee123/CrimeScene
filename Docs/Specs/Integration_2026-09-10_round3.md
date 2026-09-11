@@ -4,6 +4,7 @@
 - 대상 세션: `[통합] CrimeScene 라운드 3` (메인 작업 트리 `C:\Unity\Workspace\CrimeScene`, Unity 에디터·MCP 연결. 워크트리 아님)
 - 규칙: `CLAUDE.md` 2장 통합 세션, 6-6 Git·PR, 6-7 MCP. **아래 확정 사항만 입력으로 쓴다.** 원 명세 `Docs/Specs/Round3_Cleanup.md`, 검증 보고서 `Docs/Reviews/2026-09-10_S3_round3_review.md` (c)절.
 - 머지는 하지 않는다. PR 까지만.
+- **진행 상태 (2026-09-11)**: 통합 완료. PR #62 (`fix/round3-standup-cleanup`, 9a29489) 머지 대기. 시나리오 1~4 통과, 걷기 시작 2.316s. 보고서 `Docs/Reviews/2026-09-10_Integration_round3.md`.
 
 ---
 
