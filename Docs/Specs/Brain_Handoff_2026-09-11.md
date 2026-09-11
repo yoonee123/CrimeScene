@@ -22,7 +22,7 @@
 
 ## 2. 진행 중 · 다음 작업 (우선순위순)
 
-1. **`[S2 심문엔진v2]` 진행 중** (칩 task_53a95e10, 워크트리는 `.claude/worktrees/nice-dijkstra-37703a` 로 추정 — 보고 메시지의 경로를 따른다). 명세 5-A+5-B. 끝나면: diff 검토 → `[S3 검증]` 칩 배포(합본 `npm test`, 정적 리뷰, 5명 데이터 검토) → 통합 명세 `Specs/Integration_<날짜>_v2.md` 작성(로컬 `.env` 로 실제 Gemini 왕복 5명 × 1세션, EC2 index.js diff, pm2 배포, `chat_count` 0 초기화) → 통합 세션에 붙여 넣기.
+1. **`[S2 심문엔진v2]` 완료, `[S3 검증]` 배포됨** (2026-09-11). S2 워크트리 `.claude/worktrees/nice-dijkstra-37703a` (미커밋: `Server/index.js` 재작성, `lib/tension.js·state.js·prompt.js`, `data/suspects.js`, `test/` 5개, `package.json` test 스크립트, `.gitignore`). 브레인이 `npm test` 51/51 을 직접 재확인했고 변경이 `Server/`·`.gitignore`·보고서뿐임을 확인. S2 가정 14개는 사용자가 확정(S2 세션에서). 보고서 `Docs/Reviews/2026-09-11_S2_InterrogationEngineV2.md`, S3 핸드오프 `…_S3Handoff.md` (같은 워크트리). **다음**: S3 보고서를 받아 채택 판단 → 통합 명세 `Specs/Integration_<날짜>_v2.md` 작성(로컬 `.env` 로 실제 Gemini 왕복 5명 × 1세션, EC2 `index.js` 와 저장소 diff, pm2 프로세스명 확인·재시작, `Server/data/` 경로, `chat_count` 0 초기화, Main_Scene 으로 클라이언트 무수정 동작 확인) → 통합 세션에 붙여 넣기.
 2. S2 보고서의 **5명 압박 포인트·비밀 사다리 초안**을 사용자가 다듬는 단계가 있다. 브레인이 보고서에서 표를 뽑아 사용자에게 보여 주고 확정값을 `Server/data/suspects.js` 로 되돌린다(통합 세션 몫).
 3. **증거 연관도 표 확정**(사용자 기획) → 서버 상수 → DB `evidence_relevance` (DB 담당).
 4. 라운드 6 **클라이언트 v2 대응** 명세 (`Interrogation_Engine_v2.md` 6장): ChatManager 새 필드·409·서버 bpm, Inter_UI 카운터·스파이크, Inter_Manager `session/end`. Jiho `SuspectManager` 409 는 전달.
