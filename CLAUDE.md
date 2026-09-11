@@ -54,8 +54,9 @@
 | 2. 병렬 분배 | S2 A, B ... | 명세 범위 안에서 구현 | 워크트리의 코드 + 인스펙터 연결 메모 |
 | 3. 검증 | S3 | 컴파일, 리뷰, 규격 준수 | `Docs/Reviews/*.md` |
 | 4. 통합 | **통합 세션** | 브레인이 쓴 통합 명세대로 메인 트리에 적용, 씬 연결, MCP 로 콘솔·Play Mode 확인, 브랜치 커밋 → PR → 사용자 승인 후 머지 | 머지된 PR (6-6 머지 규칙) |
+| 5. Jira 반영 | 통합 세션 → **Jira 관리 세션** | 머지 직후 통합 세션이 `[브레인] Jira 관리 세션` 에 메시지를 보낸다(머지된 PR 번호, 완료·진행 중으로 바뀔 항목, 근거 보고서 경로). Jira 세션이 관례대로 상태·설명을 갱신하고 바뀐 이슈 키를 답한다. Jira 세션이 없으면 통합 보고서에 같은 내용을 적고 브레인이 전달한다 | 갱신된 Jira 이슈 키 목록 (통합 보고서 끝에 첨부) |
 
-**단계 건너뛰기 금지.** 3단계 검증 없이 2단계 결과물을 바로 통합하지 않는다.
+**단계 건너뛰기 금지.** 3단계 검증 없이 2단계 결과물을 바로 통합하지 않는다. 5단계는 자동 동기화가 원칙이고, 라운드와 무관한 티켓(기획 협의 등)만 사용자가 Jira 세션에 직접 요청한다. 통합 명세에는 5단계용 항목(대상 이슈 키)을 브레인이 미리 적는다.
 
 ---
 
@@ -149,7 +150,7 @@
 - 브랜치 이름: `feat/<주제>`, `fix/<주제>`, `refactor/<주제>`, `docs/<주제>`. S2 워크트리 세션이 만드는 `claude/*` 브랜치는 통합 후 정리한다.
 - 커밋 메시지: 첫 줄 `[Feat] 한글 요약` 형식 (`[Fix]`, `[Refactor]`, `[Docs]`, `[Design]`). 본문에 변경 파일별 요약과 검증 방법. 마지막 줄 `Co-Authored-By: Claude ...`.
 - PR 은 `gh pr create --base main` 으로 만든다. 제목은 커밋 첫 줄과 같은 `[Feat] 한글 요약`. 본문은 팀 형식(`.github/pull_request_template.md`)을 그대로 따른다: 첫 줄 `_YYYY-MM-DD_` → `## 주요 변경 사항` (번호 + **굵은 항목명**, 아래 `-` 세부, 항목 사이 빈 줄) → `## 테스트 방법` → `## 주의 사항 및 참고`. 마지막 줄에 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
-- **머지 규칙 (2026-09-11 확정).** Claude 가 머지하는 PR 은 **사용자 담당 범위(`Assets/Jeong/`, `Server/`, `Docs/`, `CLAUDE.md`)만 바꾸는 PR** 로 한정한다. 절차: 통합(또는 docs) 세션이 검증 결과(테스트 수, 기동·Play Mode 확인, 콘솔 에러 수, `git diff --stat origin/main` 범위)를 채팅에 보고 → 사용자가 채팅에서 "머지" 라고 승인 → `gh pr merge <번호> --merge --delete-branch` 로 머지 커밋 방식으로 머지하고 원격 브랜치를 지운다. `Docs/`·`CLAUDE.md` 만 바꾸는 `docs/*` PR 은 승인 없이 PR 생성 직후 머지해도 된다. **팀원 폴더(`Assets/Jiho/`, `Assets/Sleepyeon/`, `Assets/Yeonju/`)나 `Assets/Main/`·`Packages/`·`ProjectSettings/` 가 섞인 PR, 그리고 팀원이 올린 PR 은 지금처럼 사용자가 에디터에서 확인하고 직접 머지한다.** 승인은 PR 하나에 한 번이며 다음 PR 에 이어지지 않는다. 머지 후 메인 작업 트리는 통합 세션이 `git pull --ff-only` 로 맞춘다.
+- **머지 규칙 (2026-09-11 확정).** Claude 가 머지하는 PR 은 **사용자 담당 범위(`Assets/Jeong/`, `Server/`, `Docs/`, `CLAUDE.md`)만 바꾸는 PR** 로 한정한다. 절차: 통합(또는 docs) 세션이 검증 결과(테스트 수, 기동·Play Mode 확인, 콘솔 에러 수, `git diff --stat origin/main` 범위)를 채팅에 보고 → 사용자가 채팅에서 "머지" 라고 승인 → `gh pr merge <번호> --merge --delete-branch --admin` 으로 머지 커밋 방식으로 머지하고 원격 브랜치를 지운다. `--admin` 은 보호를 끄는 것이 아니다. main 룰셋의 Restrict updates 규칙 때문에 모든 머지가 소유자 우회(bypass)로 처리되는데, GitHub 이 이런 PR 을 `BLOCKED` 로 표시해 gh 가 요청을 보내기 전에 멈추므로 우회 권한으로 시도하라고 알려 주는 플래그다(2026-09-11 확인, 룰셋 평가 기록상 UI 머지도 전부 bypass). `update` 규칙을 빼면 팀원도 머지할 수 있게 되므로 유지한다. `Docs/`·`CLAUDE.md` 만 바꾸는 `docs/*` PR 은 승인 없이 PR 생성 직후 머지해도 된다. **팀원 폴더(`Assets/Jiho/`, `Assets/Sleepyeon/`, `Assets/Yeonju/`)나 `Assets/Main/`·`Packages/`·`ProjectSettings/` 가 섞인 PR, 그리고 팀원이 올린 PR 은 지금처럼 사용자가 에디터에서 확인하고 직접 머지한다.** 승인은 PR 하나에 한 번이며 다음 PR 에 이어지지 않는다. 머지 후 메인 작업 트리는 통합 세션이 `git pull --ff-only` 로 맞춘다.
 - **브레인 세션은 코드·씬·프리팹·Packages 를 수정하지 않고, 코드 브랜치의 병합·충돌 해결·커밋·PR 도 하지 않는다.** 그런 요청이 오면 통합 세션으로 넘긴다고 먼저 말하고 넘긴다. 브레인이 커밋해도 되는 것은 `Docs/` 와 `CLAUDE.md` 뿐이며, 이때도 메인 작업 트리가 아니라 **자기 워크트리**(`git worktree add .claude/worktrees/docs-<주제> -b docs/<주제> origin/main`)에서 커밋·PR 한다. 같은 작업 트리를 두 세션(또는 GitHub Desktop)이 동시에 만지면 서로의 변경을 지운다 (2026-09-09 실제 발생, 브레인이 씬 충돌을 직접 해결한 위반 사례와 함께 추가).
 - 남의 폴더 파일이 PR 에 섞이면 안 된다. `git diff --stat origin/main` 으로 변경 범위를 PR 본문에 적는다.
 - gh CLI: `C:\Program Files\GitHub CLI\gh.exe` (2.100.0, 계정 yoonee123 로그인됨). 새 터미널에서는 `gh` 로 바로 실행된다.
