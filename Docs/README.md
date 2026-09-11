@@ -28,6 +28,7 @@
 | `204_rooms_notebook.md` | 방별 증거 인벤토리, 수첩, 조력자 대사, 문, 스톱워치, 커서 | 슬립연 (`Assets/Sleepyeon`) |
 | `205_audio_sequence.md` | 오디오 매니저, 오프닝·전화 연출, 타자기 자막, 발소리 | 연주 (`Assets/Yeonju`) |
 | `206_server.md` | Node 서버 API, DB 테이블, 긴장도·감정 산출 로직 | 서버 |
+| `207_suspect_prompt_rules.md` | 용의자 AI 프롬프트 규칙 읽기용: 한 턴의 흐름, 시스템 프롬프트 7블록, 긴장도 밴드, 비밀 사다리·누설 확률표, 자백이 드문 이유, 조정 손잡이, FAQ | 브레인 세션 (규칙 정본은 100·Specs) |
 | `Specs/Interrogation_Flow.md` | 심문 종료·복귀 + 채팅 용의자 전환 명세 (S2 라운드 1, PR #55 로 머지됨) | 브레인 세션 |
 | `Specs/Integration_2026-09-09.md` | 라운드 1 통합 지시 (완료) | 브레인 세션 |
 | `Specs/Brain_Handoff_2026-09-09.md` | 브레인 세션 교체 시 인계 요약 (확정 사실·미완료 작업) | 브레인 세션 |
