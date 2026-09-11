@@ -101,3 +101,7 @@ InitTestScene*.unity*
 
 # Auto-generated scenes by play mode tests
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
+
+# 심문 엔진 v2 상태 파일 (Server/data/suspects.js 는 추적)
+Server/data/*.json
+Server/data/*.json.*

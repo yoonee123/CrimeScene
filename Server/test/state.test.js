@@ -1,0 +1,164 @@
+// 5-A: 상태 저장/복원, 원자적 쓰기, 초기화
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
+import os from "node:os";
+import { createStateStore, createInitialSuspectState } from "../lib/state.js";
+import { SUSPECTS } from "../data/suspects.js";
+import { EVIDENCE_PER_SUSPECT } from "../lib/tension.js";
+
+async function tmpFile(name = "state.json") {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "crimescene-state-"));
+    return path.join(dir, name);
+}
+
+test("파일 없음 -> 캐릭터별 시작 긴장도로 초기화하고 파일 생성", async () => {
+    const file = await tmpFile();
+    const store = createStateStore({ filePath: file, logger: { log() {}, warn() {} } });
+    await store.load();
+    for (const id of Object.keys(SUSPECTS)) {
+        const s = store.get(id);
+        assert.equal(s.tension, SUSPECTS[id].startTension);
+        assert.equal(s.sessions_used, 0);
+        assert.equal(s.session_active, false);
+        assert.equal(s.questions_left, 0);
+        assert.equal(s.evidence_left, EVIDENCE_PER_SUSPECT);
+        assert.deepEqual(s.used_item_ids, []);
+        assert.deepEqual(s.leaked_secrets, []);
+        assert.deepEqual(s.history, []);
+    }
+    const written = JSON.parse(await fs.readFile(file, "utf8"));
+    assert.equal(written.version, 2);
+    assert.equal(written.suspects.swan.tension, 25);
+});
+
+test("update 후 새 저장소로 복원하면 같은 상태", async () => {
+    const file = await tmpFile();
+    const a = createStateStore({ filePath: file, logger: { log() {}, warn() {} } });
+    await a.load();
+    await a.update("director", s => {
+        s.tension = 42;
+        s.sessions_used = 1;
+        s.session_active = true;
+        s.questions_left = 5;
+        s.session_start_tension = 15;
+        s.evidence_left = 1;
+        s.used_item_ids.push("loan_contract");
+        s.leaked_secrets.push(0);
+        s.history.push({ role: "player", text: "질문", tension_after: 15, leaked: false });
+    });
+    await a.setAccusation({ done: true, suspect_id: "swan", isKiller: false, at: "t" });
+
+    const b = createStateStore({ filePath: file, logger: { log() {}, warn() {} } });
+    await b.load();
+    assert.deepEqual(b.get("director"), a.get("director"));
+    assert.equal(b.get("director").tension, 42);
+    assert.deepEqual(b.get("director").used_item_ids, ["loan_contract"]);
+    assert.deepEqual(b.getAccusation(), { done: true, suspect_id: "swan", isKiller: false, at: "t" });
+    // 임시 파일이 남지 않는다
+    const files = await fs.readdir(path.dirname(file));
+    assert.deepEqual(files, [path.basename(file)]);
+});
+
+test("get 은 복제본을 돌려준다 (외부 변경이 상태에 반영되지 않음)", async () => {
+    const store = createStateStore({ filePath: null });
+    const s = store.get("swan");
+    s.tension = 99;
+    assert.equal(store.get("swan").tension, 25);
+});
+
+test("손상된 파일은 백업 후 초기화", async () => {
+    const file = await tmpFile();
+    await fs.writeFile(file, "{ not json", "utf8");
+    const warns = [];
+    const store = createStateStore({ filePath: file, logger: { log() {}, warn: m => warns.push(m) } });
+    await store.load();
+    assert.equal(store.get("beautiful").tension, 10);
+    assert.equal(warns.length, 1);
+    const files = await fs.readdir(path.dirname(file));
+    assert.ok(files.some(f => f.includes(".corrupt-")));
+    assert.ok(files.includes(path.basename(file)));
+});
+
+test("필드가 빠진 파일은 기본값으로 보완", async () => {
+    const file = await tmpFile();
+    await fs.writeFile(file, JSON.stringify({ suspects: { reporter: { tension: 70 } } }), "utf8");
+    const store = createStateStore({ filePath: file, logger: { log() {}, warn() {} } });
+    await store.load();
+    const r = store.get("reporter");
+    assert.equal(r.tension, 70);
+    assert.equal(r.evidence_left, EVIDENCE_PER_SUSPECT);
+    assert.deepEqual(r.history, []);
+    assert.equal(store.get("swan").tension, 25);
+});
+
+test("reset: 해당 용의자만 초기값, 지목 기록도 지움, 다른 용의자는 유지", async () => {
+    const store = createStateStore({ filePath: null });
+    await store.update("swan", s => { s.tension = 90; s.sessions_used = 2; });
+    await store.update("director", s => { s.tension = 60; });
+    await store.setAccusation({ done: true, suspect_id: "swan", isKiller: false, at: "t" });
+    const after = await store.reset("swan");
+    assert.deepEqual(after, createInitialSuspectState(SUSPECTS.swan));
+    assert.equal(store.get("director").tension, 60);
+    assert.equal(store.getAccusation().done, false);
+});
+
+test("알 수 없는 ID 는 예외", async () => {
+    const store = createStateStore({ filePath: null });
+    assert.throws(() => store.get("nobody"));
+    await assert.rejects(() => store.update("nobody", () => {}));
+});
+
+test("저장 실패 시 메모리 상태 불변", async () => {
+    const file = await tmpFile();
+    const store = createStateStore({ filePath: file, logger: { log() {}, warn() {} } });
+    await store.load();
+    // 파일 경로를 디렉터리로 막아 rename 이 실패하게 만든다
+    await fs.rm(file);
+    await fs.mkdir(file);
+    await assert.rejects(() => store.update("swan", s => { s.tension = 77; }));
+    assert.equal(store.get("swan").tension, 25);
+});
+
+// S3 F2 회귀: 읽기-수정-저장-교체가 직렬화되어 동시 호출이 서로의 변경을 잃지 않는다
+test("동시 update: 서로 다른 용의자 두 갱신이 모두 반영된다 (파일 저장소)", async () => {
+    const file = await tmpFile();
+    const store = createStateStore({ filePath: file, logger: { log() {}, warn() {} } });
+    await store.load();
+    await Promise.all([
+        store.update("swan", s => { s.tension = 77; }),
+        store.update("director", s => { s.tension = 66; })
+    ]);
+    assert.equal(store.get("swan").tension, 77);
+    assert.equal(store.get("director").tension, 66);
+    await store.flush();
+    const written = JSON.parse(await fs.readFile(file, "utf8"));
+    assert.equal(written.suspects.swan.tension, 77);
+    assert.equal(written.suspects.director.tension, 66);
+});
+
+test("동시 update: 같은 용의자 questions_left -1 두 번이면 8 -> 6", async () => {
+    const file = await tmpFile();
+    const store = createStateStore({ filePath: file, logger: { log() {}, warn() {} } });
+    await store.load();
+    await store.update("swan", s => { s.questions_left = 8; });
+    await Promise.all([
+        store.update("swan", s => { s.questions_left -= 1; }),
+        store.update("swan", s => { s.questions_left -= 1; })
+    ]);
+    assert.equal(store.get("swan").questions_left, 6);
+    await store.flush();
+    const written = JSON.parse(await fs.readFile(file, "utf8"));
+    assert.equal(written.suspects.swan.questions_left, 6);
+});
+
+test("동시 update: 메모리 전용 저장소(filePath null)에서도 두 용의자 갱신이 모두 반영된다", async () => {
+    const store = createStateStore({ filePath: null });
+    await Promise.all([
+        store.update("swan", s => { s.tension = 77; }),
+        store.update("director", s => { s.tension = 66; })
+    ]);
+    assert.equal(store.get("swan").tension, 77);
+    assert.equal(store.get("director").tension, 66);
+});
