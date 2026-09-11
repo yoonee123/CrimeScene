@@ -33,7 +33,7 @@
 
 | 메서드·경로 | 요청 | 응답 | 호출자 |
 |---|---|---|---|
-| `POST /api/reset-tension` | `{suspect_id?}` | 해당(없으면 전체) tension=10, 로그 비움 | 없음 (⚠) |
+| `POST /api/reset-tension` | `{suspect_id?}` | 해당(없으면 전체) tension=10, 로그 비움 | `ChatManager.ResetTension` (디버그 버튼, PR #65). ⚠ 빈 `suspect_id` 는 전체 초기화 → 400 권고 |
 | `GET /api/test-db` | — | `{db_time}` | 없음 |
 | `GET /api/suspects` | — | `{success, total_suspects, suspects:[{suspect_id,name,profile,relations,arrest_status}]}` — `ORDER BY` 없음 (⚠ S3 H5) | `SuspectManager` |
 | `GET /api/suspects/interrogate-count` | — | `{interrogations:[{suspect_id, chat_count}]}` | `SuspectManager` |

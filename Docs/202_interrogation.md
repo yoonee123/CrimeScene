@@ -12,8 +12,8 @@
 | `Inter_Trigger` | 심문석 트리거. Player 태그 진입 시 `interrogationUI`(실제로는 "E" 안내 텍스트) 표시, E 키로 `Inter_Manager.StartInterrogation()` | 인스펙터 필드 2개 |
 | `Inter_Manager` | 심문 흐름 FSM 역할. 플레이어 착석 연출 → 용의자 선택 UI → 용의자 착석 신호 → 심문 UI → (닫기) 종료·복귀. `StartInterrogation` 에서 `UIFocus.Acquire(this)`, 복귀 완료 시 `Release(this)`. 매 프레임 `isUIActive` 대입 없음 (PR #60) | `StartInterrogation()`, `EndInterrogation()`, `SetSuspectArrived(bool)`, `UpdatePlayerControlState()`, `IsInterrogating`, 이벤트 `OnInterrogationStarted / OnInterrogationEnded`, 인스펙터 `endWithEscapeKey`(false 고정), `OnSelectSuspect()`(미사용) |
 | `SuspectEntrance` | 용의자 모델의 입장·착석·퇴장 애니메이션. 입장 시작 시 `ChatManager.BindSuspect(this)`, 퇴장 완료 시 해제. 의자 앞까지 걷기 → 정면 회전 → `isSitting` → `Sitting Idle` 진입 후 상체 대화 레이어 가중치 1. 퇴장은 `Sit to Stand` 전이(완료 대기) → 원위치로 걷기 | `TriggerWalkToChair()`, `TriggerLeaveChair()`, `SetUpperBodyLayerWeight(float)`, `IsSeated`, `IsMoving`, `SuspectId`(인스펙터 `suspectId`, 비면 오브젝트 이름 — **씬에서는 반드시 입력**) |
-| `Inter_UI` | 심문 패널·BPM 패널. 긴장도 → BPM 변환·±3 흔들림·하트 박동. 입력창 포커스. 닫기 버튼 → `Inter_Manager.EndInterrogation()` | `SetupInterrogationUI(float)`, `UpdateBPM(int)`, `HideUI()`, `OnClickClose()`, `TensionToBPM(int)`, `CurrentBpm`, 필드 `interrogationManager` |
-| `ChatManager` | 말풍선 생성, `POST /api/chat`, 응답의 emotion → **바인딩된 용의자**(`BoundSuspect`)의 Animator, tension → `Inter_UI.UpdateBPM`, 증거 첨부 상태. 대화 기록을 용의자별로 보관해 전환 시 말풍선 교체. 바인딩 없음·ID 불일치 시 애니메이션 건너뜀(로그) | `BindSuspect(SuspectEntrance)`, `BoundSuspect`, `SetCurrentSuspect(string)`, `ResetConversation()`, `ClearHistory(string)`, `SelectItemForAttack(name, id)`, `OnClickSelectItemByName(name)`, `ClearSelectedItem()`, `OnClickSend()`, 이벤트 `OnResponseReceived(id, ServerResponse) / OnCaseResolved(id) / OnEvidenceJudged(id, item_id, valid)`, 필드 `currentSuspectId`, `serverBaseUrl` |
+| `Inter_UI` | 심문 패널·BPM 패널. 긴장도 → BPM 변환·±3 흔들림·하트 박동. 입력창 포커스. 닫기 버튼 → `Inter_Manager.EndInterrogation()` | `SetupInterrogationUI(float)`, `UpdateBPM(int)`, `HideUI()`, `OnClickClose()`, `TensionToBPM(int)`, `CurrentBpm`, 필드 `interrogationManager`, 인스펙터 `resetTensionButton`(디버그 버튼, 릴리스 빌드에서 `Awake` 가 숨김, PR #65) |
+| `ChatManager` | 말풍선 생성, `POST /api/chat`, 응답의 emotion → **바인딩된 용의자**(`BoundSuspect`)의 Animator, tension → `Inter_UI.UpdateBPM`, 증거 첨부 상태. 대화 기록을 용의자별로 보관해 전환 시 말풍선 교체. 바인딩 없음·ID 불일치 시 애니메이션 건너뜀(로그) | `BindSuspect(SuspectEntrance)`, `BoundSuspect`, `SetCurrentSuspect(string)`, `ResetConversation()`, `ClearHistory(string)`, `SelectItemForAttack(name, id)`, `OnClickSelectItemByName(name)`, `ClearSelectedItem()`, `OnClickSend()`, 이벤트 `OnResponseReceived(id, ServerResponse) / OnCaseResolved(id) / OnEvidenceJudged(id, item_id, valid)`, 필드 `currentSuspectId`, `serverBaseUrl`, `ResetTension()`(디버그 전용, `POST /api/reset-tension` → 현재 용의자 기록·말풍선 삭제·BPM 10), 이벤트 `OnTensionReset(id)` (PR #65) |
 
 ## 2. 흐름
 
@@ -76,6 +76,7 @@ InterPanel/CloseButton → Inter_UI.OnClickClose → Inter_Manager.EndInterrogat
 | 7 | 심문 종료는 닫기 버튼만. ESC 미사용 (`endWithEscapeKey = false`). 종료 시 대화 초기화하지 않음 | 결정 (2026-09-09) |
 | 9 | 용의자 선택 UI 만 열린 상태에서는 닫는 경로가 없음 | 미지원. 선택 UI 에도 닫기 버튼을 둘지 ⚠ 확인 필요 |
 | 10 | 기립 미끄러짐 (`Sit to Stand` 도중 걷기 시작) | **해결 — PR #62 (머지 대기)**. `IsInSittingState` 가 `Sit to Stand` 포함. 통합 측정: 닫기 후 2.316s 에 걷기 시작, 그 전 이동 0 (`Reviews/2026-09-10_Integration_round3.md`). 같은 PR 에 B-2 커서 4줄 삭제, B-3·B-4 가드, B-6 `OnDisable`, B-7 주석, B-9 `EmotionIndex` 초기화. 남은 🟡: b-2 폴백 오발동 저확률, b-6 비활성 시 플래그 잔존, B-5 간헐(Sleepyeon 이관으로 해소) |
+| 11 | 긴장도 초기화 수단 없음 (서버 인메모리 긴장도가 테스트마다 누적) | **해결 — PR #65 (머지 대기)**. `InterPanel/ResetTensionButton`(에디터·개발 빌드 전용) → `ChatManager.ResetTension`. 이월 🟡 r4-1~r4-4 (`Specs/Integration_2026-09-11_round4.md` 4장) |
 | 8 | `SuspectEntrance.interrogationUI`, `Inter_Manager.OnSelectSuspect` 미사용 | 정리 예정 |
 
 ## 6. 테스트 체크리스트 (Play Mode)
