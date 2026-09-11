@@ -31,6 +31,7 @@
 | `Specs/Interrogation_Flow.md` | 심문 종료·복귀 + 채팅 용의자 전환 명세 (S2 라운드 1, PR #55 로 머지됨) | 브레인 세션 |
 | `Specs/Integration_2026-09-09.md` | 라운드 1 통합 지시 (완료) | 브레인 세션 |
 | `Specs/Brain_Handoff_2026-09-09.md` | 브레인 세션 교체 시 인계 요약 (확정 사실·미완료 작업) | 브레인 세션 |
+| `Specs/Brain_Handoff_2026-09-11.md` | **최신 인계 요약** (라운드 1~4 완료, 심문 v2 진행 중, Jira MCP, 하네스 보류). 새 브레인은 이것만 읽는다 | 브레인 세션 |
 | `Reviews/2026-09-08_S2_InterrogationFlow.md`, `Reviews/2026-09-08_S2_ChatManager.md` | 라운드 1 S2 구현 보고 (인스펙터 연결 메모 포함) | S2 |
 | `Reviews/2026-09-08_S3_main_review.md` | main 정적 리뷰 (H1~H5, M1~M8). (d)(e)절의 코드 수정안은 불채택 — 다음 라운드 입력은 (a)~(c)절 | S3 |
 | `Specs/Round2_SuspectBinding_UIFocus.md` | 라운드 2 명세: 감정 애니메이션 용의자 바인딩(H1), UIFocus 조작 차단 단일 소유(H2), 기립 전이. 8장에 브레인 검토 결과 | 브레인 세션 |
