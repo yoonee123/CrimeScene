@@ -56,10 +56,6 @@ public class Inter_UI : MonoBehaviour
         // 서버에서 관리하는 초기 긴장도를 BPM으로 변환
         UpdateBPM(Mathf.RoundToInt(initialTension));
 
-        // 🖱️ 1인칭 게임 특성상 마우스를 화면에 가둬뒀을 확률이 높으므로, 커서를 해제해 줍니다.
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-
         // ⌨️ UI가 뜨자마자 플레이어가 마우스 클릭 없이 바로 키보드를 칠 수 있게 포커싱을 줍니다.
         if (chatInputField != null)
         {
@@ -80,10 +76,6 @@ public class Inter_UI : MonoBehaviour
 
         StopBpmRoutine();
         StopHeartBeat();
-
-        // 다시 인게임 1인칭 시점으로 돌리기 위해 커서 숨김
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
     }
 
     /// <summary>
