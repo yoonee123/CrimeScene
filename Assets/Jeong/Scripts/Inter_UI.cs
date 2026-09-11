@@ -33,12 +33,25 @@ public class Inter_UI : MonoBehaviour
     // 닫기 버튼(OnClickClose)이 심문 종료를 요청할 대상. 비어 있으면 FindObjectOfType 으로 보완
     public Inter_Manager interrogationManager;
 
+    [Header("디버그")]
+    [Tooltip("긴장도 초기화 버튼. 에디터·Development Build 에서만 활성화된다")]
+    [SerializeField] private GameObject resetTensionButton;
+
     public int CurrentBpm { get; private set; }
     private int baseTension;
     private int baseBpm;
     private Coroutine bpmRoutine;
     private Coroutine heartBeatRoutine;
     private Vector3 heartBaseScale = Vector3.one;
+
+    private void Awake()
+    {
+        // 릴리스 빌드에서는 디버그용 긴장도 초기화 버튼을 숨긴다. 에디터·개발 빌드에서는 씬 상태를 그대로 둔다.
+        // 버튼 OnClick 은 씬에서 ChatManager.ResetTension 에 직접 연결한다 (Inter_UI 는 ChatManager 를 참조하지 않는다).
+#if !(UNITY_EDITOR || DEVELOPMENT_BUILD)
+        if (resetTensionButton != null) resetTensionButton.SetActive(false);
+#endif
+    }
 
     void Start()
     {
