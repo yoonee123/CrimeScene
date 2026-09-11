@@ -108,3 +108,13 @@ InitTestScene*.unity*
 # 심문 엔진 v2 상태 파일 (Server/data/suspects.js 는 추적)
 Server/data/*.json
 Server/data/*.json.*
+
+# Claude Code 세션 규율 훅 상태·개인 설정 (Docs/Specs/Harness_Session_Rules.md 6장)
+.claude/.role
+.claude/.session
+.claude/.override
+.claude/harness.log
+.claude/harness.local.json
+.claude/settings.local.json
+.claude/worktrees/
+__pycache__/

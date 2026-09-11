@@ -1,0 +1,63 @@
+{
+  "_comment": "CrimeScene 세션 규율 훅 설정 (Docs/Specs/Harness_Session_Rules.md 3-2, 4-2). 개인 덮어쓰기는 harness.local.json (gitignore).",
+  "owner_paths": ["Assets/Jeong/", "Assets/Tests/", "Server/", "Docs/", "CLAUDE.md", ".claude/", ".gitignore"],
+  "team_paths": ["Assets/Jiho/", "Assets/Sleepyeon/", "Assets/Yeonju/", "Assets/etc/"],
+  "project_config_paths": ["Packages/", "ProjectSettings/", "UserSettings/", "Library/"],
+  "shared_paths": ["Assets/Resources/"],
+  "role_prefixes": {
+    "brain": "^역할:\\s*\\[브레인\\]",
+    "s2": "^역할:\\s*\\[S2[^\\]]*\\]",
+    "s3": "^역할:\\s*\\[S3[^\\]]*\\]",
+    "integration": "^역할:\\s*\\[통합[^\\]]*\\]"
+  },
+  "roles": {
+    "brain": {
+      "edit_allow": ["Docs/**", "CLAUDE.md", ".claude/settings.json", ".claude/harness*.json"],
+      "shared_paths": false,
+      "git": {
+        "commit": "docs-worktree",
+        "push": "docs-worktree",
+        "pr_create": "docs-worktree",
+        "pr_merge": "docs-worktree",
+        "main_tree_branch_ops": "deny",
+        "cleanup": "docs-only"
+      }
+    },
+    "s2": {
+      "edit_allow": ["Assets/Jeong/**", "Assets/Tests/**", "Server/**", "Docs/Reviews/**", ".claude/hooks/**"],
+      "shared_paths": true,
+      "git": {
+        "commit": "own-claude-worktree",
+        "push": "deny",
+        "pr_create": "deny",
+        "pr_merge": "deny",
+        "main_tree_branch_ops": "deny",
+        "cleanup": "deny"
+      }
+    },
+    "s3": {
+      "edit_allow": ["Docs/Reviews/**"],
+      "shared_paths": false,
+      "git": {
+        "commit": "deny",
+        "push": "deny",
+        "pr_create": "deny",
+        "pr_merge": "deny",
+        "main_tree_branch_ops": "deny",
+        "cleanup": "deny"
+      }
+    },
+    "integration": {
+      "edit_allow": ["Assets/Jeong/**", "Assets/Main/**", "Assets/Tests/**", "Server/**", "Docs/**", ".claude/**"],
+      "shared_paths": true,
+      "git": {
+        "commit": "not-main",
+        "push": "not-main",
+        "pr_create": "allow",
+        "pr_merge": "allow",
+        "main_tree_branch_ops": "allow",
+        "cleanup": "allow"
+      }
+    }
+  }
+}
