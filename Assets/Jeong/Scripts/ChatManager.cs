@@ -27,6 +27,10 @@ public class ChatManager : MonoBehaviour
     [Header("서버")]
     [SerializeField] private string serverBaseUrl = "http://15.165.65.99:3000";
     private const string ChatEndpoint = "/api/chat";
+    private const string ResetTensionEndpoint = "/api/reset-tension";
+
+    // 서버가 초기화 시 되돌리는 긴장도 값 (Server/index.js /api/reset-tension 과 동일)
+    private const int DefaultTension = 10;
 
     // 감정 애니메이션을 적용할 용의자. BindSuspect 로만 바뀐다.
     private SuspectEntrance boundSuspect;
@@ -79,6 +83,9 @@ public class ChatManager : MonoBehaviour
 
     // (suspect_id, item_id, evidenceValid). is_item 요청의 응답에서만.
     public event System.Action<string, string, bool> OnEvidenceJudged;
+
+    // (suspect_id). 서버 긴장도 초기화 성공 후 로컬 정리까지 끝난 뒤 발행. 디버그 전용 (ResetTension).
+    public event System.Action<string> OnTensionReset;
 
     // 다른 스크립트에서 호출하여 현재 용의자를 변경한다.
     // 다른 ID 로 바뀌면 화면 말풍선을 비우고 새 용의자의 로컬 기록을 복원한다. 같은 ID 면 아무것도 하지 않는다.
@@ -151,6 +158,21 @@ public class ChatManager : MonoBehaviour
         public bool deceptive;
         public bool caseResolved;
         public bool isRetried;
+    }
+
+    // 긴장도 초기화 요청 (POST /api/reset-tension). ChatRequestPayload 와 분리해 둔다.
+    [System.Serializable]
+    private class ResetTensionPayload
+    {
+        public string suspect_id;
+    }
+
+    // 긴장도 초기화 응답. tensions 필드는 객체라 JsonUtility 로 파싱하지 않는다.
+    [System.Serializable]
+    private class ResetTensionResponse
+    {
+        public bool success;
+        public string message;
     }
 
     private void Awake()
@@ -466,6 +488,125 @@ public class ChatManager : MonoBehaviour
         try { OnCaseResolved?.Invoke(suspectId); }
         catch (System.Exception e) { Debug.LogException(e, this); }
     }
+
+    private void RaiseTensionReset(string suspectId)
+    {
+        try { OnTensionReset?.Invoke(suspectId); }
+        catch (System.Exception e) { Debug.LogException(e, this); }
+    }
+
+    // ---------------------------------------------------------------
+    // 긴장도 초기화 (디버그 전용)
+    // ---------------------------------------------------------------
+    // 현재 용의자의 서버 긴장도를 10 으로 초기화하고 로컬 대화(말풍선·기록·caseResolved 플래그)를 비운다.
+    // 심문 패널의 "긴장도 초기화" 버튼 OnClick 에 연결한다.
+    // 릴리스 빌드에서는 경고 로그만 남기고 반환. 응답 대기 중(isProcessing)이거나 이미 초기화 중이면 로그만 남기고 반환.
+    public void ResetTension()
+    {
+#if !(UNITY_EDITOR || DEVELOPMENT_BUILD)
+        Debug.LogWarning("[ChatManager] 긴장도 초기화는 디버그 전용입니다.");
+        return;
+#else
+        // currentSuspectId 가 비어 있으면 서버가 전체 용의자 초기화로 해석하므로 보내지 않는다.
+        if (string.IsNullOrEmpty(currentSuspectId))
+        {
+            Debug.LogWarning("[ChatManager] 현재 용의자 ID 가 비어 있어 긴장도 초기화를 보내지 않습니다.");
+            return;
+        }
+
+        // 늦게 도착한 채팅 응답이 옛 긴장도로 BPM 을 덮지 않도록 응답 대기 중에는 거부한다.
+        if (isProcessing)
+        {
+            Debug.Log("<color=#AAAAAA>[ChatManager]</color> 응답 대기 중이라 긴장도 초기화를 건너뜁니다.");
+            return;
+        }
+
+        if (resetTensionRoutine != null)
+        {
+            Debug.Log("<color=#AAAAAA>[ChatManager]</color> 긴장도 초기화가 이미 진행 중입니다.");
+            return;
+        }
+
+        resetTensionRoutine = StartCoroutine(ResetTensionRoutine(currentSuspectId));
+#endif
+    }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    // 긴장도 초기화 요청 코루틴 핸들. null 이 아니면 초기화가 진행 중이다 (중복 요청 방지).
+    // 릴리스 빌드에서는 ResetTension 이 요청을 보내지 않으므로 핸들과 코루틴을 함께 제외한다.
+    private Coroutine resetTensionRoutine;
+
+    // 요청 시점의 용의자 ID(targetId)를 보관해 두고, 응답이 왔을 때 현재 용의자와 같을 때만 화면을 갱신한다.
+    private IEnumerator ResetTensionRoutine(string targetId)
+    {
+        string url = serverBaseUrl.TrimEnd('/') + ResetTensionEndpoint;
+
+        ResetTensionPayload payload = new ResetTensionPayload { suspect_id = targetId };
+        string json = JsonUtility.ToJson(payload);
+        Debug.Log($"[긴장도 초기화 요청] suspect_id={targetId}");
+        byte[] jsonToSend = new System.Text.UTF8Encoding().GetBytes(json);
+
+        UnityWebRequest request = new UnityWebRequest(url, "POST");
+        request.uploadHandler = new UploadHandlerRaw(jsonToSend);
+        request.downloadHandler = new DownloadHandlerBuffer();
+        request.SetRequestHeader("Content-Type", "application/json");
+        request.timeout = 10;
+
+        // 응답 처리 중 예외가 나도 핸들이 남지 않도록 finally 로 정리한다.
+        try
+        {
+            yield return request.SendWebRequest();
+
+            ResetTensionResponse data = null;
+            if (request.result == UnityWebRequest.Result.Success)
+            {
+                try
+                {
+                    data = JsonUtility.FromJson<ResetTensionResponse>(request.downloadHandler.text);
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogWarning($"[ChatManager] 긴장도 초기화 응답 파싱 실패: {e.Message}");
+                }
+            }
+
+            if (data == null || !data.success)
+            {
+                // 서버 실패(비 2xx, 네트워크, success=false): 로컬 상태를 바꾸지 않는다.
+                Debug.LogWarning($"[ChatManager] 긴장도 초기화 실패 ({request.responseCode}): {request.error}");
+                yield break;
+            }
+
+            // 서버 초기화 성공. 요청한 용의자의 로컬 기록을 지운다.
+            ClearHistory(targetId);
+
+            if (targetId == currentSuspectId)
+            {
+                // 화면 말풍선·첨부·대기 말풍선 정리 후 BPM 을 초기 긴장도 값으로 되돌린다.
+                ResetConversation();
+
+                if (interrogationUI == null) interrogationUI = FindObjectOfType<Inter_UI>();
+                if (interrogationUI != null && interrogationUI.mainPanel != null && interrogationUI.mainPanel.activeInHierarchy)
+                {
+                    interrogationUI.UpdateBPM(DefaultTension);
+                }
+            }
+            else
+            {
+                // 요청 중 용의자가 바뀌었으면 기록만 지우고 화면은 건드리지 않는다.
+                Debug.Log($"<color=#AAAAAA>[ChatManager]</color> 초기화 요청 중 용의자가 {targetId} 에서 {currentSuspectId} 로 바뀌어 기록만 삭제");
+            }
+
+            Debug.Log($"<color=cyan>[ChatManager]</color> 긴장도 초기화: {targetId} -> {DefaultTension}");
+            RaiseTensionReset(targetId);
+        }
+        finally
+        {
+            request.Dispose();
+            resetTensionRoutine = null;
+        }
+    }
+#endif
 
     // 🎭 [4] 감정 문자열 -> Blend Tree Float 변환 및 애니메이터 전달
     // 바인딩된 용의자(BoundSuspect)의 Animator 에만 적용한다.
