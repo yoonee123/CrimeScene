@@ -51,6 +51,7 @@
 | `Reviews/2026-09-11_Integration_round4.md` | 라운드 4 통합 보고 (씬 버튼 3건, Play Mode 시나리오 1~4, PR #65) | 통합 |
 | `Reviews/2026-09-11_DB_Requests.md` | DB 담당 협의 사항: 증거 연관도 표·심문 상태 테이블 DDL 초안, 실데이터 불일치 8건(`fire extinguisher` 공백, room_id 5종 vs 4종, 인물명, `is_takeable` 부재 등), schema.sql 요청 | 브레인 세션 |
 | `Specs/Interrogation_Engine_v2.md` | **심문 엔진 v2 명세**: 세션 2회·질문 N회, 압박 포인트 기반 점수(−10~+20), 증거 배율 공식, 비밀 사다리·주사위, 전체 대화 기록, LLM 1회 호출, 세션·지목 API, 라운드 분할(5-A/5-B/5-C/6/7) | 브레인 세션 |
+| `Specs/Harness_Session_Rules.md` | **하네스 A 단계 명세 (초안)**: 세션 역할 선언(첫 메시지 접두어 → `.claude/.role`), 역할별 편집·git 경계 훅, 통합 명세 강제, 결정 경계 규칙, 검증 시나리오 T1~T21, ⚠ 5건 | 브레인 세션 |
 
 ## 읽는 순서
 
