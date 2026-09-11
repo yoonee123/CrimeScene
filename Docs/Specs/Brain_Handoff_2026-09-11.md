@@ -1,7 +1,7 @@
 # 브레인 세션 인계 요약 (2026-09-11)
 
 - 작성: `[브레인] CrimeScene` (2026-09-09 개시, 라운드 1~4 완료 후 Jira MCP 연결을 위해 교체)
-- 대상: 새 `[브레인] CrimeScene` 세션. **이 문서와 `CLAUDE.md` 만 읽고 시작한다.** 이전 대화는 가져오지 않는다. 문서 지도는 `Docs/README.md`.
+- 대상: 새 `[브레인] CrimeScene` 세션. **이 문서와 `CLAUDE.md` 만 읽고 시작한다.** 이전 대화는 가져오지 않는다. 문서 지도는 `Docs/README.md`. Jira 티켓 초안은 `Specs/Jira_Sprint_Draft_2026-09-11.md`.
 - 이전 인계: `Brain_Handoff_2026-09-09.md` (라운드 1 시점, 역사 참고용).
 
 ---
@@ -22,7 +22,7 @@
 
 ## 2. 진행 중 · 다음 작업 (우선순위순)
 
-1. **`[S2 심문엔진v2]` 완료, `[S3 검증]` 배포됨** (2026-09-11). S2 워크트리 `.claude/worktrees/nice-dijkstra-37703a` (미커밋: `Server/index.js` 재작성, `lib/tension.js·state.js·prompt.js`, `data/suspects.js`, `test/` 5개, `package.json` test 스크립트, `.gitignore`). 브레인이 `npm test` 51/51 을 직접 재확인했고 변경이 `Server/`·`.gitignore`·보고서뿐임을 확인. S2 가정 14개는 사용자가 확정(S2 세션에서). 보고서 `Docs/Reviews/2026-09-11_S2_InterrogationEngineV2.md`, S3 핸드오프 `…_S3Handoff.md` (같은 워크트리). **다음**: S3 보고서를 받아 채택 판단 → 통합 명세 `Specs/Integration_<날짜>_v2.md` 작성(로컬 `.env` 로 실제 Gemini 왕복 5명 × 1세션, EC2 `index.js` 와 저장소 diff, pm2 프로세스명 확인·재시작, `Server/data/` 경로, `chat_count` 0 초기화, Main_Scene 으로 클라이언트 무수정 동작 확인) → 통합 세션에 붙여 넣기.
+1. **`[S2 심문엔진v2]` 완료 → `[S3 검증]` 완료(조건부 채택) → `[S2 심문엔진v2 후속]` 칩 배포됨** (2026-09-11). S2 워크트리 `.claude/worktrees/nice-dijkstra-37703a` (미커밋: `Server/index.js` 재작성, `lib/tension.js·state.js·prompt.js`, `data/suspects.js`, `test/` 5개, `package.json`, `.gitignore`; 보고서 `Docs/Reviews/2026-09-11_S2_InterrogationEngineV2.md`·`…_S3Handoff.md`). S3 보고서는 **S3 워크트리** `.claude/worktrees/bold-bohr-52fb66/Docs/Reviews/2026-09-11_S3_InterrogationEngineV2.md` (S2 코드는 줄바꿈 외 무변경으로 복사됨. 통합 시 이 보고서를 메인 트리로 복사). S3 결과: 명세·API·클라이언트 호환 일치, `npm test` 51/51. 결함 🔴 F1 pm2 fork 모드에서 `index.js:495` `isMain` 가드가 false 라 서버 미기동 / 🟠 F2 `lib/state.js` `update` 동시 호출 시 갱신 유실 / 🟡 F3 `reset-tension` 이 DB `chat_count` 미동기화 / 🟡 F4 조작 방지 키워드 과광범위(기획 데이터) / 🟡 F5 대사 90자 미강제 / 🟡 F6 데이터 추론 문구 표(기획 검토) / 🟡 F7 클라이언트 6장 후속. **브레인 결정**: F1+F2+F3 을 한 S2 후속 세션에서 수정 (F1 은 `Server/server.js` 진입 파일 분리 + `index.js` 가드 유지 + `npm start`; F2 는 읽기-수정-저장-교체를 `writeQueue` 로 직렬화 + 회귀 테스트 3개; F3 은 `syncChatCount(id,0)` + 테스트 1개). 칩 `task_f840ec48`, 보고서 예정 `nice-dijkstra-37703a/Docs/Reviews/2026-09-11_S2_InterrogationEngineV2_Fix.md`. **다음**: 후속 보고 → `[S3 재검증]` 칩(`npm test`, pm2 방식 기동 재현, F2 회귀) → 통합 명세 `Specs/Integration_<날짜>_v2.md` (S3 보고서 (c) 체크리스트 8개를 그대로 옮긴다: 로컬 `.env` Gemini 왕복 5명 × 1세션, EC2 `pm2 list`·`index.js` diff, pm2 는 `server.js` 로 재등록, `Server/data/` 권한, DB `chat_count` 0 초기화, Main_Scene 무수정 동작, Node 18+, `NODE_ENV`) → 통합 세션에 붙여 넣기.
 2. S2 보고서의 **5명 압박 포인트·비밀 사다리 초안**을 사용자가 다듬는 단계가 있다. 브레인이 보고서에서 표를 뽑아 사용자에게 보여 주고 확정값을 `Server/data/suspects.js` 로 되돌린다(통합 세션 몫).
 3. **증거 연관도 표 확정**(사용자 기획) → 서버 상수 → DB `evidence_relevance` (DB 담당).
 4. 라운드 6 **클라이언트 v2 대응** 명세 (`Interrogation_Engine_v2.md` 6장): ChatManager 새 필드·409·서버 bpm, Inter_UI 카운터·스파이크, Inter_Manager `session/end`. Jiho `SuspectManager` 409 는 전달.
@@ -36,5 +36,5 @@
 ```
 역할: [브레인] CrimeScene 오케스트레이션 세션. 기획·명세·세션 배포·검토만 한다. 코드·씬은 읽기만 하고 수정·병합·커밋하지 않는다 (CLAUDE.md 2장·6-6). 문서는 docs/<주제> 워크트리에서만 커밋하고, 푸시 전에 해당 PR 머지 여부를 확인한다.
 먼저 C:\Unity\Workspace\CrimeScene\CLAUDE.md 와 Docs\Specs\Brain_Handoff_2026-09-11.md 를 읽는다.
-첫 작업: (1) Jira MCP 도구가 잡히는지 확인하고 프로젝트 키·활성 스프린트를 조회한 뒤, 인계 2절 6번의 티켓 8개를 내게 보여 주고 승인 후 생성. (2) [S3 검증] 심문 엔진 v2 세션(칩 task_f078c31d)의 보고가 오면 채택을 판단하고 통합 명세 Specs/Integration_<날짜>_v2.md 를 써서 통합 세션에 붙여 넣을 메시지를 만든다.
+첫 작업: (1) Atlassian MCP 인증은 끝났다(2026-09-11, `claude mcp list` 에서 Connected). `mcp__atlassian__*` 도구가 잡히는지 확인하고 프로젝트 키·활성 스프린트·이슈 타입을 조회한 뒤, `Docs/Specs/Jira_Sprint_Draft_2026-09-11.md` 의 티켓 8개 초안(⚠ 2건 포함)을 내게 보여 주고 승인 후 생성. (2) [S2 심문엔진v2 후속] 칩(task_f840ec48)의 보고가 오면 diff 를 검토하고 [S3 재검증] 칩을 배포한다. 재검증 통과 후 통합 명세 Specs/Integration_<날짜>_v2.md 를 써서 통합 세션에 붙여 넣을 메시지를 만든다.
 ```
