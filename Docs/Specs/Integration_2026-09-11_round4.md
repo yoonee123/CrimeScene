@@ -25,7 +25,7 @@
 
 ```bash
 cd C:\Unity\Workspace\CrimeScene
-git status --short        # 비어 있어야 함
+git status --short        # 추적 파일 변경이 없어야 함. 미추적 Docs/Reviews/2026-09-11_S3_round4_review.md 사본은 S3 세션이 남긴 것으로, 같은 파일이 이미 브레인 PR #64 에 있으므로 삭제한다 (커밋하지 않는다)
 git fetch origin
 git switch -c feat/round4-tension-reset origin/main
 ```
