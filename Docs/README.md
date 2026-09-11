@@ -47,6 +47,7 @@
 | `Specs/Integration_2026-09-11_round4.md` | 라운드 4 통합 지시 (패치 적용, `InterPanel/ResetTensionButton` 씬 작업, Play Mode, PR) | 브레인 세션 |
 | `Reviews/2026-09-11_S2_TensionReset.md` | 라운드 4 S2 구현 보고 | S2 |
 | `Reviews/2026-09-11_S3_round4_review.md` | 라운드 4 컴파일(에디터·릴리스 조건)·리뷰. 그대로 채택, 🟡 이월 4건 | S3 |
+| `Reviews/2026-09-11_Integration_round4.md` | 라운드 4 통합 보고 (씬 버튼 3건, Play Mode 시나리오 1~4, PR #65) | 통합 |
 
 ## 읽는 순서
 
@@ -74,6 +75,7 @@
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-09-11 | **라운드 4 통합 완료, PR #65 머지 대기** (`Reviews/2026-09-11_Integration_round4.md`). 긴장도 초기화 디버그 버튼 동작 확인(BPM 157 → 72, 이후 tension 25). 버튼 폭 300px 로 확장(라벨 길이) — 폭 통일 원하면 라벨 축약은 사용자 판단. 다음 주제: 하네스 |
 | 2026-09-11 | 라운드 4 S2 구현·S3 검증 통과 → 통합 지시 (`Specs/Integration_2026-09-11_round4.md`) |
 | 2026-09-11 | 라운드 3 머지 완료 (PR #62·#63). 라운드 4 명세 확정 (`Specs/Round4_TensionReset.md`): 긴장도 초기화 디버그 버튼. 다음 주제 하네스(`AGENTS.md` + 공용 훅 + Gemini CLI 설정) |
 | 2026-09-11 | **라운드 3 통합 완료, PR #62 머지 대기** (`Reviews/2026-09-10_Integration_round3.md`). 기립 미끄러짐 해소(걷기 시작 2.316s), 커서 단일 소유 완성. 남은 🟡 b-2·b-6·B-5 는 다음 정리 라운드. 다음 주제: 하네스 구성 |

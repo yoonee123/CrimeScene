@@ -4,6 +4,7 @@
 - 대상 세션: `[통합] CrimeScene 라운드 4` (메인 작업 트리 `C:\Unity\Workspace\CrimeScene`, Unity 에디터·MCP 연결. 워크트리 아님)
 - 규칙: `CLAUDE.md` 2장 통합 세션, 6-6 Git·PR, 6-7 MCP. **아래 확정 사항만 입력으로 쓴다.** 원 명세 `Docs/Specs/Round4_TensionReset.md`, 검증 보고서 `Docs/Reviews/2026-09-11_S3_round4_review.md` (c)절.
 - 머지는 하지 않는다. PR 까지만.
+- **진행 상태 (2026-09-11)**: 통합 완료. PR #65 (`feat/round4-tension-reset`, 6a3a318) 머지 대기. 시나리오 1~4 통과. 편차 2건: S2 워크트리가 브랜치에 커밋돼 있어 `git diff origin/main HEAD` 로 적용; 라벨 길이 때문에 버튼 폭 300px. 보고서 `Docs/Reviews/2026-09-11_Integration_round4.md`.
 
 ---
 
