@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import mysql from 'mysql2/promise';
 import { GoogleGenAI, Type } from "@google/genai";
+import createAuthRouter from './routes/auth.js'; 
 
 dotenv.config();
 
@@ -126,6 +127,9 @@ const pool = mysql.createPool({
     connectionLimit: 10,
     queueLimit: 0
 });
+// Auth 라우터 연결 (기존 DB pool 전달)
+app.use('/api/auth', createAuthRouter(pool)); 
+
 
 // Gemini 과부하 예외 처리용 재시도 함수
 async function generateWithRetry(model, config, contents, retries = 3, delay = 1500) {
