@@ -19,15 +19,28 @@ public class ChatManager : MonoBehaviour
     public TextMeshProUGUI attachedItemText; // 예: "첨부된 물증: 소화기" 표시용 텍스트
 
     [Header("용의자 연동")]
+    // 초기 바인딩 용도로만 쓴다. 비어 있으면 아무것도 하지 않는다 (씬 탐색 폴백 없음).
+    // 실제 바인딩은 SuspectEntrance 가 입장할 때 BindSuspect(this) 로 알려 준다.
     public SuspectEntrance suspectEntrance;
     public Inter_UI interrogationUI;
 
     [Header("서버")]
     [SerializeField] private string serverBaseUrl = "http://15.165.65.99:3000";
     private const string ChatEndpoint = "/api/chat";
+    private const string ResetTensionEndpoint = "/api/reset-tension";
 
+    // 서버가 초기화 시 되돌리는 긴장도 값 (Server/index.js /api/reset-tension 과 동일)
+    private const int DefaultTension = 10;
+
+    // 감정 애니메이션을 적용할 용의자. BindSuspect 로만 바뀐다.
+    private SuspectEntrance boundSuspect;
+
+    // boundSuspect 의 Animator 캐시. BindSuspect 안에서만 갱신한다.
     private Animator suspectAnimator;
     private bool isProcessing = false; // 중복 전송 방지 플래그
+
+    // 현재 바인딩된 용의자 (없으면 null). 읽기 전용.
+    public SuspectEntrance BoundSuspect => boundSuspect;
 
     // 말하기 상태 해제 코루틴 핸들 (문자열 StopCoroutine 은 IEnumerator 코루틴을 멈추지 못하므로 핸들로 관리)
     private Coroutine talkingResetRoutine;
@@ -70,6 +83,9 @@ public class ChatManager : MonoBehaviour
 
     // (suspect_id, item_id, evidenceValid). is_item 요청의 응답에서만.
     public event System.Action<string, string, bool> OnEvidenceJudged;
+
+    // (suspect_id). 서버 긴장도 초기화 성공 후 로컬 정리까지 끝난 뒤 발행. 디버그 전용 (ResetTension).
+    public event System.Action<string> OnTensionReset;
 
     // 다른 스크립트에서 호출하여 현재 용의자를 변경한다.
     // 다른 ID 로 바뀌면 화면 말풍선을 비우고 새 용의자의 로컬 기록을 복원한다. 같은 ID 면 아무것도 하지 않는다.
@@ -144,30 +160,71 @@ public class ChatManager : MonoBehaviour
         public bool isRetried;
     }
 
+    // 긴장도 초기화 요청 (POST /api/reset-tension). ChatRequestPayload 와 분리해 둔다.
+    [System.Serializable]
+    private class ResetTensionPayload
+    {
+        public string suspect_id;
+    }
+
+    // 긴장도 초기화 응답. tensions 필드는 객체라 JsonUtility 로 파싱하지 않는다.
+    [System.Serializable]
+    private class ResetTensionResponse
+    {
+        public bool success;
+        public string message;
+    }
+
     private void Awake()
     {
-        ResolveSuspectAnimator();
+        // 인스펙터에 초기 바인딩 대상이 있을 때만 바인딩한다. 씬에서 임의의 SuspectEntrance 를 찾지 않는다.
+        if (suspectEntrance != null)
+        {
+            BindSuspect(suspectEntrance);
+        }
+
         ClearSelectedItem(); // 초기화
         if (interrogationUI == null) interrogationUI = FindObjectOfType<Inter_UI>();
     }
 
-    private void ResolveSuspectAnimator()
+    // 감정 애니메이션을 적용할 용의자를 지정한다. null 이면 바인딩 해제.
+    // 같은 SuspectEntrance 를 다시 넘기면 아무것도 하지 않는다.
+    // 바인딩이 바뀔 때 이전 애니메이터의 IsTalking 을 false 로 내리고 EmotionIndex 를 0 으로 되돌리며, 진행 중인 ResetTalkingState 코루틴을 멈춘다.
+    // 입장 시 SuspectEntrance.TriggerWalkToChair 가, 퇴장 완료 시 SuspectEntrance.LeaveChairRoutine 이 호출한다.
+    public void BindSuspect(SuspectEntrance entrance)
     {
-        if (suspectAnimator != null) return;
+        if (entrance == boundSuspect) return;
 
-        if (suspectEntrance != null)
+        // 이전 용의자의 말하기 상태 정리
+        if (talkingResetRoutine != null)
         {
-            suspectAnimator = suspectEntrance.GetComponent<Animator>();
+            StopCoroutine(talkingResetRoutine);
+            talkingResetRoutine = null;
+        }
+        if (suspectAnimator != null)
+        {
+            suspectAnimator.SetBool("IsTalking", false);
+            suspectAnimator.SetFloat("EmotionIndex", 0f);
+        }
+
+        string previousName = boundSuspect != null ? boundSuspect.SuspectId : "없음";
+
+        boundSuspect = entrance;
+        suspectAnimator = entrance != null ? entrance.GetComponent<Animator>() : null;
+
+        if (entrance == null)
+        {
+            Debug.Log($"<color=cyan>[ChatManager]</color> 용의자 바인딩 해제: {previousName}");
+            return;
         }
 
         if (suspectAnimator == null)
         {
-            SuspectEntrance foundSuspect = FindObjectOfType<SuspectEntrance>();
-            if (foundSuspect != null)
-            {
-                suspectAnimator = foundSuspect.GetComponent<Animator>();
-            }
+            // 바인딩은 유지하되 애니메이션은 건너뛴다. 경고는 바인딩 시 1회만 남긴다.
+            Debug.LogWarning($"[ChatManager] 바인딩된 용의자 '{entrance.SuspectId}' ({entrance.gameObject.name}) 에 Animator 가 없어 감정 애니메이션을 건너뜁니다.");
         }
+
+        Debug.Log($"<color=cyan>[ChatManager]</color> 용의자 바인딩: {previousName} -> {entrance.SuspectId} ({entrance.gameObject.name})");
     }
 
     // 🕵️‍♂️ [1] 텍스트 전송 버튼 연결 함수
@@ -382,8 +439,9 @@ public class ChatManager : MonoBehaviour
             ShowOrUpdateAiBubble(bubbleToUpdate, replyText);
             ApplySuspectEmotion(emotionTag);
 
+            // 심문 패널이 보일 때만 BPM 을 갱신한다. 심문 종료 후 도착한 응답이 BPM 코루틴을 다시 켜지 않도록 한다.
             if (interrogationUI == null) interrogationUI = FindObjectOfType<Inter_UI>();
-            if (interrogationUI != null)
+            if (interrogationUI != null && interrogationUI.mainPanel != null && interrogationUI.mainPanel.activeInHierarchy)
             {
                 interrogationUI.UpdateBPM(tensionValue);
             }
@@ -431,10 +489,150 @@ public class ChatManager : MonoBehaviour
         catch (System.Exception e) { Debug.LogException(e, this); }
     }
 
+    private void RaiseTensionReset(string suspectId)
+    {
+        try { OnTensionReset?.Invoke(suspectId); }
+        catch (System.Exception e) { Debug.LogException(e, this); }
+    }
+
+    // ---------------------------------------------------------------
+    // 긴장도 초기화 (디버그 전용)
+    // ---------------------------------------------------------------
+    // 현재 용의자의 서버 긴장도를 10 으로 초기화하고 로컬 대화(말풍선·기록·caseResolved 플래그)를 비운다.
+    // 심문 패널의 "긴장도 초기화" 버튼 OnClick 에 연결한다.
+    // 릴리스 빌드에서는 경고 로그만 남기고 반환. 응답 대기 중(isProcessing)이거나 이미 초기화 중이면 로그만 남기고 반환.
+    public void ResetTension()
+    {
+#if !(UNITY_EDITOR || DEVELOPMENT_BUILD)
+        Debug.LogWarning("[ChatManager] 긴장도 초기화는 디버그 전용입니다.");
+        return;
+#else
+        // currentSuspectId 가 비어 있으면 서버가 전체 용의자 초기화로 해석하므로 보내지 않는다.
+        if (string.IsNullOrEmpty(currentSuspectId))
+        {
+            Debug.LogWarning("[ChatManager] 현재 용의자 ID 가 비어 있어 긴장도 초기화를 보내지 않습니다.");
+            return;
+        }
+
+        // 늦게 도착한 채팅 응답이 옛 긴장도로 BPM 을 덮지 않도록 응답 대기 중에는 거부한다.
+        if (isProcessing)
+        {
+            Debug.Log("<color=#AAAAAA>[ChatManager]</color> 응답 대기 중이라 긴장도 초기화를 건너뜁니다.");
+            return;
+        }
+
+        if (resetTensionRoutine != null)
+        {
+            Debug.Log("<color=#AAAAAA>[ChatManager]</color> 긴장도 초기화가 이미 진행 중입니다.");
+            return;
+        }
+
+        resetTensionRoutine = StartCoroutine(ResetTensionRoutine(currentSuspectId));
+#endif
+    }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    // 긴장도 초기화 요청 코루틴 핸들. null 이 아니면 초기화가 진행 중이다 (중복 요청 방지).
+    // 릴리스 빌드에서는 ResetTension 이 요청을 보내지 않으므로 핸들과 코루틴을 함께 제외한다.
+    private Coroutine resetTensionRoutine;
+
+    // 요청 시점의 용의자 ID(targetId)를 보관해 두고, 응답이 왔을 때 현재 용의자와 같을 때만 화면을 갱신한다.
+    private IEnumerator ResetTensionRoutine(string targetId)
+    {
+        string url = serverBaseUrl.TrimEnd('/') + ResetTensionEndpoint;
+
+        ResetTensionPayload payload = new ResetTensionPayload { suspect_id = targetId };
+        string json = JsonUtility.ToJson(payload);
+        Debug.Log($"[긴장도 초기화 요청] suspect_id={targetId}");
+        byte[] jsonToSend = new System.Text.UTF8Encoding().GetBytes(json);
+
+        UnityWebRequest request = new UnityWebRequest(url, "POST");
+        request.uploadHandler = new UploadHandlerRaw(jsonToSend);
+        request.downloadHandler = new DownloadHandlerBuffer();
+        request.SetRequestHeader("Content-Type", "application/json");
+        request.timeout = 10;
+
+        // 응답 처리 중 예외가 나도 핸들이 남지 않도록 finally 로 정리한다.
+        try
+        {
+            yield return request.SendWebRequest();
+
+            ResetTensionResponse data = null;
+            if (request.result == UnityWebRequest.Result.Success)
+            {
+                try
+                {
+                    data = JsonUtility.FromJson<ResetTensionResponse>(request.downloadHandler.text);
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogWarning($"[ChatManager] 긴장도 초기화 응답 파싱 실패: {e.Message}");
+                }
+            }
+
+            if (data == null || !data.success)
+            {
+                // 서버 실패(비 2xx, 네트워크, success=false): 로컬 상태를 바꾸지 않는다.
+                Debug.LogWarning($"[ChatManager] 긴장도 초기화 실패 ({request.responseCode}): {request.error}");
+                yield break;
+            }
+
+            // 서버 초기화 성공. 요청한 용의자의 로컬 기록을 지운다.
+            ClearHistory(targetId);
+
+            if (targetId == currentSuspectId)
+            {
+                // 화면 말풍선·첨부·대기 말풍선 정리 후 BPM 을 초기 긴장도 값으로 되돌린다.
+                ResetConversation();
+
+                if (interrogationUI == null) interrogationUI = FindObjectOfType<Inter_UI>();
+                if (interrogationUI != null && interrogationUI.mainPanel != null && interrogationUI.mainPanel.activeInHierarchy)
+                {
+                    interrogationUI.UpdateBPM(DefaultTension);
+                }
+            }
+            else
+            {
+                // 요청 중 용의자가 바뀌었으면 기록만 지우고 화면은 건드리지 않는다.
+                Debug.Log($"<color=#AAAAAA>[ChatManager]</color> 초기화 요청 중 용의자가 {targetId} 에서 {currentSuspectId} 로 바뀌어 기록만 삭제");
+            }
+
+            Debug.Log($"<color=cyan>[ChatManager]</color> 긴장도 초기화: {targetId} -> {DefaultTension}");
+            RaiseTensionReset(targetId);
+        }
+        finally
+        {
+            request.Dispose();
+            resetTensionRoutine = null;
+        }
+    }
+#endif
+
     // 🎭 [4] 감정 문자열 -> Blend Tree Float 변환 및 애니메이터 전달
+    // 바인딩된 용의자(BoundSuspect)의 Animator 에만 적용한다.
     private void ApplySuspectEmotion(string emotion)
     {
-        ResolveSuspectAnimator();
+        if (boundSuspect == null)
+        {
+            Debug.Log($"<color=#AAAAAA>[ChatManager]</color> 바인딩된 용의자가 없어 감정 애니메이션({emotion})을 건너뜁니다.");
+            return;
+        }
+
+        // 바인딩된 모델과 현재 심문 ID 가 다르면 경고만 남기고 바인딩은 유지한다 (해제는 퇴장 시에만).
+        if (boundSuspect.SuspectId != currentSuspectId)
+        {
+            Debug.LogWarning($"[ChatManager] 바인딩된 용의자({boundSuspect.SuspectId})와 현재 심문 ID({currentSuspectId})가 달라 감정 애니메이션({emotion})을 건너뜁니다.");
+            return;
+        }
+
+        // 입장·퇴장 중에는 상체 대화 레이어 가중치가 0 이라 보이지 않으므로 착석 상태에서만 적용한다.
+        if (!boundSuspect.IsSeated)
+        {
+            Debug.Log($"<color=#AAAAAA>[ChatManager]</color> 용의자가 착석 상태가 아니어서 감정 애니메이션({emotion})을 건너뜁니다.");
+            return;
+        }
+
+        // Animator 가 없는 경우는 BindSuspect 에서 이미 경고했으므로 조용히 건너뛴다.
         if (suspectAnimator == null) return;
 
         float emotionIndex = 0.0f;

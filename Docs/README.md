@@ -28,11 +28,32 @@
 | `204_rooms_notebook.md` | 방별 증거 인벤토리, 수첩, 조력자 대사, 문, 스톱워치, 커서 | 슬립연 (`Assets/Sleepyeon`) |
 | `205_audio_sequence.md` | 오디오 매니저, 오프닝·전화 연출, 타자기 자막, 발소리 | 연주 (`Assets/Yeonju`) |
 | `206_server.md` | Node 서버 API, DB 테이블, 긴장도·감정 산출 로직 | 서버 |
+| `207_suspect_prompt_rules.md` | 용의자 AI 프롬프트 규칙 읽기용: 한 턴의 흐름, 시스템 프롬프트 7블록, 긴장도 밴드, 비밀 사다리·누설 확률표, 자백이 드문 이유, 조정 손잡이, FAQ | 브레인 세션 (규칙 정본은 100·Specs) |
 | `Specs/Interrogation_Flow.md` | 심문 종료·복귀 + 채팅 용의자 전환 명세 (S2 라운드 1, PR #55 로 머지됨) | 브레인 세션 |
 | `Specs/Integration_2026-09-09.md` | 라운드 1 통합 지시 (완료) | 브레인 세션 |
 | `Specs/Brain_Handoff_2026-09-09.md` | 브레인 세션 교체 시 인계 요약 (확정 사실·미완료 작업) | 브레인 세션 |
+| `Specs/Brain_Handoff_2026-09-11.md` | **최신 인계 요약** (라운드 1~4 완료, 심문 v2 진행 중, Jira MCP, 하네스 보류). 새 브레인은 이것만 읽는다 | 브레인 세션 |
 | `Reviews/2026-09-08_S2_InterrogationFlow.md`, `Reviews/2026-09-08_S2_ChatManager.md` | 라운드 1 S2 구현 보고 (인스펙터 연결 메모 포함) | S2 |
 | `Reviews/2026-09-08_S3_main_review.md` | main 정적 리뷰 (H1~H5, M1~M8). (d)(e)절의 코드 수정안은 불채택 — 다음 라운드 입력은 (a)~(c)절 | S3 |
+| `Specs/Round2_SuspectBinding_UIFocus.md` | 라운드 2 명세: 감정 애니메이션 용의자 바인딩(H1), UIFocus 조작 차단 단일 소유(H2), 기립 전이. 8장에 브레인 검토 결과 | 브레인 세션 |
+| `Specs/Integration_2026-09-10.md` | 라운드 2 통합 지시 (패치 적용, `suspectId` 5개 매핑, `CanvasMouseController` 재연결, 기립 전이, Play Mode) | 브레인 세션 |
+| `Reviews/2026-09-10_S2_SuspectBinding.md`, `Reviews/2026-09-10_S2_UIFocus.md` | 라운드 2 S2 구현 보고 | S2 |
+| `Reviews/2026-09-10_S3_round2_review.md` | 라운드 2 합본 컴파일·리뷰. 채택 권고 그대로 채택, 🟡 이월 B-2~B-7 | S3 |
+| `Reviews/2026-09-10_Integration_round2.md` | 라운드 2 통합 보고 (인스펙터 연결, 기립 전이 관찰 로그, Play Mode 콘솔 원문, PR #60) | 통합 |
+| `Specs/Round3_Cleanup.md` | 라운드 3 명세: 기립 미끄러짐(B-8) 수정 + 라운드 2 잔여 정리(B-2·3·4·6·7·9). Jeong 4개 파일, 씬 변경 없음 | 브레인 세션 |
+| `Specs/Integration_2026-09-10_round3.md` | 라운드 3 통합 지시 (패치 적용, 씬 무변경, Play Mode 기립 측정, PR) | 브레인 세션 |
+| `Reviews/2026-09-10_S2_Round3Cleanup.md` | 라운드 3 S2 구현 보고 | S2 |
+| `Reviews/2026-09-10_S3_round3_review.md` | 라운드 3 컴파일·리뷰. 그대로 채택, 🟡 이월 b-2·b-6 | S3 |
+| `Reviews/2026-09-10_Integration_round3.md` | 라운드 3 통합 보고 (기립 측정 2.316s, Play Mode 콘솔 원문, PR #62) | 통합 |
+| `Specs/Round4_TensionReset.md` | 라운드 4 명세: 긴장도(심박수) 초기화 디버그 버튼. `POST /api/reset-tension` 호출, 현재 용의자만, 로컬 기록 삭제, 에디터·개발 빌드 전용 | 브레인 세션 |
+| `Specs/Integration_2026-09-11_round4.md` | 라운드 4 통합 지시 (패치 적용, `InterPanel/ResetTensionButton` 씬 작업, Play Mode, PR) | 브레인 세션 |
+| `Reviews/2026-09-11_S2_TensionReset.md` | 라운드 4 S2 구현 보고 | S2 |
+| `Reviews/2026-09-11_S3_round4_review.md` | 라운드 4 컴파일(에디터·릴리스 조건)·리뷰. 그대로 채택, 🟡 이월 4건 | S3 |
+| `Reviews/2026-09-11_Integration_round4.md` | 라운드 4 통합 보고 (씬 버튼 3건, Play Mode 시나리오 1~4, PR #65) | 통합 |
+| `Reviews/2026-09-11_DB_Requests.md` | DB 담당 협의 사항: 증거 연관도 표·심문 상태 테이블 DDL 초안, 실데이터 불일치 8건(`fire extinguisher` 공백, room_id 5종 vs 4종, 인물명, `is_takeable` 부재 등), schema.sql 요청 | 브레인 세션 |
+| `Specs/Interrogation_Engine_v2.md` | **심문 엔진 v2 명세**: 세션 2회·질문 N회, 압박 포인트 기반 점수(−10~+20), 증거 배율 공식, 비밀 사다리·주사위, 전체 대화 기록, LLM 1회 호출, 세션·지목 API, 라운드 분할(5-A/5-B/5-C/6/7) | 브레인 세션 |
+| `Specs/Harness_Session_Rules.md` | **하네스 A 단계 명세 (확정 2026-09-11)**: 세션 역할 선언(첫 메시지 접두어 → `.claude/.role`), 역할별 편집·git 경계 훅, 통합 명세 강제, 결정 경계 규칙, 검증 시나리오 T1~T21, ⚠ 5건 | 브레인 세션 |
+| `Specs/Integration_2026-09-13_LoginPR75.md` | 지호 PR #75(로그인 씬) main 병합 충돌 해결 통합 지시: index.js v2 에 auth 라우터 이식, bcryptjs·jsonwebtoken 추가, Main_Scene 은 main 채택(잡음 확인 후), Logs 메타 제거, 머지는 사용자 | 브레인 세션 |
 
 ## 읽는 순서
 
@@ -60,6 +81,16 @@
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-09-11 | **심문 규칙 v2 확정** (`100_game_design.md` 5장): 세션 2회·질문 N회·압박 포인트·증거 배율·비밀 사다리·100 이벤트 없음·지목 1회. 서버 재작성 명세 `Specs/Interrogation_Engine_v2.md`. 라운드 5 초안(질문 상한 60·증거 고정 +20)은 폐기 |
+| 2026-09-11 | 서버 심문 로직 분석(질문 6번이면 100, keyItems 불일치로 장심사는 유효 증거 0, 같은 증거 반복 +20, 100 이후 상태 없음, 무상태 대화). 서버는 정서윤 담당으로 확인 |
+| 2026-09-11 | **라운드 4 통합 완료, PR #65 머지 대기** (`Reviews/2026-09-11_Integration_round4.md`). 긴장도 초기화 디버그 버튼 동작 확인(BPM 157 → 72, 이후 tension 25). 버튼 폭 300px 로 확장(라벨 길이) — 폭 통일 원하면 라벨 축약은 사용자 판단. 다음 주제: 하네스 |
+| 2026-09-11 | 라운드 4 S2 구현·S3 검증 통과 → 통합 지시 (`Specs/Integration_2026-09-11_round4.md`) |
+| 2026-09-11 | 라운드 3 머지 완료 (PR #62·#63). 라운드 4 명세 확정 (`Specs/Round4_TensionReset.md`): 긴장도 초기화 디버그 버튼. 다음 주제 하네스(`AGENTS.md` + 공용 훅 + Gemini CLI 설정) |
+| 2026-09-11 | **라운드 3 통합 완료, PR #62 머지 대기** (`Reviews/2026-09-10_Integration_round3.md`). 기립 미끄러짐 해소(걷기 시작 2.316s), 커서 단일 소유 완성. 남은 🟡 b-2·b-6·B-5 는 다음 정리 라운드. 다음 주제: 하네스 구성 |
+| 2026-09-10 | 라운드 3 S2 구현·S3 검증 통과 → 통합 지시 (`Specs/Integration_2026-09-10_round3.md`). PR #59·#60 머지 완료. 라운드 3 명세는 #59 머지 뒤 커밋돼 이 PR 로 다시 올림 |
+| 2026-09-10 | 라운드 3 명세 확정 (`Specs/Round3_Cleanup.md`): B-8 기립 미끄러짐 최우선 + 잔여 정리. 다음 주제는 하네스 구성 (사용자 확정) |
+| 2026-09-10 | **라운드 2 통합 완료, PR #60 머지 대기** (`Reviews/2026-09-10_Integration_round2.md`). 기립 미끄러짐(B-8)은 라운드 3 첫 항목. `CLAUDE.md` 6-3·`202` 를 라운드 2 API 로 갱신 |
+| 2026-09-10 | 라운드 2 (S3 H1 감정 애니메이션 바인딩, H2 UIFocus) 명세 확정 → S2 2개 구현 → S3 합본 검증 통과 → 통합 지시 (`Specs/Integration_2026-09-10.md`). 씬 파싱으로 `SuspectEntrance` 가 모델 오브젝트에 붙어 있음을 확인해 `suspectId` 인스펙터 입력을 필수로 정정 |
 | 2026-09-09 | **문서 폴더 신설.** 코드·서버·Main_Scene 을 역분석해 README/SUMMARY/100/201~206 작성. 해커톤 프로젝트(뜻밖의난관)의 문서 체계를 그대로 적용 |
 | 2026-09-09 | 세션 유형에 `[통합]` 추가, 브레인은 기획·문서 전용으로 재정의, Git·PR 규칙 확정 (`CLAUDE.md` 2장·6-6, PR #56·#57). 브레인 인계 요약 `Specs/Brain_Handoff_2026-09-09.md` 신설 |
 | 2026-09-09 | **PR #55 머지**: 심문 종료·복귀(닫기 버튼) + 채팅 용의자 전환이 `Main_Scene` 에 통합됨 (`202_interrogation.md` 5장). ESC 종료 미사용, 종료 시 대화 유지 결정 |

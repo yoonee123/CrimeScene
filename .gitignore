@@ -9,6 +9,9 @@
 /[Bb]uild/
 /[Bb]uilds/
 /[Ll]ogs/
+# Unity 로그 폴더가 Assets/ 밑에 생긴 경우 (PR #75 에서 .meta 만 커밋된 사례)
+/Assets/Logs/
+/Assets/Logs.meta
 /[Uu]ser[Ss]ettings/
 *.log
 
@@ -101,3 +104,7 @@ InitTestScene*.unity*
 
 # Auto-generated scenes by play mode tests
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
+
+# 심문 엔진 v2 상태 파일 (Server/data/suspects.js 는 추적)
+Server/data/*.json
+Server/data/*.json.*

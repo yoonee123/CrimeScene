@@ -68,18 +68,30 @@ public class Inter_Manager : MonoBehaviour
         isSuspectSeated = false;
         isEnding = false;
 
-        if (playerController != null)
+        // 재시작 안전: 이전 실행에서 쥐고 있던 조작 차단이 있으면 해제한다.
+        // 커서 잠금은 PlayerController.Update 가 IsBlocked 를 보고 다음 프레임에 맞춘다.
+        UIFocus.Release(this);
+    }
+
+    private void OnEnable()
+    {
+        // 에디터에서 UI 를 수동으로 켜 둔 상태로 활성화된 경우를 UIFocus 에 동기화
+        UpdatePlayerControlState();
+    }
+
+    private void OnDisable()
+    {
+        // 비활성·파괴 시 조작 차단 소유가 남아 PlayerController.IsBlocked 가 고정되지 않도록 해제한다.
+        // 상태 플래그는 건드리지 않는다 (재활성 시 OnEnable 이 UI 상태로 다시 동기화).
+        if (isInterrogating)
         {
-            playerController.isUIActive = false;
-            playerController.SetCursorLock(true);
+            Debug.LogWarning("[Inter_Manager] 심문 진행 중 비활성화되어 조작 차단을 해제합니다.");
         }
+        UIFocus.Release(this);
     }
 
     private void Update()
     {
-        // 💡 에디터 상에서 Hierarchy로 UI를 수동으로 켰다 껐다 할 때도 플레이어 제어를 동적으로 동기화
-        UpdatePlayerControlState();
-
         if (endWithEscapeKey && Input.GetKeyDown(KeyCode.Escape) && CanEndByInput())
         {
             EndInterrogation();
@@ -87,18 +99,28 @@ public class Inter_Manager : MonoBehaviour
     }
 
     /// <summary>
-    /// UI의 실제 활성화 여부(activeInHierarchy)를 감지하여 플레이어 제어 플래그를 갱신
+    /// UI 의 실제 활성화 여부(activeInHierarchy)를 UIFocus 에 동기화한다.
+    /// 에디터에서 Hierarchy 로 UI 를 수동으로 켜고 끌 때를 위한 보조 경로이며, 매 프레임 호출하지 않는다.
+    /// 심문 흐름 자체의 획득·해제는 StartInterrogation / EndInterrogationRoutine 이 담당한다.
+    /// - 선택 UI 또는 심문 패널이 열려 있는데 이 매니저가 UIFocus 를 쥐고 있지 않으면 Acquire
+    /// - 둘 다 닫혔고 심문 중이 아니면 Release
     /// </summary>
     public void UpdatePlayerControlState()
     {
         bool isSelectUIOn = (suspectSelectUI != null && suspectSelectUI.activeInHierarchy);
         bool isChatUIOn = (interrogationUI != null && interrogationUI.mainPanel != null && interrogationUI.mainPanel.activeInHierarchy);
+        bool isAnyUIOn = isSelectUIOn || isChatUIOn;
 
-        bool shouldBlockPlayer = isSelectUIOn || isChatUIOn || isInterrogating;
-
-        if (playerController != null)
+        if (isAnyUIOn)
         {
-            playerController.isUIActive = shouldBlockPlayer;
+            if (!UIFocus.IsHeldBy(this))
+            {
+                UIFocus.Acquire(this);
+            }
+        }
+        else if (!isInterrogating)
+        {
+            UIFocus.Release(this);
         }
     }
 
@@ -134,6 +156,9 @@ public class Inter_Manager : MonoBehaviour
         isPlayerSeated = false;
         isSuspectSeated = false;
 
+        // 심문 시작부터 복귀 완료까지 조작 차단을 한 번 획득한다 (해제는 EndInterrogationRoutine 마지막)
+        UIFocus.Acquire(this);
+
         if (interrogationTrigger != null)
             interrogationTrigger.SetActive(false);
 
@@ -161,8 +186,7 @@ public class Inter_Manager : MonoBehaviour
 
     private IEnumerator MoveToSeatRoutine()
     {
-        // 착석 연출 동안 조작 차단
-        if (playerController != null) playerController.isUIActive = true;
+        // 착석 연출 동안의 조작 차단은 StartInterrogation 의 UIFocus.Acquire 가 담당한다
 
         // 1-1. 의자 앞 이동
         Vector3 startPos = player.position;
@@ -280,12 +304,10 @@ public class Inter_Manager : MonoBehaviour
         isPlayerSeated = false;
         endRoutine = null;
 
+        // UI 상태를 UIFocus 에 동기화한 뒤 이 매니저의 조작 차단을 해제한다.
+        // 커서 잠금은 PlayerController.Update 가 IsBlocked 를 보고 다음 프레임에 맞춘다.
         UpdatePlayerControlState();
-        if (playerController != null)
-        {
-            playerController.isUIActive = false;
-            playerController.SetCursorLock(true);
-        }
+        UIFocus.Release(this);
 
         // 2-5. 트리거 재활성
         if (interrogationTrigger != null)
@@ -408,6 +430,7 @@ public class Inter_Manager : MonoBehaviour
         isSuspectSeated = arrived;
         Debug.Log($"용의자 착석 완료 신호 수신: {arrived}");
         CheckAndOpenInterrogationUI();
+        UpdatePlayerControlState();
     }
 
     /// <summary>

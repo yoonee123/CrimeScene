@@ -3,6 +3,7 @@
 > Node.js 18+ / Express 5 / `@google/genai`(Gemini `gemini-3.1-flash-lite`) / `mysql2`. 배포 `http://15.165.65.99:3000` (HTTP 평문, 무인증).
 > 소유: ⚠ 확인 필요. 환경변수 `.env`: `PORT`, `GEMINI_API_KEY`, `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`.
 > 기획 근거: `100_game_design.md` 3~5장.
+> **⚠ 2026-09-11: 이 문서는 v1 서버를 기술한다.** 심문 규칙 v2(`100_game_design.md` 5장) 에 따라 `/api/chat` 로직·상태·API 가 `Specs/Interrogation_Engine_v2.md` 대로 재작성될 예정이며, 완료 후 이 문서를 갱신한다.
 
 ## 1. 심문 `POST /api/chat`
 
@@ -33,7 +34,7 @@
 
 | 메서드·경로 | 요청 | 응답 | 호출자 |
 |---|---|---|---|
-| `POST /api/reset-tension` | `{suspect_id?}` | 해당(없으면 전체) tension=10, 로그 비움 | 없음 (⚠) |
+| `POST /api/reset-tension` | `{suspect_id?}` | 해당(없으면 전체) tension=10, 로그 비움 | `ChatManager.ResetTension` (디버그 버튼, PR #65). ⚠ 빈 `suspect_id` 는 전체 초기화 → 400 권고 |
 | `GET /api/test-db` | — | `{db_time}` | 없음 |
 | `GET /api/suspects` | — | `{success, total_suspects, suspects:[{suspect_id,name,profile,relations,arrest_status}]}` — `ORDER BY` 없음 (⚠ S3 H5) | `SuspectManager` |
 | `GET /api/suspects/interrogate-count` | — | `{interrogations:[{suspect_id, chat_count}]}` | `SuspectManager` |

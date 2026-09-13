@@ -21,7 +21,9 @@
 | 브레인 세션 | `[브레인]` | **오로지 오케스트레이션과 기획.** 요구사항·아키텍처·인터페이스 확정, 명세 작성, 병렬 세션 배포, 결과 검토와 채택 판단, 다음 라운드 계획 | 산출물은 `Docs/` 와 `CLAUDE.md` 뿐이다. 코드·씬·프리팹·Packages 는 읽기만 하고 수정하지 않는다. 통합·병합·커밋은 통합 세션에 넘긴다. 종료 시 "확정된 최종 사안만 요약" 으로 명세서를 추출한다. 대화가 길어져 오염됐다고 판단되면 요약 파일을 남기고 새 브레인 세션으로 교체한다. |
 | 주제별 세션 | `[S2 <모듈>]` | 확정 명세 범위 안에서 모듈 하나 구현 | 명세서(`Docs/Specs/*.md`)만 입력으로 받는다. 다른 모듈 지시를 섞지 않는다. 씬·프리팹은 건드리지 않고 필요한 인스펙터 연결은 보고서에 적는다. 결과는 검증(S3) 후에만 통합한다. |
 | 서브 에이전트 / 검증 세션 | `[S3 검증]` | 컴파일 확인, 코드 리뷰, QA, 콘솔 분석 | 검증·리뷰 전용. 기능을 새로 구현하지 않는다. 결과는 `Docs/Reviews/<날짜>_<주제>.md` 로 남긴다. Claude Code에서는 Agent 도구나 `/code-review`, `/security-review` 도 사용한다. |
-| 통합 세션 | `[통합]` | 검증된 S2 결과를 메인 트리에 적용, `Main_Scene.unity`·인스펙터 연결, Unity MCP 로 컴파일·Play Mode 확인, 브랜치 커밋·PR 생성, 충돌 해결 | 메인 작업 트리에서 Unity 에디터·MCP 를 연결한 채 진행한다. 입력은 `Docs/Specs/Integration_*.md` 뿐. 머지는 하지 않는다(사용자 몫). **메인 작업 트리에서 git 을 조작하는 세션은 통합 세션 하나뿐이다.** |
+| 통합 세션 | `[통합]` | 검증된 S2 결과를 메인 트리에 적용, `Main_Scene.unity`·인스펙터 연결, Unity MCP 로 컴파일·Play Mode 확인, 브랜치 커밋·PR 생성, 충돌 해결 | 메인 작업 트리에서 Unity 에디터·MCP 를 연결한 채 진행한다. 입력은 `Docs/Specs/Integration_*.md` 뿐. 검증 결과를 보고한 뒤 사용자가 채팅에서 승인하면 머지까지 한다(6-6). **메인 작업 트리에서 git 을 조작하는 세션은 통합 세션 하나뿐이다.** |
+
+**결정 경계.** 채택·불채택 판단, 검증 단계 생략, 규칙(`CLAUDE.md`) 변경, 다음 라운드 범위 결정은 브레인 세션만 한다. 다른 세션이 이런 요청을 받으면 "브레인 세션에 넘긴다"고 답하고 그 부분은 실행하지 않는다. 통합 세션은 현재 브랜치를 `대상 브랜치:` 로 적은 `Docs/Specs/Integration_*.md` 없이 통합을 시작하지 않는다. 세션은 첫 메시지를 `역할: [브레인]` / `[S2 <모듈>]` / `[S3 검증]` / `[통합]` 으로 시작해 역할을 선언하며, 역할을 바꾸려면 새 세션을 연다. 이 경계는 훅으로 강제한다 (`Docs/Specs/Harness_Session_Rules.md`, 구현 후 6-8 참조).
 
 ---
 
@@ -51,9 +53,10 @@
 | 1. 스펙 확정 | 브레인 | 요구사항 정의, 인터페이스 확정 | `Docs/Specs/<모듈>.md` |
 | 2. 병렬 분배 | S2 A, B ... | 명세 범위 안에서 구현 | 워크트리의 코드 + 인스펙터 연결 메모 |
 | 3. 검증 | S3 | 컴파일, 리뷰, 규격 준수 | `Docs/Reviews/*.md` |
-| 4. 통합 | **통합 세션** | 브레인이 쓴 통합 명세대로 메인 트리에 적용, 씬 연결, MCP 로 콘솔·Play Mode 확인, 브랜치 커밋 → PR | PR (머지는 사용자) |
+| 4. 통합 | **통합 세션** | 브레인이 쓴 통합 명세대로 메인 트리에 적용, 씬 연결, MCP 로 콘솔·Play Mode 확인, 브랜치 커밋 → PR → 사용자 승인 후 머지 | 머지된 PR (6-6 머지 규칙) |
+| 5. Jira 반영 | 통합 세션 → **Jira 관리 세션** | 머지 직후 통합 세션이 `[브레인] Jira 관리 세션` 에 메시지를 보낸다(머지된 PR 번호, 완료·진행 중으로 바뀔 항목, 근거 보고서 경로). Jira 세션이 관례대로 상태·설명을 갱신하고 바뀐 이슈 키를 답한다. Jira 세션이 없으면 통합 보고서에 같은 내용을 적고 브레인이 전달한다 | 갱신된 Jira 이슈 키 목록 (통합 보고서 끝에 첨부) |
 
-**단계 건너뛰기 금지.** 3단계 검증 없이 2단계 결과물을 바로 통합하지 않는다.
+**단계 건너뛰기 금지.** 3단계 검증 없이 2단계 결과물을 바로 통합하지 않는다. 5단계는 자동 동기화가 원칙이고, 라운드와 무관한 티켓(기획 협의 등)만 사용자가 Jira 세션에 직접 요청한다. 통합 명세에는 5단계용 항목(대상 이슈 키)을 브레인이 미리 적는다.
 
 ---
 
@@ -101,12 +104,13 @@
 
 | 클래스 | 위치 | 역할 |
 |---|---|---|
-| `PlayerController` | Jeong | 1인칭 이동·회전·헤드밥. `isUIActive` 가 true 면 조작 차단 + 커서 해제. `SetCursorLock`, `SetVerticalRotation`, `SetCameraHeight`, `GetVerticalRotation` |
+| `PlayerController` | Jeong | 1인칭 이동·회전·헤드밥. `IsBlocked`(= `isUIActive` ‖ `UIFocus.IsAnyOpen`) 면 조작 차단 + 커서 해제. 커서는 이 클래스만 만진다. `SetCursorLock`, `SetVerticalRotation`, `SetCameraHeight`, `GetVerticalRotation` |
+| `UIFocus` | Jeong | 정적 참조 카운트. UI·연출은 `isUIActive` 를 직접 쓰지 말고 `UIFocus.Acquire(this)`/`Release(this)`. `IsAnyOpen`, `Count`, `OnChanged` (PR #60) |
 | `Inter_Trigger` | Jeong | 심문석 트리거. Player 태그 진입 시 안내 UI, `E` 키로 `Inter_Manager.StartInterrogation()` |
-| `Inter_Manager` | Jeong | 심문 흐름. 플레이어 착석 연출 → 용의자 선택 UI → `SetSuspectArrived(true)` 수신 시 `Inter_UI` 오픈. `Update` 에서 UI 활성 상태를 보고 `playerController.isUIActive` 갱신 |
-| `SuspectEntrance` | Jeong | 용의자 이동·착석 애니메이션. `TriggerWalkToChair()` → 도착 후 `Inter_Manager.SetSuspectArrived(true)`. Animator 파라미터 `isWalking`, `isSitting`, `IsTalking`, `EmotionIndex`(0 normal,1 smirk,2 sad,3 nervous,4 angry,5 panic), 레이어 `UpperBodyTalk` |
+| `Inter_Manager` | Jeong | 심문 흐름. `StartInterrogation()` → 착석 연출 → 용의자 선택 UI → `SetSuspectArrived(true)` 수신 시 `Inter_UI` 오픈 → `EndInterrogation()`(닫기 버튼) → 용의자 퇴장·플레이어 기립·트리거 재활성. 심문 동안 `UIFocus` 를 한 번 쥐고 놓는다. 이벤트 `OnInterrogationStarted/Ended` |
+| `SuspectEntrance` | Jeong | 용의자 이동·착석·퇴장 애니메이션. `TriggerWalkToChair()` (시작 시 `ChatManager.BindSuspect(this)`) → 도착 후 `Inter_Manager.SetSuspectArrived(true)`. `TriggerLeaveChair()` → 기립·원위치·바인딩 해제. `SuspectId`(인스펙터 `suspectId`, 씬에서는 필수 입력: 컴포넌트가 모델 오브젝트 dancer/indian office woman/Ch31_nonPBR/Male Standing Pose/Ch22_nonPBR 에 붙어 있음). Animator 파라미터 `isWalking`, `isSitting`, `IsTalking`, `EmotionIndex`(0 normal,1 smirk,2 sad,3 nervous,4 angry,5 panic), 레이어 `UpperBodyTalk`, 상태 `Sit to Stand`(역재생) |
 | `Inter_UI` | Jeong | 심문 패널·BPM 표시. `SetupInterrogationUI(tension)`, `UpdateBPM(tension)`, `HideUI()`. `TensionToBPM` 은 서버의 `tensionToBpm` 과 동일 곡선 |
-| `ChatManager` | Jeong | 채팅 말풍선 생성, `POST /api/chat`, 응답의 emotion → Animator, tension → `Inter_UI.UpdateBPM`. `SetCurrentSuspect(id)`, `SelectItemForAttack(name,id)`, `ClearSelectedItem()` |
+| `ChatManager` | Jeong | 채팅 말풍선 생성, `POST /api/chat`, 응답의 emotion → 바인딩된 용의자(`BindSuspect`/`BoundSuspect`)의 Animator, tension → `Inter_UI.UpdateBPM`. 용의자별 대화 기록 보관. `SetCurrentSuspect(id)`, `ResetConversation()`, `ClearHistory(id)`, `SelectItemForAttack(name,id)`, `ClearSelectedItem()`, 이벤트 `OnResponseReceived/OnCaseResolved/OnEvidenceJudged` |
 | `SuspectManager` | Jiho | `GET /api/suspects` + `/interrogate-count` 로 고정 슬롯 채움. 심문 버튼 → `ChatManager.SetCurrentSuspect`, `POST /api/suspects/interrogate`, `SuspectEntrance.TriggerWalkToChair` |
 | `ItemInventoryManager`, `ItemSlot` | Jiho | `GET /api/inventory` 로 슬롯 바인딩. 슬롯 클릭 → `ChatManager.SelectItemForAttack`. `PostUseItem(itemId)` → `POST /api/inventory/use` |
 | `RoomInventoryManager` | Sleepyeon | 방별 아이템 탭·상세 팝업. 최상위 `ItemData`, `ItemResponse` DTO 를 정의 (Jiho 쪽은 중첩 클래스로 별도 정의) |
@@ -138,15 +142,15 @@
 - 코루틴 중지는 `StopCoroutine(Coroutine 핸들)` 을 쓴다. 문자열 `StopCoroutine("이름")` 은 `IEnumerator` 로 시작한 코루틴을 멈추지 못한다.
 - 서버 주소는 각 스크립트가 문자열로 들고 있다. 새 코드에서는 `[SerializeField] string serverBaseUrl` 로 빼되, 남의 스크립트의 주소는 건드리지 않는다.
 
-### 6-6. Git · PR 규칙 (2026-09-09 확정)
+### 6-6. Git · PR 규칙 (2026-09-09 확정, 머지 규칙 2026-09-11 개정)
 
-팀의 협업 방식은 Claude Code 도입 전과 같다: **브랜치에서 작업 → PR → 저장소 소유자(정서윤)가 테스트 후 머지.** GitHub Ruleset 으로 `main` 은 소유자만 갱신할 수 있고(직접 푸시·PR 머지), 팀원은 PR 만 올릴 수 있다.
+팀의 협업 방식은 Claude Code 도입 전과 같다: **브랜치에서 작업 → PR → 저장소 소유자(정서윤)가 테스트 후 머지.** GitHub Ruleset 으로 `main` 은 소유자만 갱신할 수 있고(직접 푸시·PR 머지), 팀원은 PR 만 올릴 수 있다. gh CLI 가 소유자 계정으로 로그인돼 있으므로 소유자 담당 PR 은 아래 머지 규칙에 따라 Claude 가 머지한다.
 
-- **`main` 에 직접 커밋하지 않는다.** 통합 세션도 마찬가지다. 통합 결과는 브랜치에 커밋하고 PR 로 올린 뒤 사용자가 에디터에서 확인하고 머지한다.
+- **`main` 에 직접 커밋하지 않는다.** 통합 세션도 마찬가지다. 통합 결과는 브랜치에 커밋하고 PR 로 올린 뒤 아래 머지 규칙대로 머지한다.
 - 브랜치 이름: `feat/<주제>`, `fix/<주제>`, `refactor/<주제>`, `docs/<주제>`. S2 워크트리 세션이 만드는 `claude/*` 브랜치는 통합 후 정리한다.
 - 커밋 메시지: 첫 줄 `[Feat] 한글 요약` 형식 (`[Fix]`, `[Refactor]`, `[Docs]`, `[Design]`). 본문에 변경 파일별 요약과 검증 방법. 마지막 줄 `Co-Authored-By: Claude ...`.
 - PR 은 `gh pr create --base main` 으로 만든다. 제목은 커밋 첫 줄과 같은 `[Feat] 한글 요약`. 본문은 팀 형식(`.github/pull_request_template.md`)을 그대로 따른다: 첫 줄 `_YYYY-MM-DD_` → `## 주요 변경 사항` (번호 + **굵은 항목명**, 아래 `-` 세부, 항목 사이 빈 줄) → `## 테스트 방법` → `## 주의 사항 및 참고`. 마지막 줄에 `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
-- PR 은 만들기만 하고 **머지는 사용자가 한다.** Claude 는 `gh pr merge` 를 실행하지 않는다.
+- **머지 규칙 (2026-09-11 확정).** Claude 가 머지하는 PR 은 **사용자 담당 범위(`Assets/Jeong/`, `Server/`, `Docs/`, `CLAUDE.md`)만 바꾸는 PR** 로 한정한다. 절차: 통합(또는 docs) 세션이 검증 결과(테스트 수, 기동·Play Mode 확인, 콘솔 에러 수, `git diff --stat origin/main` 범위)를 채팅에 보고 → 사용자가 채팅에서 "머지" 라고 승인 → `gh pr merge <번호> --merge --delete-branch --admin` 으로 머지 커밋 방식으로 머지하고 원격 브랜치를 지운다. `--admin` 은 보호를 끄는 것이 아니다. main 룰셋의 Restrict updates 규칙 때문에 모든 머지가 소유자 우회(bypass)로 처리되는데, GitHub 이 이런 PR 을 `BLOCKED` 로 표시해 gh 가 요청을 보내기 전에 멈추므로 우회 권한으로 시도하라고 알려 주는 플래그다(2026-09-11 확인, 룰셋 평가 기록상 UI 머지도 전부 bypass). `update` 규칙을 빼면 팀원도 머지할 수 있게 되므로 유지한다. `Docs/`·`CLAUDE.md` 만 바꾸는 `docs/*` PR 은 승인 없이 PR 생성 직후 머지해도 된다. **팀원 폴더(`Assets/Jiho/`, `Assets/Sleepyeon/`, `Assets/Yeonju/`)나 `Assets/Main/`·`Packages/`·`ProjectSettings/` 가 섞인 PR, 그리고 팀원이 올린 PR 은 지금처럼 사용자가 에디터에서 확인하고 직접 머지한다.** 승인은 PR 하나에 한 번이며 다음 PR 에 이어지지 않는다. 머지 후 메인 작업 트리는 통합 세션이 `git pull --ff-only` 로 맞춘다.
 - **브레인 세션은 코드·씬·프리팹·Packages 를 수정하지 않고, 코드 브랜치의 병합·충돌 해결·커밋·PR 도 하지 않는다.** 그런 요청이 오면 통합 세션으로 넘긴다고 먼저 말하고 넘긴다. 브레인이 커밋해도 되는 것은 `Docs/` 와 `CLAUDE.md` 뿐이며, 이때도 메인 작업 트리가 아니라 **자기 워크트리**(`git worktree add .claude/worktrees/docs-<주제> -b docs/<주제> origin/main`)에서 커밋·PR 한다. 같은 작업 트리를 두 세션(또는 GitHub Desktop)이 동시에 만지면 서로의 변경을 지운다 (2026-09-09 실제 발생, 브레인이 씬 충돌을 직접 해결한 위반 사례와 함께 추가).
 - 남의 폴더 파일이 PR 에 섞이면 안 된다. `git diff --stat origin/main` 으로 변경 범위를 PR 본문에 적는다.
 - gh CLI: `C:\Program Files\GitHub CLI\gh.exe` (2.100.0, 계정 yoonee123 로그인됨). 새 터미널에서는 `gh` 로 바로 실행된다.
