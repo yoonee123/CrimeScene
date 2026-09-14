@@ -56,6 +56,7 @@
 | `Specs/Harness_Session_Rules.md` | **하네스 A 단계 명세 (확정 2026-09-11)**: 세션 역할 선언(첫 메시지 접두어 → `.claude/.role`), 역할별 편집·git 경계 훅, 통합 명세 강제, 결정 경계 규칙, 검증 시나리오 T1~T35, 12장 후속 확정(S3 F1~F12·R3~R5·G10, 2026-09-14) | 브레인 세션 |
 | `Specs/Integration_2026-09-13_LoginPR75.md` | 지호 PR #75(로그인 씬) main 병합 충돌 해결 통합 지시: index.js v2 에 auth 라우터 이식, bcryptjs·jsonwebtoken 추가, Main_Scene 은 main 채택(잡음 확인 후), Logs 메타 제거, 머지는 사용자 | 브레인 세션 |
 | `Specs/Round6a_NotebookToggle.md` | 라운드 6a 명세: 슬립연 수첩 UI 를 Main_Scene 에 넣고 Tab 으로 토글. `NotebookToggle.cs`(Jeong) 인터페이스, UIFocus 연동, 입력창 보호, ESC 임시 조치, 씬 작업, 검증 V1~V9, 슬립연 전달 사항 | 브레인 세션 |
+| `Specs/Integration_2026-09-14_LoginRecoveryDeploy.md` | 고아 커밋 1ca7691(로그인 씬 UI 크기) 복구 PR + PR #75 EC2 배포 통합 지시. 편집 허용 파일 절 첫 적용 | 브레인 세션 |
 
 ## 읽는 순서
 
