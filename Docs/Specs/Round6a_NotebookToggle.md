@@ -1,6 +1,6 @@
 # 명세: 라운드 6a 수첩 UI 메인 씬 통합 + Tab 토글 (Round6a_NotebookToggle)
 
-- 작성: `[브레인] CrimeScene`, 2026-09-14. 상태: **확정** (사용자 지시 2026-09-14, 결정 3건은 브레인 권고대로).
+- 작성: `[브레인] CrimeScene`, 2026-09-14. 상태: **완료** (PR #87 머지 dd5faff, 통합 보고서 `Reviews/2026-09-14_Integration_NotebookToggle.md`). 결정 3건은 브레인 권고대로. 후속: 슬립연 전달 7장, `escapeBlockingPanels` 다른 패널 등록은 라운드 6 명세에서.
 - 목적: 슬립연의 수첩 UI(`NotebookManager`, `Noteebook_Canvas`)를 `Main_Scene` 에 넣고 **Tab 키**로 열고 닫는다.
 - 범위: S2 는 `Assets/Jeong/Scripts/NotebookToggle.cs` **한 파일**만 만든다. 씬 작업(캔버스 복사·참조 연결)은 통합 세션. `Assets/Sleepyeon/**` 는 읽기만 하고 수정하지 않는다(요청 사항은 7장).
 - 입력 근거: `Assets/Sleepyeon/SourceCode/NotebookManager.cs`(origin/main), `Docs/204_rooms_notebook.md`, `Assets/Jeong/Scripts/{UIFocus,PlayerController,Inter_Manager}.cs`, `Main_Scene` 캔버스 구성.
@@ -108,5 +108,6 @@ S3 는 코드 리뷰(포커스 동기화, null 처리, 코루틴 정지, `EventS
 
 1. **프리팹 갱신**: `Prefab/Noteebook_Canvas 1.prefab` 이 8/17 상태라 씬(9/1)과 다르다. 씬 기준으로 프리팹을 갱신(또는 새 프리팹 `Notebook_Canvas.prefab`)해 주면 메인 씬의 복사본을 프리팹 인스턴스로 교체한다.
 2. **메모 저장 미연결**: 씬의 `NotebookManager.memoInputs` 가 비어 있어 메모가 `PlayerPrefs` 에 저장·복원되지 않는다. 탭 순서대로 `TMP_InputField` 5개를 연결해야 한다. `notebookCloseClip` 도 비어 있다.
-3. **ESC 처리**: `OnGUI` 의 ESC 전역 소비(`e.Use()`)가 다른 UI 와 충돌한다. `[SerializeField] bool useEscToggle` 플래그를 두거나, 열기 키를 인스펙터로 빼 주면 우리 쪽 임시 조치(컴포넌트 비활성화)를 걷어낸다.
+   - (통합 시 확인, 2026-09-14) 씬의 메모 입력창은 **레거시 `UnityEngine.UI.InputField` 7개**라 `memoInputs`(`TMP_InputField[]`) 에 연결할 수 없다. 입력창을 `TMP_InputField` 로 교체하거나 `memoInputs` 타입을 바꿔야 메모 저장이 동작한다.
+3. **ESC 처리**: `OnGUI` 의 ESC 전역 소비(`e.Use()`)가 다른 UI 와 충돌한다. 우리 쪽 임시 조치로 `OnGUI` 를 끄면 `TMP_InputField` 가 ESC 에 원문을 복원하는 기본 동작도 되살아나므로(S3 R2), 플래그를 넣을 때 입력창 ESC 보호를 함께 고려해 달라. `[SerializeField] bool useEscToggle` 플래그를 두거나, 열기 키를 인스펙터로 빼 주면 우리 쪽 임시 조치(컴포넌트 비활성화)를 걷어낸다.
 4. `MouseInteractor1.cs` 파일명·클래스명 불일치, `CanvasMouseController` → `UIFocus` 이관은 이전 전달 사항 그대로.
