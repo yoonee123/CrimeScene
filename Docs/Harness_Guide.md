@@ -84,4 +84,6 @@ python .claude/hooks/role.py brain|s2|s3|integration
 .claude/harness.log
 ```
 
+브레인이 문서 PR 을 만들 때는 (1) `git worktree add`, (2) 그 안에서 편집·`git commit`·`git push`·`gh pr create`, (3) `gh pr merge <번호 문자열>` 을 **세 명령으로 나눈다.** 한 명령에 넣으면 훅이 새 워크트리를 아직 못 보고 main 커밋으로 판정하고, 번호가 변수면 머지 범위를 못 봐 막는다(Y-4).
+
 새 브레인 세션은 언제나 `Docs/Specs/Brain_Handoff_<날짜>.md` 3절의 첫 메시지를 붙여 넣어 시작한다.

@@ -1,6 +1,6 @@
 # 브레인 세션 인계 요약 (2026-09-11)
 
-- 작성: `[브레인] CrimeScene` (2026-09-09 개시 → 2026-09-11 Jira MCP 연결을 위해 교체, 라운드 5 완료·Jira 연동·하네스 A S3 까지 반영, 2026-09-11 마감)
+- 작성: `[브레인] CrimeScene` (2026-09-09 개시 → 2026-09-11 Jira MCP 연결을 위해 교체, 라운드 5·6a·로그인·하네스 A 통합까지 반영, 2026-09-14 마감)
 - 대상: 새 `[브레인] CrimeScene` 세션. **이 문서와 `CLAUDE.md` 만 읽고 시작한다.** 이전 대화는 가져오지 않는다. 문서 지도는 `Docs/README.md`. Jira 티켓 초안은 `Specs/Jira_Sprint_Draft_2026-09-11.md`.
 - 이전 인계: `Brain_Handoff_2026-09-09.md` (라운드 1 시점, 역사 참고용).
 
@@ -22,16 +22,15 @@
 
 ## 2. 진행 중 · 다음 작업 (우선순위순)
 
-**0. 하네스 A (세션 규율 훅) — S3 조건부 통합 판정, 브레인 검토 대기 (2026-09-11 저녁 마감 시점).**
-- 명세 `Specs/Harness_Session_Rules.md` 확정(PR #71). `CLAUDE.md` 2장 결정 경계, 4장 5단계 Jira 반영, 6-6 `--admin` 표준(PR #73) 반영 완료.
-- S2 결과: 워크트리 `.claude/worktrees/gifted-noether-b39305`, 브랜치 `claude/distracted-proskuriakova-602897`, 커밋 `38002cc`(구현)+`aad80f7`(보고서), base `f10d532`. 파일 `.claude/{harness.json,settings.json,hooks/{harness_lib,role,session_rules}.py,hooks/tests/test_session_rules.py}`, `.gitignore`, 보고서 `Reviews/2026-09-11_S2_HarnessA.md`. 테스트 44/44. 명세와 다르게 한 점 11건(보고서 3장).
-- S3 결과: 워크트리 `.claude/worktrees/lucid-lumiere-6b5a83`(S2 커밋 cherry-pick 됨), 보고서 `Reviews/2026-09-11_S3_HarnessA.md` **미커밋**. 테스트 44/44 재현, 훅 79~187ms, 설정 값 명세 일치. **판정: 조건부 통합.** 🔴 F1 `settings.json` matcher 가 `Bash` 뿐이라 데스크톱 앱 기본 셸인 **PowerShell 도구가 전부 우회**(실측) → `Bash|PowerShell` + 매핑. 🔴 F2 `git add … && git commit` 한 줄에서 add 전 상태의 `diff --cached` 를 봐 G4·G8 누락(실측), F3 `normcase` 소문자화로 `startswith("Assets/")` 실패(`harness_lib.py:880`). 🟡 F4~F12: Bash 파일 쓰기(`>`·히어독·`sed -i` 등 12종) 미검사 — auto 모드 지시와 충돌해 **정책 결정 필요**; 래퍼(`bash -c`·`python -c`·`npm run`) 뒤 git 미검사; `$( )`·백틱 안 미검사; `gh api` 머지 우회; `push -uf`·`+main`·`--mirror`; `stash save`; fail-open(git 실패·timeout 시 통과, `_GH_TIMEOUT` 10초 = 훅 timeout 경합); `--once` 토큰이 다른 규칙 차단에도 소비; 역할별 git 규칙이 프로젝트 밖 저장소(스크래치패드)에도 적용 — 정책 결정 필요. 🟢 10건. S2 11건 판정: 채택 8, 조건부 3((1) 해제 변수의 R1 건너뛰기는 s2·integration 만, (9) `git add -A` 미탐색은 F2 와 묶어, (11) exit 1 유지하되 예외 로그 + git 실패는 차단).
-- 실측 공통: `settings.json` 이 생기는 순간 그 세션에 훅 즉시 적용, SessionStart 미실행 세션은 `.claude/.session` 을 수동 생성(로그 세션 앞 8자 = 스크래치패드 폴더명) 후 `python .claude/hooks/role.py <역할>`. 훅 session_id ≠ 데스크톱 앱 세션 ID.
-- **다음 순서**: (a) 브레인이 S3 보고서 전문을 읽고 F4·F12 정책, F1·F2 수정 범위, 조건부 3건을 확정 → (b) `[S2 하네스A 후속]` 칩: 새 워크트리에서 `git cherry-pick 38002cc aad80f7` 후 F1·F2·F3(+채택된 🟡) 수정, 테스트 추가 → (c) `[S3 재검증]` → (d) 통합 명세 `Specs/Integration_<날짜>_HarnessA.md` (첫 항목 `- 대상 브랜치: feat/harness-session-rules`, Jira 대상 UNITY-198, 통합 세션 수동 확인 목록은 S2 보고서 6장, `CLAUDE.md` 6-8 초안 포함: 훅 위치·역할 선언·해제 변수·로그·기존 세션 재시작·후속 S2 는 cherry-pick·PowerShell 전용 PC 안내) → (e) 통합 세션.
-- Jira 관리 세션(칩 task_f9599820, 워크트리 `angry-bouman-25dcc4`, 변경 없음)은 첫 작업(4건 확인, UNITY-200 완료·UNITY-198 진행 중) 보고를 아직 브레인에 보내지 않았다. 다음 세션이 그 세션에 결과를 묻거나 Jira 를 직접 조회한다.
-
-
-라운드 5(서버 심문 엔진 v2)는 **머지·배포까지 끝났다.** S3 재검증은 사용자 결정으로 생략하고 통합 세션이 직접 검증했다(`npm test` 55/55, pm2 fork 래퍼로 `server.js` 기동, Main_Scene Play Mode 1세션: 8회 200 → 9번째 409, 콘솔 에러는 그 1건). 통합 보고서 `Reviews/2026-09-11_Integration_InterrogationEngineV2.md`, 수정 보고서 `Reviews/2026-09-11_S2_InterrogationEngineV2_Fix.md`.
+**0. 2026-09-14 상태 (하루 마감).**
+- **하네스 A 통합 완료**: PR #91(훅, 9f3a72e)·#92(통합 보고서). 메인 트리 `.claude/settings.json`·`harness.json`·`hooks/` 가 있으므로 **모든 세션에 훅이 적용된다.** 새 세션은 첫 메시지 접두어로 선언되고, 훅 통합 전에 열린 세션은 `.claude/.session` 을 `python -c` 로 만든 뒤 `python .claude/hooks/role.py <역할>`. 사용법 `CLAUDE.md` 6-8, `Docs/Harness_Guide.md`. **사용자 할 일**: `.claude/settings.json` `permissions.allow` 에 `Bash(ssh crimescene-ec2 *)`·`Bash(ssh ubuntu@15.165.65.99 *)` 두 줄 직접 추가(세션들의 분류기가 권한 편집을 거부, 브레인이 대신 넣지 않음). 재시작 세션에서 확인할 것: R4 브레인 칩 배포 통과, SessionStart 문구, 재선언 exit 2 표시(통합 보고서 4장 1·5·7).
+- **이월(명세 12-7 에 추가할 것)**: Y-1 `cp`·`scp` 원본 `.pem`, Y-2 `sftp`·`rsync`·`plink`, **Y-3** 브레인이 메인 트리에서 `git pull` 이 통과함(G7 은 checkout/merge 만 → `pull` 추가), **Y-4** 한 명령에서 `git worktree add … && cd <새 워크트리> && git commit` 을 하면 판정 시점에 폴더가 없어 메인 트리로 보고 G3 차단, `gh pr merge "$N"` 처럼 번호가 변수면 G6 차단(브레인 첫 실전, 2026-09-14) → 브레인은 워크트리 생성·커밋·머지를 **명령 세 개로 나누고 PR 번호는 문자열로** 쓴다(가이드 반영). 훅은 `git worktree add <경로>` 조각 이후의 `cd <경로>` 를 새 트리로 인정하도록 개선 후보. **Y-5** 역할 파일이 트리별(`<cwd 트리>/.claude/.role`)이라 브레인이 새 docs 워크트리에 들어갈 때마다 미선언이 된다(G7 차단 실측) → 워크트리마다 `.session`+`role.py brain` 을 다시 해야 한다. 개선 후보: 역할을 세션 시작 트리(`CLAUDE_PROJECT_DIR`)의 `.role` 에서도 찾되 세션 ID 가 같을 때만 인정.
+- **라운드 6a 수첩 Tab 토글 완료**: PR #87(dd5faff)·#88. 슬립연 전달 표 `Reviews/2026-09-14_Integration_NotebookToggle.md` 5장(프리팹 갱신, 메모 입력창 레거시 InputField 7개, ESC 플래그). 사용자 수동 확인은 Tab 열기만 명시됨.
+- **로그인(PR #75) 라운드 완료**: 충돌 해결·머지·EC2 배포(JWT_SECRET 추가)·고아 커밋 복구 PR #81 머지. 미완: `users` 테이블 DDL(지호), `Login.unity` 빌드 씬 목록.
+- **Jira**: `[브레인] Jira 관리 세션 2` 칩(task_c2cb990d)이 밀린 반영 5건(UNITY-200 완료, UNITY-198 진행 중+A 완료 코멘트, 로그인 완료, 수첩 신규 티켓, 스프린트 현황)을 처리한다. 회신 키를 로그인 보고서 8장·수첩 보고서 6장에 브레인이 옮긴다.
+- **409 원인 확정**: 라운드 4 초기화 버튼이 v2 `reset`(세션 포함 전체 초기화)을 불러 이후 채팅 409. 라운드 6 결정 항목(권고 (a) 클라이언트가 초기화 후 start 재호출).
+- SSH: 사용자 `~/.ssh/config` 별칭 `crimescene-ec2`(키는 `C:\Unity\Docs\` 아래, 저장소 밖). EC2 SG 22 소스는 배포 문제 생기면 점검(사용자 결정).
+- 워크트리: `gifted-noether`(Jira 세션 2 사용 중), `agitated-hamilton`·`angry-bouman`·`lucid-lumiere`(내용 main 반영, 세션 보관됨 → 제거 가능), 빈 폴더 `beautiful-cerf`·`bold-lamport`·`hopeful-knuth`(앱 재시작 후 삭제).
 
 1. **라운드 6 클라이언트 v2 대응 명세** (Jira UNITY-196, `Interrogation_Engine_v2.md` 6장 + 이월 F7 + 관찰 a·b·c). 브레인이 `Specs/Round6_ClientV2.md` 초안을 쓰고 사용자 확정 후 S2 배포. 범위(Jeong): `ChatManager` 응답 신규 필드(`questions_left`, `evidence_left`, `leaked`, `session_active`, `evidenceRejected`) 파싱, 409 를 통신 실패와 구분해 "질문 소진" 안내, 서버 `bpm` 을 `Inter_UI` 에 전달, `ResetTension` 응답의 `tension` 사용(로컬 `DefaultTension` 10 제거), 증거 첨부 시 `message` 를 순수 텍스트로; `Inter_UI` 남은 질문·증거 카운터, 누설 턴 스파이크; `Inter_Manager` 닫기 시 `POST /api/interrogation/end`. 전달(Jiho): `SuspectManager` start 응답 대기·409 시 버튼 비활성, 슬롯 "N번 심문" 재조회. ⚠ Stopwatch 를 세션 타이머로 쓸지는 미정.
 2. **압박 포인트·비밀 사다리 확정** (UNITY-193): S2 보고서 4장 표를 사용자가 다듬고, F4 한 글자 키워드·F6 추론 문구도 함께 검토. 확정값을 `Server/data/suspects.js` 로 반영하는 것은 통합 세션 몫(서버 PR).
@@ -47,5 +46,5 @@
 ```
 역할: [브레인] CrimeScene 오케스트레이션 세션. 기획·명세·세션 배포·검토만 한다. 코드·씬은 읽기만 하고 수정·병합·커밋하지 않는다 (CLAUDE.md 2장·6-6). 문서는 docs/<주제> 워크트리에서만 커밋하고, 푸시 전에 해당 PR 머지 여부를 확인한다.
 먼저 C:\Unity\Workspace\CrimeScene\CLAUDE.md 와 Docs\Specs\Brain_Handoff_2026-09-11.md 를 읽는다.
-첫 작업: (1) 인계 2절 0번 하네스 A: S3 보고서(.claude/worktrees/lucid-lumiere-6b5a83/Docs/Reviews/2026-09-11_S3_HarnessA.md)를 읽고 F4·F12 정책과 F1·F2 수정 범위, S2 11건 중 조건부 3건을 내게 확인받은 뒤 [S2 하네스A 후속] 칩을 배포한다. (2) Jira 관리 세션의 첫 작업 결과를 확인한다. 라운드 6 클라이언트 v2 명세는 하네스 A 통합 뒤에 시작한다.
+첫 작업: (1) 훅이 켜져 있으니 `python .claude/hooks/role.py status` 로 이 세션의 역할 선언을 확인하고, 첫 칩 배포에서 R4 가 통과하는지 본다. (2) 인계 2절 1번 라운드 6 클라이언트 v2 대응 명세 초안(Specs/Round6_ClientV2.md)을 쓴다 — 409/초기화 버튼 결정(a안 권고), escapeBlockingPanels 다른 패널 등록, 6장 항목 전부 — 내게 확정을 받는다. (3) Jira 관리 세션 2 의 회신을 보고서에 옮긴다. 브레인은 워크트리 생성·커밋·머지를 세 명령으로 나누고 PR 번호는 문자열로 쓴다(Y-4).
 ```
