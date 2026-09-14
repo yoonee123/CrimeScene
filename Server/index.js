@@ -17,6 +17,7 @@ import {
 import { createStateStore } from "./lib/state.js";
 import { RESPONSE_SCHEMA, buildSystemPrompt, buildUserPrompt, playerTurnText, parseModelResponse } from "./lib/prompt.js";
 import { SUSPECTS, SUSPECT_IDS, resolveSuspectId, getSuspect, getSecretLadder, getEvidenceTier } from "./data/suspects.js";
+import createAuthRouter from "./routes/auth.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -378,6 +379,9 @@ export function createApp({ store, generate, pool = null, random = Math.random, 
     const app = express();
     app.use(express.json());
     app.use(cors());
+
+    // 로그인·회원가입 라우터 (Server/routes/auth.js, PR #75). DB 풀은 createApp 에 주입된 것을 쓴다.
+    app.use("/api/auth", createAuthRouter(pool));
 
     const startHandler = createStartHandler({ store, pool, logger });
     app.post("/api/interrogation/start", startHandler);
