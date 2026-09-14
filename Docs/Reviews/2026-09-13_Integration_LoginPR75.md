@@ -92,3 +92,24 @@ pm2 restart crime-server && pm2 logs crime-server --lines 20 --nostream
 ## 8. Jira
 
 `[브레인] Jira 관리 세션` 에 2026-09-14 메시지 전달(머지 커밋, 미완 항목, 4장 관찰). 세션이 오프라인이라 회신 대기. 갱신된 이슈 키: (회신 후 추가)
+
+---
+
+## 9. 배포 결과 (2026-09-14, 사용자 수동 실행)
+
+통합 세션의 ssh 가 권한 분류기에 막혀 6장 명령을 사용자가 직접 실행했다(브레인 세션 경유 보고).
+
+| 단계 | 결과 |
+|---|---|
+| `git pull --ff-only` | `0419635` |
+| `npm ci` | `bcryptjs`·`jsonwebtoken` 설치 확인 |
+| `pm2 restart crime-server` | online, 재시작 카운트 2. 첫 시도는 `npm ci` 없이 재시작해 `ERR_MODULE_NOT_FOUND bcryptjs` 로 죽었다가 재설치 후 정상 |
+| `JWT_SECRET` | `.env` 에 넣었는지 **⚠ 확인 필요**. 없으면 `auth.js` 기본값 `'your_jwt_secret_key'` 로 토큰이 서명되므로 `echo JWT_SECRET=$(openssl rand -hex 32) >> Server/.env && pm2 restart crime-server` |
+
+외부 확인(통합 세션, 2026-09-14): `POST /api/auth/login {}` → 400 `{"success":false,"message":"아이디와 비밀번호를 입력해주세요."}`, `GET /api/interrogation/state/swan` → 200, `GET /api/suspects` → 200, `/` → "심문 엔진 v2" 기동 문구. `users` 테이블은 아직 없으므로 `/api/auth/register` 등 DB 접근 경로는 500 (지호 DDL 대기).
+
+## 10. 고아 커밋 복구 PR #81
+
+- 배경: 사용자가 2026-09-14 12:39 메인 트리 `feat/Login-page` 에 커밋한 `1ca7691 "Size change"` 가 푸시되지 않은 채 PR #75 머지·브랜치 정리로 빠졌다. 명세 `Docs/Specs/Integration_2026-09-14_LoginRecoveryDeploy.md`.
+- 처리: 워크트리에서 `fix/login-scene-size` 를 origin/main 에서 만들고 `git cherry-pick -n 1ca7691`. `Assets/Jiho/Login.unity` 만 남기고(UI 4개 `m_LocalScale` 1 → 2.868, `m_AnchoredPosition` 조정, +8/-8) TMP 폰트 폴백 에셋은 제외. 명세의 에셋 경로 `Assets/TextMesh Pro/...` 가 실제 `Assets/etc/TextMesh Pro/...` 와 달라 첫 커밋 `0082054` 에 섞였고, force push 대신 되돌림 커밋 `5a44e17` 을 추가해 순 변경을 Login.unity 1개로 맞췄다(명세 경로는 PR #82 로 수정됨).
+- PR: https://github.com/yoonee123/CrimeScene/pull/81 — MERGEABLE, **미머지**. `Assets/Jiho/` 변경이라 사용자가 에디터에서 Login 씬 UI 크기를 확인한 뒤 직접 머지한다. 에디터 MCP 확인은 메인 트리가 `main` 이라 변경본을 열 수 없어 미실행.
