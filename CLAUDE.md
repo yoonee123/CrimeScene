@@ -161,3 +161,15 @@
 - 컴파일 확인: `refresh_unity` 후 `read_console` 로 에러 유무 확인
 - 런타임 확인: `manage_editor` 로 Play Mode 진입 후 `read_console`
 - 리뷰 에이전트는 코드 읽기만으로 끝내지 말고 위 중 하나 이상을 실제로 실행해 결과를 보고한다. 워크트리에서는 MCP를 쓸 수 없으므로, 그 경우 배치모드 컴파일(`Unity.exe -batchmode -quit -nographics -projectPath <워크트리> -logFile <로그>`)로 대체한다.
+
+### 6-8. 세션 규율 훅 (하네스 A, 2026-09-14)
+
+세션 역할 경계를 훅으로 강제한다. 명세 `Docs/Specs/Harness_Session_Rules.md`, 사용법 `Docs/Harness_Guide.md`.
+
+- **역할 선언**: 첫 메시지를 `역할: [브레인]` / `[S2 <모듈>]` / `[S3 검증]` / `[통합]` 으로 시작하면 `UserPromptSubmit` 훅이 `<트리>/.claude/.role` 에 세션 ID 와 함께 기록한다. 미선언 세션은 저장소 안 편집·git 쓰기가 전부 막힌다. 접두어를 빠뜨렸거나 훅이 세션 도중 생긴 경우: `.claude/.session` 에 세션 ID(`harness.log` 앞 8자 또는 스크래치패드 폴더명)를 `python -c` 로 쓴 뒤 `python .claude/hooks/role.py <brain|s2|s3|integration>`. 역할 변경은 새 세션.
+- **막는 것**: 역할 밖 경로 편집(R1), `.unity`·`.prefab`·`.meta` 텍스트 편집(C1), 팀원 폴더·`Packages`·`ProjectSettings`(C2·C3), `.env`·`.pem`(C4·G10), 맨 `git stash`(G1), 파괴적 git(G2), `main` 커밋(G3), 설정·팀원 폴더 스테이징(G4), 역할별 git 권한(G7), 통합 명세 없는 코드 커밋(G8: 명세 첫 항목 `- 대상 브랜치:`), git 조회 실패 시 커밋·푸시(G9), 범위 밖 PR 머지(G6), 통합 세션의 명세 `## 편집 허용 파일` 밖 편집(R3), 브레인 외 칩 배포(R4), `ssh`·`scp` 는 통합 역할·EC2 호스트만(G11). Bash·PowerShell 도구의 파일 쓰기(`>`·`sed -i`·`cp` 등)와 래퍼(`bash -c`·`$( )`·`npm run`)도 같은 규칙으로 본다.
+- **못 막는 것**: 세션이 결정성 질문에 답해 버리는 것(2장 결정 경계 문구로), 사용자가 GitHub Desktop 으로 메인 트리에 커밋하는 것(R5 는 안내만: 통합 세션이 메인 트리를 다른 브랜치로 두면 `.claude/.integration_lock` 이 생기고 다른 세션 프롬프트에 경고가 뜬다).
+- **해제**: 셸 환경변수 `HARNESS_DISABLE=1`(전체), `HARNESS_ALLOW_SCENE_EDIT` / `_TEAM_PATHS` / `_PROJECT_CONFIG` / `_CLEANUP` / `_MERGE_SCOPE`, `HARNESS_SKIP_SPEC_CHECK`. 1회용은 `python .claude/hooks/role.py allow <규칙> --once`. 해제는 사용자가 셸에서 켜는 것이고 세션이 스스로 켜지 않는다.
+- **로그**: `<트리>/.claude/harness.log`(탭 구분: 시각·세션·역할·도구·대상·ALLOW|BLOCK|ERROR·규칙). 브레인이 라운드 회고에 쓴다.
+- **파일**: `.claude/settings.json`(훅 등록·`permissions`), `.claude/harness.json`(경로·역할 표, `harness.local.json` 으로 개인 덮어쓰기), `.claude/hooks/*.py`(Python 3 표준 라이브러리만), 테스트 `python -m unittest discover -s .claude/hooks/tests`. 훅은 세션 시작 트리(`CLAUDE_PROJECT_DIR`)의 것이 실행되고, 상태 파일은 입력 `cwd` 의 저장소 루트에 쓴다.
+- **주의**: 메인 트리에 `settings.json` 이 생기거나 워크트리에서 cherry-pick 으로 들어오면 그 세션에 훅이 **즉시** 붙는다. 훅 통합 전에 열려 있던 세션은 재시작하거나 위 수동 선언을 한다. Git Bash 가 없는 PC 는 `settings.local.json` 훅 항목에 `"shell": "powershell"`. 후속 S2 는 이전 S2 워크트리를 고치지 못하므로(R2) 새 워크트리에서 `git cherry-pick <이전 커밋>` 후 작업한다. 이월: `cp`·`scp` 원본의 `.pem` 검사, `sftp`·`rsync`·`plink`(명세 12-7).

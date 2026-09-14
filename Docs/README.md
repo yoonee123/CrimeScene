@@ -58,6 +58,7 @@
 | `Specs/Round6a_NotebookToggle.md` | 라운드 6a 명세: 슬립연 수첩 UI 를 Main_Scene 에 넣고 Tab 으로 토글. `NotebookToggle.cs`(Jeong) 인터페이스, UIFocus 연동, 입력창 보호, ESC 임시 조치, 씬 작업, 검증 V1~V9, 슬립연 전달 사항 | 브레인 세션 |
 | `Specs/Integration_2026-09-14_LoginRecoveryDeploy.md` | 고아 커밋 1ca7691(로그인 씬 UI 크기) 복구 PR + PR #75 EC2 배포 통합 지시. 편집 허용 파일 절 첫 적용 | 브레인 세션 |
 | `Specs/Integration_2026-09-14_NotebookToggle.md` | 라운드 6a 통합 지시: S2 dd5da01·S3 2a0ebbe 채택, 슬립연 씬에서 수첩 캔버스 복사·조정(Panel 비활성, sortingOrder 10, EventSystem 삭제), NotebookToggle 연결, Inter_Manager ESC 차단 목록, V1~V9, 승인 후 머지, Jira 신규 티켓 | 브레인 세션 |
+| `Specs/Integration_2026-09-14_HarnessA.md` | 하네스 A 통합 지시: S2 후속 4커밋 + S3 재검증 보고서, 편집 허용 파일, 훅 즉시 적용 시 역할 선언, permissions.allow 두 줄은 사용자 승인, 머지 후 세션 재시작 안내·R5/G11 실측·워크트리 정리 | 브레인 세션 |
 
 ## 읽는 순서
 

@@ -105,6 +105,7 @@
 | G4 | `git add`·`git commit` 시 스테이징(인자 또는 `git diff --cached --name-only`)에 `Packages/`, `ProjectSettings/`, 팀원 폴더 포함 | 차단 | `HARNESS_ALLOW_PROJECT_CONFIG=1` / `HARNESS_ALLOW_TEAM_PATHS=1` |
 | G5 | `git worktree remove`·`git branch -D` 를 브레인·S2·S3 가 실행 | 차단 (정리는 통합 세션) — 단 브레인은 `docs-*` 워크트리와 `docs/*` 브랜치는 허용 | `HARNESS_ALLOW_CLEANUP=1` |
 | G6 | `gh pr merge <n>`: `gh pr view <n> --json files,headRefName,baseRefName` 으로 변경 파일을 읽어, `owner_paths`(`Assets/Jeong/`, `Assets/Tests/`, `Server/`, `Docs/`, `CLAUDE.md`, `.claude/`, `.gitignore`) 밖의 파일이 하나라도 있으면 | 차단. "팀원 폴더·`Assets/Main`·`Packages`·`ProjectSettings` 가 섞인 PR 은 사용자가 직접 머지" 표시. 번호 없이 호출하면 차단. 통과 시 `harness.log` 에 PR 번호·브랜치·파일 수 기록 | `HARNESS_ALLOW_MERGE_SCOPE=1` |
+| G9 | git 조회(브랜치·스테이징) 실패 또는 timeout 시 `git commit`·`push`·`gh pr merge`·`gh pr create` | 차단 + `harness.log` `ERROR` (12-2 F10, 2026-09-14 확정) | `HARNESS_DISABLE` 만 |
 
 ### 4-2. 역할별
 
@@ -314,3 +315,12 @@ T25 PowerShell 도구 `git push`(s2) 차단 / T26 `git add Assets/Jeong/A.cs && 
 ### 12-6. 통합 명세 템플릿 변경
 
 `Integration_*.md` 머리 항목: `- 대상 브랜치: <branch>`, `- 대상 이슈: <UNITY-n>`, 그리고 `## 편집 허용 파일` 절(R3). 브레인이 앞으로 모든 통합 명세에 넣는다.
+
+### 12-7. 이월 (S3 재검증 2026-09-14, 명세 밖 🟡 2건 — 하네스 B 또는 다음 후속에서)
+
+| # | 내용 | 결정 |
+|---|---|---|
+| Y-1 | `cp`·`scp` 의 **원본** 인자에 `.pem`·`.ppk` 검사가 없어 키 파일을 저장소 폴더나 원격으로 복사할 수 있다 | 이월. C4 를 "명령 인자 어디에든 비밀 확장자가 있으면 차단"으로 확장 |
+| Y-2 | G11 이 `ssh`·`scp` 만 봐서 `sftp`·`rsync -e ssh`·`plink` 은 전 역할 통과 | 이월. G11 대상 명령에 추가 |
+
+S3 재검증 결과: 65/65, F1~F12 전부 해소, R3·R4·R5·G11·F1·F4 실측 통과. 통합 명세 `Integration_2026-09-14_HarnessA.md`.
