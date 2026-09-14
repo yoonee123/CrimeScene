@@ -261,3 +261,55 @@
 
 - 2026-09-11 초안 → 같은 날 확정. 결정: 통합 명세는 시간 조건 대신 `대상 브랜치:` 매칭(4-3); `gh pr merge` 범위 검사 G6 + `permissions.allow`; S2 는 자기 `claude/*` 브랜치 커밋 허용, 푸시·PR 불가; Unity MCP 호출 검사 제외; PowerShell 은 `CLAUDE.md` 6-8 안내만; 결정 경계 문구는 이 명세와 같은 PR 에서 `CLAUDE.md` 2장에 반영.
 - 구현 중 실측으로 확정할 것: `UserPromptSubmit` 입력의 프롬프트 필드명과 exit 2 표시 위치 (S2 보고서에 기록).
+
+---
+
+## 12. 후속 수정 확정 (2026-09-14, S3 보고서 `Reviews/2026-09-11_S3_HarnessA.md` 반영)
+
+S3 판정(조건부 통합)과 2026-09-11~14 운영에서 드러난 구멍을 반영해 아래를 **확정**한다. `[S2 하네스A 후속]` 이 구현하고 `[S3 재검증]` 뒤 통합한다.
+
+### 12-1. S3 🔴 (통합 차단)
+
+| # | 확정 |
+|---|---|
+| F1 | `settings.json` PreToolUse matcher 를 `Bash\|PowerShell` 로. `session_rules.py` 는 `PowerShell` 도구의 `command` 를 Bash 와 같은 4장 규칙으로 판정한다. PowerShell 문법 차이(`;`·`\|` 분리, `&&` 없음)는 조각 분리기에 반영 |
+| F2·F3 | `git add <경로들> && git commit` 한 줄에서 add 인자를 **가상 스테이징 집합**에 더해 G4·G8 을 판정한다. `git add .`·`-A`·`--all` 은 `git status --porcelain` 으로 목록을 구한다(S3 실측 27~32ms). 경로 비교는 원본 대소문자를 유지한 채 `normcase` 는 비교용으로만 쓴다(`harness_lib.py:880` 버그 수정) |
+
+### 12-2. S3 🟡 결정
+
+| # | 결정 |
+|---|---|
+| F4 Bash 파일 쓰기 | **적용한다.** `>`·`>>`·`tee`·`sed -i`·`cp`·`mv`·`rm`·`git rm`·`git checkout -- <경로>`·`git restore` 의 **대상 경로**에 3장 편집 규칙(공통 차단 + 역할별 허용)을 그대로 적용. 브레인이 `Docs/` 에 히어독으로 쓰는 것은 허용 경로라 통과하므로 auto 모드 지시와 충돌하지 않는다. 히어독 본문은 판정하지 않는다(리다이렉션 대상만 본다) |
+| F5 래퍼 | `bash -c`·`sh -c`·`python -c`·`eval`·`env`·`command`·`exec`·`time`·`nohup`·`xargs` 뒤 문자열도 재귀적으로 조각 분리해 판정한다. `npm run <script>` 는 `package.json` 의 해당 스크립트 문자열을 읽어 판정한다(없으면 통과) |
+| F6 치환 | `$( )`·백틱 안, `{ }`·`if/for/while` 뒤도 조각으로 본다 |
+| F7 `gh api` 머지 | `gh api` 인자에 `pulls/<n>/merge` 또는 `mergePullRequest` 가 있으면 전 역할 차단. 머지는 `gh pr merge` 로만 |
+| F8 push 변형 | `-uf`·`-fu` 같은 결합 플래그, `+<ref>`, `--mirror`, `--force-with-lease` 도 G2 |
+| F9 | `git stash save` 는 맨 `stash` 와 동일하게 G1 |
+| F10 fail-open | **git 조회 실패·timeout 시 커밋·푸시·머지는 차단**(브랜치를 모르면 안전 쪽). 훅 내부 예외는 exit 1 유지하되 `harness.log` 에 `ERROR` 로 남긴다. `_GH_TIMEOUT` 은 8초, 훅 timeout 은 15초로 경합 제거 |
+| F11 | `--once` 토큰은 그 규칙이 실제로 차단 사유였을 때만 소비한다 |
+| F12 프로젝트 밖 저장소 | 역할별 git 규칙(4-2)과 4-3·G6 는 **대상 트리가 CrimeScene 저장소(메인 트리 또는 `.claude/worktrees/*`)일 때만** 적용. 다른 저장소·임시 저장소는 G1·G2 만 적용 |
+
+### 12-3. S2 "명세와 다르게 한 점" 조건부 3건
+
+| # | 결정 |
+|---|---|
+| (1) 해제 변수의 R1 건너뛰기 | `s2`·`integration` 역할에서만. `brain`·`s3`·미선언은 해제 변수가 있어도 R1 유지 |
+| (9) `git add -A` 미탐색 | F2 와 함께 `git status --porcelain` 사용으로 대체 |
+| (11) 예외 exit 1 | F10 대로 |
+
+### 12-4. 운영에서 추가된 규칙
+
+| # | 규칙 | 근거 |
+|---|---|---|
+| **R3** | `integration` 역할은 **현재 브랜치의 통합 명세(`대상 브랜치:` 일치)에 적힌 파일 경로만** Edit/Write/Bash 쓰기 할 수 있다. 명세에 `## 편집 허용 파일` 절(경로 목록, glob 허용)을 두고 훅이 읽는다. 절이 없으면 `Docs/**` 만 허용. 씬(`Assets/Main/*.unity`)은 어차피 C1 로 텍스트 편집 불가 | 통합 세션이 명세 밖 코드를 새로 쓰는 것을 훅이 막지 못함(2026-09-14 409 사례에서 드러남) |
+| **R4** | `mcp__ccd_session__spawn_task`(칩 배포)는 `brain` 역할만. matcher `mcp__ccd_session__spawn_task` 로 PreToolUse 에 걸고, 다른 역할은 차단하며 "배포는 브레인 세션" 을 표시 | S2 가 S3 칩을 직접 배포(2026-09-14) |
+| **R5** | 통합 세션이 메인 트리에서 `main` 이외 브랜치를 체크아웃한 상태를 `<메인 트리>/.claude/.integration_lock` 에 기록(브랜치·세션 ID·시각)하고, `main` 으로 돌아오면 지운다. `SessionStart`·`UserPromptSubmit` 훅은 이 파일이 있으면 "메인 트리가 통합 중(<브랜치>)이니 거기서 커밋하지 말 것" 을 컨텍스트로 출력한다. GitHub Desktop 은 막지 못하므로 안내용 | 사용자의 메인 트리 커밋 `1ca7691` 고아(2026-09-14) |
+| G10 | `.gitignore` 에 `*.pem`·`*.ppk` 추가(이 라운드의 `.gitignore` 변경에 포함). 훅 C4 는 `.pem`·`.ppk` 편집·스테이징도 차단 | EC2 키 배포 시작(2026-09-13) |
+
+### 12-5. 테스트 추가
+
+T25 PowerShell 도구 `git push`(s2) 차단 / T26 `git add Assets/Jeong/A.cs && git commit`(integration, 명세 없음) G8 차단, `git add .` 포함 / T27 `echo x > Assets/Jiho/A.cs`(s2) C2 차단, `cat <<EOF > Docs/Specs/A.md`(brain) 허용 / T28 `bash -c "git push"`(s2) 차단 / T29 `gh api repos/x/pulls/1/merge -X PUT` 차단 / T30 git 실행 실패 주입 시 commit 차단 + 로그 ERROR / T31 스크래치패드 임시 저장소에서 s3 `git commit` 허용 / T32 R3: integration 이 명세 목록 밖 `Assets/Jeong/ChatManager.cs` Edit 차단, 목록 안 파일 허용 / T33 R4: s2 의 `spawn_task` 차단, brain 허용 / T34 R5: lock 파일 있을 때 prompt 훅 출력에 브랜치명 / T35 `.pem` Write·`git add` 차단.
+
+### 12-6. 통합 명세 템플릿 변경
+
+`Integration_*.md` 머리 항목: `- 대상 브랜치: <branch>`, `- 대상 이슈: <UNITY-n>`, 그리고 `## 편집 허용 파일` 절(R3). 브레인이 앞으로 모든 통합 명세에 넣는다.

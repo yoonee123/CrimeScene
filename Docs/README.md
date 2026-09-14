@@ -21,6 +21,7 @@
 | 파일 | 내용 | 담당 |
 |---|---|---|
 | `SUMMARY.md` | 프로젝트 한 장 요약 | 전원 |
+| `Harness_Guide.md` | **하네스 가이드(5분)**: 세션 4종·첫 메시지 접두어, 무엇을 어느 세션에 말하나, 5단계 흐름, 메인 트리·워크트리, 훅이 막는 것·못 막는 것, 실제 실수 7건, 치트시트 | 정서윤 |
 | `100_game_design.md` | 사건·용의자·증거·긴장도 룰 — 게임의 정답 정의 | 전원 (⚠ 다수) |
 | `201_common.md` | 폴더 소유권, 통합 씬, 공유 데이터 계약, 서버 주소, Git·MCP 규칙 | 통합(정서윤) |
 | `202_interrogation.md` | 심문 흐름·채팅·용의자 애니메이션·플레이어 | 정서윤 (`Assets/Jeong`) |
@@ -52,7 +53,7 @@
 | `Reviews/2026-09-11_Integration_round4.md` | 라운드 4 통합 보고 (씬 버튼 3건, Play Mode 시나리오 1~4, PR #65) | 통합 |
 | `Reviews/2026-09-11_DB_Requests.md` | DB 담당 협의 사항: 증거 연관도 표·심문 상태 테이블 DDL 초안, 실데이터 불일치 8건(`fire extinguisher` 공백, room_id 5종 vs 4종, 인물명, `is_takeable` 부재 등), schema.sql 요청 | 브레인 세션 |
 | `Specs/Interrogation_Engine_v2.md` | **심문 엔진 v2 명세**: 세션 2회·질문 N회, 압박 포인트 기반 점수(−10~+20), 증거 배율 공식, 비밀 사다리·주사위, 전체 대화 기록, LLM 1회 호출, 세션·지목 API, 라운드 분할(5-A/5-B/5-C/6/7) | 브레인 세션 |
-| `Specs/Harness_Session_Rules.md` | **하네스 A 단계 명세 (확정 2026-09-11)**: 세션 역할 선언(첫 메시지 접두어 → `.claude/.role`), 역할별 편집·git 경계 훅, 통합 명세 강제, 결정 경계 규칙, 검증 시나리오 T1~T21, ⚠ 5건 | 브레인 세션 |
+| `Specs/Harness_Session_Rules.md` | **하네스 A 단계 명세 (확정 2026-09-11)**: 세션 역할 선언(첫 메시지 접두어 → `.claude/.role`), 역할별 편집·git 경계 훅, 통합 명세 강제, 결정 경계 규칙, 검증 시나리오 T1~T35, 12장 후속 확정(S3 F1~F12·R3~R5·G10, 2026-09-14) | 브레인 세션 |
 | `Specs/Integration_2026-09-13_LoginPR75.md` | 지호 PR #75(로그인 씬) main 병합 충돌 해결 통합 지시: index.js v2 에 auth 라우터 이식, bcryptjs·jsonwebtoken 추가, Main_Scene 은 main 채택(잡음 확인 후), Logs 메타 제거, 머지는 사용자 | 브레인 세션 |
 | `Specs/Round6a_NotebookToggle.md` | 라운드 6a 명세: 슬립연 수첩 UI 를 Main_Scene 에 넣고 Tab 으로 토글. `NotebookToggle.cs`(Jeong) 인터페이스, UIFocus 연동, 입력창 보호, ESC 임시 조치, 씬 작업, 검증 V1~V9, 슬립연 전달 사항 | 브레인 세션 |
 
