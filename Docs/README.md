@@ -54,6 +54,7 @@
 | `Specs/Interrogation_Engine_v2.md` | **심문 엔진 v2 명세**: 세션 2회·질문 N회, 압박 포인트 기반 점수(−10~+20), 증거 배율 공식, 비밀 사다리·주사위, 전체 대화 기록, LLM 1회 호출, 세션·지목 API, 라운드 분할(5-A/5-B/5-C/6/7) | 브레인 세션 |
 | `Specs/Harness_Session_Rules.md` | **하네스 A 단계 명세 (확정 2026-09-11)**: 세션 역할 선언(첫 메시지 접두어 → `.claude/.role`), 역할별 편집·git 경계 훅, 통합 명세 강제, 결정 경계 규칙, 검증 시나리오 T1~T21, ⚠ 5건 | 브레인 세션 |
 | `Specs/Integration_2026-09-13_LoginPR75.md` | 지호 PR #75(로그인 씬) main 병합 충돌 해결 통합 지시: index.js v2 에 auth 라우터 이식, bcryptjs·jsonwebtoken 추가, Main_Scene 은 main 채택(잡음 확인 후), Logs 메타 제거, 머지는 사용자 | 브레인 세션 |
+| `Specs/Round6a_NotebookToggle.md` | 라운드 6a 명세: 슬립연 수첩 UI 를 Main_Scene 에 넣고 Tab 으로 토글. `NotebookToggle.cs`(Jeong) 인터페이스, UIFocus 연동, 입력창 보호, ESC 임시 조치, 씬 작업, 검증 V1~V9, 슬립연 전달 사항 | 브레인 세션 |
 
 ## 읽는 순서
 
