@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(gh pr merge:*)"
+      "Bash(gh pr merge:*)",
+      "Bash(ssh crimescene-ec2 *)",
+      "Bash(ssh ubuntu@15.165.65.99 *)"
     ],
     "deny": [
       "Bash(git push --force*)",
