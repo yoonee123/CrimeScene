@@ -305,10 +305,11 @@ S3 판정(조건부 통합)과 2026-09-11~14 운영에서 드러난 구멍을 �
 | **R4** | `mcp__ccd_session__spawn_task`(칩 배포)는 `brain` 역할만. matcher `mcp__ccd_session__spawn_task` 로 PreToolUse 에 걸고, 다른 역할은 차단하며 "배포는 브레인 세션" 을 표시 | S2 가 S3 칩을 직접 배포(2026-09-14) |
 | **R5** | 통합 세션이 메인 트리에서 `main` 이외 브랜치를 체크아웃한 상태를 `<메인 트리>/.claude/.integration_lock` 에 기록(브랜치·세션 ID·시각)하고, `main` 으로 돌아오면 지운다. `SessionStart`·`UserPromptSubmit` 훅은 이 파일이 있으면 "메인 트리가 통합 중(<브랜치>)이니 거기서 커밋하지 말 것" 을 컨텍스트로 출력한다. GitHub Desktop 은 막지 못하므로 안내용 | 사용자의 메인 트리 커밋 `1ca7691` 고아(2026-09-14) |
 | G10 | `.gitignore` 에 `*.pem`·`*.ppk` 추가(이 라운드의 `.gitignore` 변경에 포함). 훅 C4 는 `.pem`·`.ppk` 편집·스테이징도 차단 | EC2 키 배포 시작(2026-09-13) |
+| **G11** | `ssh`·`scp` 는 `integration` 역할만, 대상 호스트는 `crimescene-ec2`(사용자 `~/.ssh/config` 별칭) 또는 `ubuntu@15.165.65.99` 만. 다른 역할·다른 호스트는 차단. `settings.json` `permissions.allow` 에 `Bash(ssh crimescene-ec2 *)`·`Bash(ssh ubuntu@15.165.65.99 *)` 를 넣어 분류기 대신 훅이 문지기가 된다. 키 파일은 사용자의 `~/.ssh/` 에만 두고 저장소·세션에 넘기지 않는다(C4·G10) | 통합 세션의 배포 ssh 가 분류기에 3회 차단돼 사용자가 수동 실행(2026-09-13~14) |
 
 ### 12-5. 테스트 추가
 
-T25 PowerShell 도구 `git push`(s2) 차단 / T26 `git add Assets/Jeong/A.cs && git commit`(integration, 명세 없음) G8 차단, `git add .` 포함 / T27 `echo x > Assets/Jiho/A.cs`(s2) C2 차단, `cat <<EOF > Docs/Specs/A.md`(brain) 허용 / T28 `bash -c "git push"`(s2) 차단 / T29 `gh api repos/x/pulls/1/merge -X PUT` 차단 / T30 git 실행 실패 주입 시 commit 차단 + 로그 ERROR / T31 스크래치패드 임시 저장소에서 s3 `git commit` 허용 / T32 R3: integration 이 명세 목록 밖 `Assets/Jeong/ChatManager.cs` Edit 차단, 목록 안 파일 허용 / T33 R4: s2 의 `spawn_task` 차단, brain 허용 / T34 R5: lock 파일 있을 때 prompt 훅 출력에 브랜치명 / T35 `.pem` Write·`git add` 차단.
+T25 PowerShell 도구 `git push`(s2) 차단 / T26 `git add Assets/Jeong/A.cs && git commit`(integration, 명세 없음) G8 차단, `git add .` 포함 / T27 `echo x > Assets/Jiho/A.cs`(s2) C2 차단, `cat <<EOF > Docs/Specs/A.md`(brain) 허용 / T28 `bash -c "git push"`(s2) 차단 / T29 `gh api repos/x/pulls/1/merge -X PUT` 차단 / T30 git 실행 실패 주입 시 commit 차단 + 로그 ERROR / T31 스크래치패드 임시 저장소에서 s3 `git commit` 허용 / T32 R3: integration 이 명세 목록 밖 `Assets/Jeong/ChatManager.cs` Edit 차단, 목록 안 파일 허용 / T33 R4: s2 의 `spawn_task` 차단, brain 허용 / T34 R5: lock 파일 있을 때 prompt 훅 출력에 브랜치명 / T35 `.pem` Write·`git add` 차단 / T36 G11: integration 의 `ssh crimescene-ec2 "pm2 restart x"` 허용, s2 의 같은 명령 차단, integration 의 `ssh other-host` 차단.
 
 ### 12-6. 통합 명세 템플릿 변경
 
