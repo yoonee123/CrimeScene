@@ -112,4 +112,4 @@ pm2 restart crime-server && pm2 logs crime-server --lines 20 --nostream
 
 - 배경: 사용자가 2026-09-14 12:39 메인 트리 `feat/Login-page` 에 커밋한 `1ca7691 "Size change"` 가 푸시되지 않은 채 PR #75 머지·브랜치 정리로 빠졌다. 명세 `Docs/Specs/Integration_2026-09-14_LoginRecoveryDeploy.md`.
 - 처리: 워크트리에서 `fix/login-scene-size` 를 origin/main 에서 만들고 `git cherry-pick -n 1ca7691`. `Assets/Jiho/Login.unity` 만 남기고(UI 4개 `m_LocalScale` 1 → 2.868, `m_AnchoredPosition` 조정, +8/-8) TMP 폰트 폴백 에셋은 제외. 명세의 에셋 경로 `Assets/TextMesh Pro/...` 가 실제 `Assets/etc/TextMesh Pro/...` 와 달라 첫 커밋 `0082054` 에 섞였고, force push 대신 되돌림 커밋 `5a44e17` 을 추가해 순 변경을 Login.unity 1개로 맞췄다(명세 경로는 PR #82 로 수정됨).
-- PR: https://github.com/yoonee123/CrimeScene/pull/81 — MERGEABLE, **미머지**. `Assets/Jiho/` 변경이라 사용자가 에디터에서 Login 씬 UI 크기를 확인한 뒤 직접 머지한다. 에디터 MCP 확인은 메인 트리가 `main` 이라 변경본을 열 수 없어 미실행.
+- PR: https://github.com/yoonee123/CrimeScene/pull/81 — 2026-09-14 **머지 커밋 `a894bdd`**. `Assets/Jiho/` 변경이지만 원 커밋이 사용자(정서윤) 본인 커밋의 복구라는 이유로 브레인이 이번 한 번만 6-6 예외를 두었고, 사용자가 통합 세션 채팅에서 "머지" 로 승인해 `gh pr merge 81 --merge --delete-branch --admin` 으로 머지했다(PR 코멘트에 예외 사유 기록). 에디터 MCP 확인은 메인 트리가 `main` 이라 변경본을 열 수 없어 미실행. 머지 후 메인 트리 ff(`a894bdd`).
