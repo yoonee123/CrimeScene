@@ -2,7 +2,7 @@
 
 - 대상 브랜치: fix/login-scene-size
 - 대상 이슈: 로그인 티켓(Jira 세션이 `summary ~ "로그인"` 으로 찾는다)
-- 작성: `[브레인] CrimeScene`, 2026-09-14. 담당: 기존 `[통합] PR #75 로그인 씬 충돌 해결` 세션.
+- 작성: `[브레인] CrimeScene`, 2026-09-14 (폰트 에셋 경로 정정 같은 날, 통합 세션 지적). 결과: 복구 PR #81. 담당: 기존 `[통합] PR #75 로그인 씬 충돌 해결` 세션.
 
 ## 편집 허용 파일
 
@@ -13,7 +13,7 @@
 
 ## 1. 배경
 
-- 2026-09-14 12:39 사용자가 메인 트리의 `feat/Login-page` 에 커밋한 `1ca7691 "Size change"` 가 푸시되지 않은 채 PR #75 머지·브랜치 정리로 고아가 됐다. 내용: `Assets/Jiho/Login.unity` UI 4개의 `m_LocalScale` 1 → 2.868, `m_AnchoredPosition` 조정(16줄), 그리고 `Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset`(TMP 자동 갱신 잡음, 65줄).
+- 2026-09-14 12:39 사용자가 메인 트리의 `feat/Login-page` 에 커밋한 `1ca7691 "Size change"` 가 푸시되지 않은 채 PR #75 머지·브랜치 정리로 고아가 됐다. 내용: `Assets/Jiho/Login.unity` UI 4개의 `m_LocalScale` 1 → 2.868, `m_AnchoredPosition` 조정(16줄), 그리고 `Assets/etc/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset`(TMP 자동 갱신 잡음, 65줄).
 - main 의 `Login.unity` 는 `1ca7691~1` 이후 변경이 없어 cherry-pick 이 깨끗하게 적용된다.
 - PR #75 통합 명세 5장의 EC2 배포가 아직 실행되지 않았다(로그인 API 404). 이 세션의 SSH 가 분류기에 막혔던 상태.
 
@@ -25,7 +25,7 @@
 git fetch origin
 git checkout -b fix/login-scene-size origin/main
 git cherry-pick -n 1ca7691                          # 스테이징만
-git restore --staged --worktree -- "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset"   # 폰트 잡음 제외
+git restore --staged --worktree -- "Assets/etc/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset"   # 폰트 잡음 제외
 git status --short                                  # Assets/Jiho/Login.unity 하나만 남아야 한다
 git commit -m "[Fix] 로그인 씬 UI 크기·위치 조정 복구 (고아 커밋 1ca7691)"
 git push -u origin fix/login-scene-size
