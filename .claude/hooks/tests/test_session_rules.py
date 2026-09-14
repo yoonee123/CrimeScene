@@ -655,6 +655,26 @@ class TestGitRules(HookTestBase):
         self.assertEqual(r.returncode, 0)
         self.assertIsNone(lib.read_integration_lock(self.main, cfg))
 
+    def test_T36_G11_ssh_scp_integration_only_and_hosts(self):
+        self.assertAllowed(self.bash(self.wt_int, 'ssh crimescene-ec2 "pm2 restart crimescene"', "integration"))
+        self.assertAllowed(self.bash(self.wt_int, "ssh -i ~/.ssh/key.pem -p 22 ubuntu@15.165.65.99 'cd app && git pull'", "integration"))
+        self.assertAllowed(self.bash(self.wt_int, "ssh -o StrictHostKeyChecking=no crimescene-ec2 uptime", "integration"))
+        self.assertAllowed(self.bash(self.wt_int, "scp Server/index.js crimescene-ec2:/home/ubuntu/app/", "integration"))
+        self.assertAllowed(self.bash(self.wt_int, "scp -r ubuntu@15.165.65.99:/home/ubuntu/logs Docs/Reviews/", "integration"))
+        self.assertAllowed(self.bash(self.wt_int, "scp Server/a.js Docs/Reviews/a.js", "integration"))  # 로컬 복사
+        for role in ("s2", "s3", "brain", None):
+            self.assertBlocked(self.bash(self.wt_int, 'ssh crimescene-ec2 "pm2 restart crimescene"', role), "G11", "통합")
+            self.assertBlocked(self.bash(self.wt_int, "scp Server/index.js crimescene-ec2:/home/ubuntu/app/", role), "G11")
+        self.assertBlocked(self.bash(self.wt_int, "ssh other-host uptime", "integration"), "G11", "other-host")
+        self.assertBlocked(self.bash(self.wt_int, "ssh root@15.165.65.99 uptime", "integration"), "G11")
+        self.assertBlocked(self.bash(self.wt_int, "ssh -p 2222 ubuntu@10.0.0.5", "integration"), "G11")
+        self.assertBlocked(self.bash(self.wt_int, "scp Server/index.js ubuntu@other:/tmp/", "integration"), "G11", "other")
+        self.assertBlocked(self.bash(self.wt_int, "ssh", "integration"), "G11")
+        # 래퍼·PowerShell 도구 경유도 동일
+        self.assertBlocked(self.bash(self.wt_s2, "time ssh crimescene-ec2 uptime", "s2"), "G11")
+        self.assertBlocked(self.ps(self.wt_s2, "ssh crimescene-ec2 uptime", "s2"), "G11")
+        self.assertAllowed(self.ps(self.wt_int, "ssh crimescene-ec2 uptime", "integration"))
+
     def test_T35_secret_staging_blocked(self):
         for cmd in ("git add Server/key.pem", "git add Server/id.ppk", "git add Server/.env"):
             self.assertBlocked(self.bash(self.wt_int, cmd, "integration"), "C4")

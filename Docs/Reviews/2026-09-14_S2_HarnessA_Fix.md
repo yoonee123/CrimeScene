@@ -1,7 +1,7 @@
 # S2 보고서: 세션 규율 훅 후속 수정 (하네스 A, 명세 12장)
 
 - 세션: `[S2 하네스A 후속]`, 2026-09-14. 워크트리 `C:\Unity\Workspace\CrimeScene\.claude\worktrees\agitated-hamilton-cd9110`, 브랜치 `claude/agitated-hamilton-cd9110`.
-- 입력: `Docs/Specs/Harness_Session_Rules.md` 12장(2026-09-14 확정), S3 보고서 `Docs/Reviews/2026-09-11_S3_HarnessA.md`(lucid-lumiere 워크트리의 미커밋 파일을 이 워크트리로 복사해 함께 커밋), 이전 S2 커밋 `38002cc`·`aad80f7`(`git cherry-pick` 으로 가져옴, 충돌 없음 → `5857703`, `7448700`).
+- 입력: `Docs/Specs/Harness_Session_Rules.md` 12장(2026-09-14 확정. 작업 중 브레인 세션 메시지로 PR #85 의 G11·T36 추가를 통보받아 `origin/main` 원문을 확인하고 범위에 넣었다), S3 보고서 `Docs/Reviews/2026-09-11_S3_HarnessA.md`(lucid-lumiere 워크트리의 미커밋 파일을 이 워크트리로 복사해 함께 커밋), 이전 S2 커밋 `38002cc`·`aad80f7`(`git cherry-pick` 으로 가져옴, 충돌 없음 → `5857703`, `7448700`).
 - 환경: Windows 11, Python 3.12.10, git 2.55.0.windows.5, Claude Code 데스크톱 앱(Git Bash 훅). 표준 라이브러리만 사용(`datetime fnmatch json os re shlex shutil subprocess sys traceback`), 이모지 없음(스크립트로 검사).
 - 개발 방식: 훅을 고치는 동안 살아 있는 훅이 세션을 잠그지 않도록 스크래치패드에 사본을 두고 구현·테스트한 뒤 `cp` 로 워크트리에 설치했다. 설치 직후부터 새 훅이 이 세션에 적용됐다(7장).
 
@@ -9,8 +9,9 @@
 
 | 항목 | 결과 |
 |---|---|
-| 자동 테스트 | **64/64 통과** (기존 44 + 신규 20, 66.4 s). 명세 12-5 의 T25~T35 전부 포함 |
-| 12장 구현 | 12-1 F1·F2·F3, 12-2 F4~F12, 12-3 (1)(9)(11), 12-4 R3·R4·R5·G10, 12-5 테스트, 12-6 은 브레인 몫(명세 템플릿) |
+| 자동 테스트 | **65/65 통과** (기존 44 + 신규 21, 66.7 s). 명세 12-5 의 T25~T36 전부 포함 |
+| 12장 구현 | 12-1 F1·F2·F3, 12-2 F4~F12, 12-3 (1)(9)(11), 12-4 R3·R4·R5·G10·G11, 12-5 테스트, 12-6 은 브레인 몫(명세 템플릿) |
+| 미적용 1건 | G11 의 `settings.json` `permissions.allow` 두 줄(`Bash(ssh crimescene-ec2 *)`, `Bash(ssh ubuntu@15.165.65.99 *)`)은 이 세션의 auto 모드 분류기가 편집을 거부해 넣지 못했다. 다른 세션의 요청만으로 권한 설정을 바꾸지 않는 것이 맞으므로 **사용자(또는 브레인 세션)가 직접 추가**한다. 훅 쪽 G11 판정은 들어가 있다 |
 | 훅 실행 시간(이 워크트리, 5회) | 85~196 ms. 가장 느린 경로는 `git add -A && git commit`(status --porcelain 포함) 187~196 ms |
 | 이 세션에서 실제 차단 | PowerShell `git push` G7, `echo x > Assets/Jiho/A.cs` C2, `bash -c "git push"` G7, 오탐 1건(`tee "$S/…"`, 수정함) |
 | `role.py allow R1 --once` | 쓰지 않았다. `settings.json`·`harness.json` 은 새 훅 설치 전(옛 훅은 Bash 쓰기를 보지 않음)에 `cp` 로 덮어썼고, 새 `harness.json` 의 s2 `edit_allow` 에 두 파일과 `.gitignore` 를 넣었다 |
@@ -40,6 +41,7 @@
 | R4 | spawn_task | `settings.json` PreToolUse matcher `mcp__ccd_session__spawn_task` 추가. `session_rules.py:72-74` → `decide(action="spawn")` → `_decide_spawn`(:593): brain 만 허용, 나머지(미선언 포함) R4 |
 | R5 | 통합 잠금 | `_rule_git` checkout/switch 분기(:1750-1757): 메인 트리에서 역할 권한을 통과한 뒤 `_branch_target`(:1647, `-b/-B/-c/-C` 인식, `--` 경로 체크아웃 제외)이 `main` 이면 `clear_integration_lock`, 다른 브랜치면 `write_integration_lock`(:485, 브랜치·세션 ID·트리·시각). 파일은 `harness.json` `integration_lock`(기본 `.claude/.integration_lock`) 을 메인 트리 기준으로. `role.py` `session-start`·`prompt` 가 `_print_lock_notice`(:68) 로 `lock_notice`(:507) 문구를 출력. CLI `role.py lock` / `role.py lock clear` / `role.py status` 에 잠금 표시 |
 | G10 | `.pem`·`.ppk` | `.gitignore` 에 `*.pem`·`*.ppk`(+ `.claude/.integration_lock`). `_is_secret`(:613): `.env*` 와 `harness.json` `secret_extensions` → 편집 C4(`_decide_edit`) 와 스테이징 C4(`_check_staged_scope` :1825, `git add`·`commit` 경로 인자·`-A` 결과 모두) |
+| G11 | `ssh`·`scp` 는 integration 만, 허용 호스트 2개 | `_judge_tokens` 가 `_REMOTE_CMDS`(`ssh`, `scp`) 를 `_rule_ssh` 로 보낸다. `_ssh_hosts`: ssh 는 값을 받는 옵션(`-p -i -o -l -J -F -L -R -D -W …`)을 건너뛴 첫 위치 인자, scp 는 `호스트:경로` 꼴 인자의 호스트(드라이브 문자 `C:` 제외). `_rule_ssh`: 역할이 `harness.json` `ssh_roles`(기본 `integration`) 에 없으면 G11, 호스트가 `ssh_allowed_hosts`(기본 `crimescene-ec2`, `ubuntu@15.165.65.99`) 와 정확히 일치하지 않으면 G11, 호스트를 못 찾아도 G11. 원격이 없는 `scp a b` 는 로컬 복사로 통과. 래퍼·PowerShell 도구·프로젝트 밖에서도 같은 판정(트리와 무관). 해제 변수 없음. `settings.json` `permissions.allow` 두 줄은 미적용(0장) |
 
 ## 2. `harness.json` 새 키
 
@@ -49,6 +51,8 @@
 | `spec_edit_section` | `"편집 허용 파일"` | R3 가 읽는 통합 명세의 절 제목(부분 일치) |
 | `integration_lock` | `".claude/.integration_lock"` | R5 잠금 파일. 메인 트리 기준 상대 경로 |
 | `secret_extensions` | `[".pem", ".ppk"]` | C4 확장자(basename `.env*` 는 고정) |
+| `ssh_roles` | `["integration"]` | G11: `ssh`·`scp` 를 쓸 수 있는 역할 |
+| `ssh_allowed_hosts` | `["crimescene-ec2", "ubuntu@15.165.65.99"]` | G11: 허용 호스트(정확히 일치. `user@host` 형태 포함) |
 | `roles.s2.edit_allow` | 기존 + `.claude/settings.json`, `.claude/harness.json`, `.gitignore` | 명세 3-2 누락 보완(칩 지시서). `.gitignore` 는 이 라운드 산출물이라 추가 |
 
 PowerShell 분리 규칙(백틱 이스케이프, `{ }` 경계, `&` 호출 연산자) 은 설정이 아니라 `split_command(shell=…)` 코드에 있다. 키로 뺄 만큼 변형이 없어서다.
@@ -104,6 +108,7 @@ test_T30_git_failure_blocks_and_logs_error (test_session_rules.TestGitRules.test
 test_T31_outside_project_repo_only_G1_G2 (test_session_rules.TestGitRules.test_T31_outside_project_repo_only_G1_G2) ... ok
 test_T34_R5_integration_lock (test_session_rules.TestGitRules.test_T34_R5_integration_lock) ... ok
 test_T35_secret_staging_blocked (test_session_rules.TestGitRules.test_T35_secret_staging_blocked) ... ok
+test_T36_G11_ssh_scp_integration_only_and_hosts (test_session_rules.TestGitRules.test_T36_G11_ssh_scp_integration_only_and_hosts) ... ok
 test_git_C_and_cd_target_tree (test_session_rules.TestGitRules.test_git_C_and_cd_target_tree) ... ok
 test_integration_push_and_pr_create (test_session_rules.TestGitRules.test_integration_push_and_pr_create) ... ok
 test_read_only_commands_untouched (test_session_rules.TestGitRules.test_read_only_commands_untouched) ... ok
@@ -129,7 +134,7 @@ test_prefix_variants (test_session_rules.TestRoleDeclaration.test_prefix_variant
 test_session_start_clears_role_and_writes_session (test_session_rules.TestRoleDeclaration.test_session_start_clears_role_and_writes_session) ... ok
 
 ----------------------------------------------------------------------
-Ran 64 tests in 66.368s
+Ran 65 tests in 66.655s
 
 OK
 ```
@@ -149,6 +154,7 @@ OK
 | T33 | `test_T33_R4_spawn_task_brain_only` |
 | T34 | `test_T34_R5_integration_lock`(기록·prompt/session-start 출력·삭제·`-b`/`-c`·워크트리 제외·s2 G7·CLI lock/clear) |
 | T35 | `test_T35_secret_files_blocked`(Write 4종 × 3역할, 셸 쓰기), `test_T35_secret_staging_blocked`(add·-A·.·경로 인자) |
+| T36 | `test_T36_G11_ssh_scp_integration_only_and_hosts`(integration 의 `ssh crimescene-ec2 "pm2 restart …"`·옵션 포함·scp 양방향·로컬 scp 허용, s2·s3·brain·미선언 차단, `ssh other-host`·`root@…`·다른 IP·다른 scp 호스트·호스트 없음 차단, `time ssh`·PowerShell 도구 경유 동일) |
 | 기타 | `test_release_skips_R1_only_for_s2_and_integration`(12-3 (1)), `test_F11_once_token_kept_when_blocked_by_other_rule`, `test_G2_destructive_commands` 에 F8 4건, `test_T15_stash_rules` 에 F9, `TestLibUnits` 에 split/치환/히어독/절 파싱/PS 토큰/`main_tree_of`/`rel_path` 대소문자 |
 
 기존 테스트 변경 3건: `test_G7_main_tree_branch_ops` 의 `git checkout -- Assets`(s2 허용) → `-- Assets/Jeong` 허용 + `-- Assets/Jiho/A.cs` C2 차단(F4 로 경로 판정이 생겨서). `test_G2_destructive_commands` 의 `rm -f a.txt` → `rm -f Docs/Reviews/tmp.md`(같은 이유, integration 은 R3). `test_T07` 에 원본 대소문자 표시 검사 추가. 픽스처: feat-x 워크트리에 `Docs/Specs/Integration_fixture.md`(`대상 브랜치: feat/x` + 편집 허용 목록)를 커밋해 두고, "명세 없음" 을 검사하는 T13·T26·T25·T32 는 `hide_fixture_spec()` 으로 지운 뒤 `setUp` 의 `git checkout -- .` 이 복원. `run_hook` 은 실제 훅처럼 `CLAUDE_PROJECT_DIR` 을 세션 트리로 준다(F12).
@@ -190,6 +196,8 @@ OK
 14. **s2 `edit_allow`** 에 `.claude/settings.json`·`.claude/harness.json`(칩 지시서)·`.gitignore`(이 라운드 산출물) 추가. 명세 3-2 표에도 반영이 필요하다(브레인).
 15. **S3 🟢 항목 중 같이 해결된 것**: F14(문구·로그 원본 대소문자), F17(히어독 오탐), F18 일부(`cd ~`·`pushd` 추적). F13(`.env` 접두 과잉 매칭)·F15(S2 commit 의 "자기 트리" 검사)·F16(접두어 대소문자)·F19~F22 는 손대지 않았다.
 16. `role.py allow` 출력 문구에 "다른 규칙으로 차단되면 토큰은 남는다" 를 추가.
+17. **G11 `permissions.allow` 미적용**: `settings.json` 에 `Bash(ssh crimescene-ec2 *)`·`Bash(ssh ubuntu@15.165.65.99 *)` 를 넣는 편집을 이 세션의 auto 모드 분류기가 두 번(원래 형태·축약 형태) 거부했다. 권한 설정 변경은 다른 세션의 요청이 아니라 사용자 판단으로 하는 것이 맞아 우회하지 않았다. 통합 세션(또는 브레인, `settings.json` 편집 허용) 이 사용자 확인 후 넣는다. 훅의 G11 판정은 그 두 줄과 무관하게 동작한다(분류기가 ssh 를 물어보는 것과 훅이 막는 것은 별개).
+18. G11 호스트 비교는 정확히 일치. `-l ubuntu 15.165.65.99` 처럼 사용자를 옵션으로 주는 형태는 호스트 `15.165.65.99` 로 보여 차단된다(명세의 두 형태만 허용). 실제 `ssh` 는 이 세션에서 유발하지 않았다(막히지 않으면 원격 접속이 일어나므로). 테스트 T36 으로만 확인.
 
 ## 6. 훅이 이 세션에서 실제로 막은 것 (실측, `harness.log` 발췌)
 
@@ -231,8 +239,9 @@ OK
 7. `permissions.deny` 의 `PowerShell(git push --force*)` 등 패턴이 settings 파싱 오류 없이 받아들여지는지(`/doctor` 또는 세션 시작 경고). 오류가 나면 그 5줄만 지운다(훅이 같은 것을 막는다).
 8. F4 주의: `python -m unittest … > out.txt` 처럼 저장소 안에 출력을 쓰면 통합 역할은 R3, s2·s3 는 R1 로 막힌다. 출력은 스크래치패드나 `Docs/Reviews` 로. `git checkout -- .` 은 s2·s3 에서 막힌다.
 9. `role.py allow R3 --once`, `HARNESS_SKIP_SPEC_CHECK=1` 이 R3·G8 을 함께 푸는지.
-10. `CLAUDE.md` 6-8 에 넣을 문장(브레인): PowerShell 도구도 같은 규칙, 셸 파일 쓰기도 편집 규칙, R3 편집 허용 목록, R5 잠금과 `lock clear`, G9(git 실패 시 커밋·푸시 차단), `.pem/.ppk` 금지, 후속 S2 는 새 워크트리에서 cherry-pick.
+10. **G11**: 사용자 확인 후 `settings.json` `permissions.allow` 에 두 줄 추가(5장 17). 통합 역할에서 `ssh crimescene-ec2 uptime` 이 훅을 통과하고(분류기 프롬프트 없이 실행되는지), `ssh other-host` 는 `차단(G11)` 문구가 보이는지. `scp Server/… crimescene-ec2:/…` 도 같이.
+11. `CLAUDE.md` 6-8 에 넣을 문장(브레인): PowerShell 도구도 같은 규칙, 셸 파일 쓰기도 편집 규칙, R3 편집 허용 목록, R5 잠금과 `lock clear`, G9(git 실패 시 커밋·푸시 차단), `.pem/.ppk` 금지, 후속 S2 는 새 워크트리에서 cherry-pick.
 
 ## 9. 커밋
 
-- `[Fix] 세션 규율 훅 후속 수정 (하네스 A 12장)` — 이 워크트리 브랜치 `claude/agitated-hamilton-cd9110`. 통합 세션이 `feat/harness-session-rules` 로 옮겨 PR 한다.
+- `7e73e2b` `[Fix] 세션 규율 훅 후속 수정 (하네스 A 12장)`, 이어서 `[Fix] 세션 규율 훅 G11 ssh/scp 규칙 추가` — 이 워크트리 브랜치 `claude/agitated-hamilton-cd9110`. 통합 세션이 `feat/harness-session-rules` 로 옮겨 PR 한다.

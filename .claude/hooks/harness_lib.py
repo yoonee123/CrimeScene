@@ -1224,6 +1224,7 @@ _PS_SHELLS = ("powershell", "pwsh")
 _INTERPRETERS = ("python", "python3", "py", "node", "perl", "ruby", "php")
 _WRAPPERS = ("env", "command", "exec", "time", "nohup", "sudo", "doas", "nice", "xargs", "builtin", "timeout", "stdbuf")
 _CD_CMDS = ("cd", "pushd", "set-location", "sl", "chdir")
+_REMOTE_CMDS = ("ssh", "scp")
 _CODE_GIT_RE = re.compile(r"\b(git|gh)\b((?:[\s,'\"\[\]()]+[A-Za-z0-9_./:@+=~\\-]+){1,12})")
 
 
@@ -1377,6 +1378,8 @@ def _judge_tokens(role, toks, state, cfg, env, shell, depth, seg=""):
             r = _rule_git(role, args, state, cfg, env)
         elif prog == "gh":
             r = _rule_gh(role, args, state, cfg, env)
+        elif prog in _REMOTE_CMDS:
+            r = _rule_ssh(role, prog, args, cfg)  # 12-4 G11
         elif shell == "powershell" and prog in _PS_WRITE_CMDLETS:
             r, more = _ps_rule(prog, args)
             targets += more
@@ -1880,6 +1883,64 @@ def _check_integration_spec(staged, branch, tree_root, env, cwd):
         "Docs/Specs/Integration_*.md 가 있어야 한다. 지금 있는 통합 명세: {listed}. "
         "브레인 세션에 이 브랜치의 통합 명세를 요청하고, 명세가 오기 전에는 통합을 시작하지 않는다(CLAUDE.md 2장). 해제: HARNESS_SKIP_SPEC_CHECK=1."
     ).format(branch=branch, listed=listed))
+
+
+# ---- ssh / scp (12-4 G11) ------------------------------------------------------
+DEFAULT_SSH_ALLOWED_HOSTS = ["crimescene-ec2", "ubuntu@15.165.65.99"]
+DEFAULT_SSH_ROLES = ["integration"]
+# 값을 하나 받는 ssh 옵션. 이를 건너뛴 첫 위치 인자가 호스트다.
+_SSH_ARG_OPTS = ("-p", "-i", "-o", "-l", "-J", "-F", "-L", "-R", "-D", "-W", "-b", "-c", "-e", "-E", "-I", "-m", "-O",
+                 "-Q", "-S", "-w", "-B", "-P")
+
+
+def _ssh_hosts(prog, args):
+    """ssh 는 첫 위치 인자, scp 는 `host:경로` 꼴 인자의 호스트 목록. 알 수 없으면 빈 목록."""
+    hosts = []
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "--":
+            i += 1
+            continue
+        if a.startswith("-") and len(a) > 1:
+            if a in _SSH_ARG_OPTS and i + 1 < len(args):
+                i += 2
+            else:
+                i += 1
+            continue
+        if prog == "ssh":
+            hosts.append(a)
+            break
+        # scp: 드라이브 문자(C:\)가 아닌 `호스트:경로`
+        m = re.match(r"^([^/\\:]+):", a)
+        if m and not re.match(r"^[A-Za-z]$", m.group(1)):
+            hosts.append(m.group(1))
+        i += 1
+    return hosts
+
+
+def _rule_ssh(role, prog, args, cfg):
+    allowed_hosts = cfg.get("ssh_allowed_hosts")
+    if not isinstance(allowed_hosts, list):
+        allowed_hosts = DEFAULT_SSH_ALLOWED_HOSTS
+    roles = cfg.get("ssh_roles")
+    if not isinstance(roles, list):
+        roles = DEFAULT_SSH_ROLES
+    hosts = _ssh_hosts(prog, args)
+    if prog == "scp" and not hosts:
+        return _allow()  # 원격이 없는 scp 는 로컬 복사
+    if role not in roles:
+        return _block("G11", (
+            "차단(G11): `{prog}` 는 {roles} 역할만 쓴다(EC2 배포는 통합 세션, CLAUDE.md 6-6). {label} 세션은 배포·원격 명령을 "
+            "보고서나 인계 요약에 적어 통합 세션에 넘긴다. 해제: HARNESS_DISABLE=1."
+        ).format(prog=prog, roles="·".join(ROLE_LABEL.get(r, r) for r in roles), label=_role_name(role)))
+    bad = [h for h in hosts if h not in allowed_hosts]
+    if bad or not hosts:
+        return _block("G11", (
+            "차단(G11): `{prog}` 대상 호스트 {bad} 는 허용 목록({allowed})에 없다. 배포 대상은 `~/.ssh/config` 별칭 "
+            "`crimescene-ec2` 또는 `ubuntu@15.165.65.99` 만 쓴다. 키 파일은 사용자의 ~/.ssh/ 에만 둔다(C4·G10). 해제: HARNESS_DISABLE=1."
+        ).format(prog=prog, bad=", ".join("`{0}`".format(h) for h in bad) or "(없음)", allowed=", ".join(allowed_hosts)))
+    return _allow()
 
 
 _GH_API_MERGE_RE = re.compile(r"pulls/\d+/merge|mergePullRequest", re.IGNORECASE)

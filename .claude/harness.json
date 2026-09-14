@@ -7,6 +7,8 @@
   "secret_extensions": [".pem", ".ppk"],
   "shell_tools": {"Bash": "bash", "PowerShell": "powershell"},
   "spec_edit_section": "편집 허용 파일",
+  "ssh_roles": ["integration"],
+  "ssh_allowed_hosts": ["crimescene-ec2", "ubuntu@15.165.65.99"],
   "integration_lock": ".claude/.integration_lock",
   "role_prefixes": {
     "brain": "^역할:\\s*\\[브레인\\]",
