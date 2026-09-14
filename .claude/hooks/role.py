@@ -2,11 +2,12 @@
 """역할 선언 훅·CLI.
 
 서브커맨드
-  session-start          SessionStart 훅. .session 기록, source 가 startup/clear 면 .role 삭제, 안내 출력
-  prompt                 UserPromptSubmit 훅. 접두어(역할: [브레인] 등)로 자동 선언. 다른 역할 재선언은 exit 2
+  session-start          SessionStart 훅. .session 기록, source 가 startup/clear 면 .role 삭제, 안내 출력. 통합 잠금 안내(R5)
+  prompt                 UserPromptSubmit 훅. 접두어(역할: [브레인] 등)로 자동 선언. 다른 역할 재선언은 exit 2. 통합 잠금 안내(R5)
   brain|s2|s3|integration   수동 선언 (.session 의 세션 ID 에 바인딩)
   allow <규칙|환경변수> --once   1회용 해제 토큰을 .override 에 남긴다
-  status                 현재 역할 표시
+  status                 현재 역할·통합 잠금 표시
+  lock [clear]           메인 트리의 통합 잠금(.integration_lock) 표시 또는 삭제
 """
 import json
 import os
@@ -64,6 +65,13 @@ def detect_role(prompt, cfg):
     return None
 
 
+def _print_lock_notice(cwd, cfg):
+    data = lib.read_integration_lock(cwd, cfg)
+    if data:
+        _out(lib.lock_notice(data))
+    return data
+
+
 def cmd_session_start():
     data = _read_stdin_json()
     cwd = data.get("cwd") or os.getcwd()
@@ -80,6 +88,7 @@ def cmd_session_start():
             _out("[하네스] 현재 역할: {0} ({1}).".format(role, lib.ROLE_LABEL[role]))
         else:
             _out("[하네스] 역할 미선언 상태다. " + lib.DECLARE_HINT)
+    _print_lock_notice(cwd, lib.load_config(cwd))
     return 0
 
 
@@ -89,6 +98,7 @@ def cmd_prompt():
     session_id = data.get("session_id") or ""
     prompt = data.get("prompt") or ""
     cfg = lib.load_config(cwd)
+    _print_lock_notice(cwd, cfg)
     role = detect_role(prompt, cfg)
     if role is None:
         return 0
@@ -138,7 +148,7 @@ def cmd_allow(args):
     cwd = _cli_cwd()
     lib.add_override(cwd, env_name)
     lib.log(cwd, lib.read_session(cwd), None, "role.py", "allow " + env_name, "ALLOW", "OVERRIDE", "1회용 토큰")
-    _out("[하네스] 1회용 해제 토큰 기록: {0}. 다음에 이 규칙에 걸리는 도구 호출 한 번이 통과된다.".format(env_name))
+    _out("[하네스] 1회용 해제 토큰 기록: {0}. 다음에 이 규칙에 걸리는 도구 호출 한 번이 통과된다(다른 규칙으로 차단되면 토큰은 남는다).".format(env_name))
     return 0
 
 
@@ -146,9 +156,28 @@ def cmd_status():
     cwd = _cli_cwd()
     data = lib.read_role_file(cwd) or {}
     session_id = lib.read_session(cwd)
-    _out("트리: {0}\n세션: {1}\n역할 파일: {2}\n바인딩 일치: {3}".format(
+    lock = lib.read_integration_lock(cwd)
+    _out("트리: {0}\n세션: {1}\n역할 파일: {2}\n바인딩 일치: {3}\n통합 잠금: {4}".format(
         cwd, session_id or "-", json.dumps(data, ensure_ascii=False) if data else "-",
-        "예" if data and session_id and data.get("session_id") == session_id else "아니오"))
+        "예" if data and session_id and data.get("session_id") == session_id else "아니오",
+        json.dumps(lock, ensure_ascii=False) if lock else "없음"))
+    return 0
+
+
+def cmd_lock(args):
+    cwd = _cli_cwd()
+    cfg = lib.load_config(cwd)
+    main_root = lib.main_tree_of(lib.find_repo_root(cwd) or cwd)
+    if args and args[0] == "clear":
+        removed = lib.clear_integration_lock(main_root, cfg)
+        lib.log(cwd, lib.read_session(cwd), None, "role.py", "lock clear", "ALLOW", "R5", "수동 삭제" if removed else "잠금 없음")
+        _out("[하네스] 통합 잠금 {0}: {1}".format("삭제" if removed else "없음", lib.lock_path(main_root, cfg)))
+        return 0
+    lock = lib.read_integration_lock(cwd, cfg)
+    if lock:
+        _out(lib.lock_notice(lock) + "\n파일: " + lib.lock_path(main_root, cfg))
+    else:
+        _out("[하네스] 통합 잠금 없음: " + lib.lock_path(main_root, cfg))
     return 0
 
 
@@ -169,6 +198,8 @@ def main(argv):
         return cmd_allow(argv[1:])
     if cmd == "status":
         return cmd_status()
+    if cmd == "lock":
+        return cmd_lock(argv[1:])
     _err("알 수 없는 서브커맨드: {0}\n{1}".format(cmd, __doc__))
     return 1
 
@@ -178,6 +209,10 @@ if __name__ == "__main__":
         sys.exit(main(sys.argv[1:]))
     except SystemExit:
         raise
-    except Exception as e:  # 훅 자체 오류는 비차단
+    except Exception as e:  # 훅 자체 오류는 비차단. 로그에는 ERROR 로 남긴다.
+        try:
+            lib.log(os.getcwd(), None, None, "role.py", " ".join(sys.argv[1:2]), "ERROR", "EXC", repr(e))
+        except Exception:
+            pass
         _err("하네스 훅 내부 오류(role.py): {0!r}".format(e))
         sys.exit(1)

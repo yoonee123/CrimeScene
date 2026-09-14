@@ -118,3 +118,8 @@ Server/data/*.json.*
 .claude/settings.local.json
 .claude/worktrees/
 __pycache__/
+.claude/.integration_lock
+
+# EC2 배포 키 (Harness_Session_Rules.md 12-4 G10)
+*.pem
+*.ppk

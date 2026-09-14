@@ -9,7 +9,14 @@
       "Bash(git reset --hard*)",
       "Bash(git clean -f*)",
       "Bash(rm -rf *)",
+      "PowerShell(git push --force*)",
+      "PowerShell(git push -f *)",
+      "PowerShell(git reset --hard*)",
+      "PowerShell(git clean -f*)",
+      "PowerShell(Remove-Item -Recurse -Force*)",
       "Read(**/.env*)",
+      "Read(**/*.pem)",
+      "Read(**/*.ppk)",
       "Bash(cat *.env*)"
     ]
   },
@@ -44,17 +51,27 @@
           {
             "type": "command",
             "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/session_rules.py\"",
-            "timeout": 10
+            "timeout": 15
           }
         ]
       },
       {
-        "matcher": "Bash",
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
             "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/session_rules.py\"",
-            "timeout": 10
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__ccd_session__spawn_task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/session_rules.py\"",
+            "timeout": 15
           }
         ]
       }

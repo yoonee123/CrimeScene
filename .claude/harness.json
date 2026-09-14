@@ -1,9 +1,13 @@
 {
-  "_comment": "CrimeScene 세션 규율 훅 설정 (Docs/Specs/Harness_Session_Rules.md 3-2, 4-2). 개인 덮어쓰기는 harness.local.json (gitignore).",
+  "_comment": "CrimeScene 세션 규율 훅 설정 (Docs/Specs/Harness_Session_Rules.md 3-2, 4-2, 12장). 개인 덮어쓰기는 harness.local.json (gitignore). 새 키 설명은 Docs/Reviews/2026-09-14_S2_HarnessA_Fix.md 표 참조.",
   "owner_paths": ["Assets/Jeong/", "Assets/Tests/", "Server/", "Docs/", "CLAUDE.md", ".claude/", ".gitignore"],
   "team_paths": ["Assets/Jiho/", "Assets/Sleepyeon/", "Assets/Yeonju/", "Assets/etc/"],
   "project_config_paths": ["Packages/", "ProjectSettings/", "UserSettings/", "Library/"],
   "shared_paths": ["Assets/Resources/"],
+  "secret_extensions": [".pem", ".ppk"],
+  "shell_tools": {"Bash": "bash", "PowerShell": "powershell"},
+  "spec_edit_section": "편집 허용 파일",
+  "integration_lock": ".claude/.integration_lock",
   "role_prefixes": {
     "brain": "^역할:\\s*\\[브레인\\]",
     "s2": "^역할:\\s*\\[S2[^\\]]*\\]",
@@ -24,7 +28,7 @@
       }
     },
     "s2": {
-      "edit_allow": ["Assets/Jeong/**", "Assets/Tests/**", "Server/**", "Docs/Reviews/**", ".claude/hooks/**"],
+      "edit_allow": ["Assets/Jeong/**", "Assets/Tests/**", "Server/**", "Docs/Reviews/**", ".claude/hooks/**", ".claude/settings.json", ".claude/harness.json", ".gitignore"],
       "shared_paths": true,
       "git": {
         "commit": "own-claude-worktree",
