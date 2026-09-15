@@ -1,0 +1,38 @@
+# Unity 바이너리·중간 산출물
+Library/
+Temp/
+Logs/
+UIElementsSchema/
+*.csproj
+*.sln
+
+# 워크트리 (저장소 전체 사본이 들어 있어 그대로 두면 몇 배로 읽힌다)
+.claude/worktrees/
+
+# 씬·프리팹·메타 (텍스트지만 거대함. 필요하면 경로를 직접 지정해서 열 것)
+*.unity
+*.prefab
+*.meta
+*.asset
+*.anim
+*.controller
+*.mat
+*.shader
+*.uss
+*.uxml
+
+# 에셋 원본
+*.fbx
+*.FBX
+*.glb
+*.png
+*.jpg
+*.jpeg
+*.tga
+*.psd
+*.wav
+*.mp3
+*.ogg
+
+# 잠금 파일
+package-lock.json
