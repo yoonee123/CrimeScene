@@ -1,10 +1,11 @@
 # GEMINI.md
 
-이 프로젝트의 고정 사실(폴더 담당, 핵심 클래스, 서버 API, 코딩 규약)은 CLAUDE.md 와 같다.
+이 프로젝트의 고정 사실(폴더 담당, 통합 씬, 코딩 규약)은 Docs/201_common.md 에,
+서버 API 는 Docs/206_server.md 에 있다. 작업 규칙은 CLAUDE.md 와 같다.
 
 @CLAUDE.md
 
-사용법과 예시는 `Docs/Teammate_CLI_Guide.md` 를 읽는다.
+사용법과 예시는 `Docs/Harness/Teammate_CLI_Guide.md` 를 읽는다.
 
 ## CLI 세션 규칙
 
