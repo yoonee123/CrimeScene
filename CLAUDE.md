@@ -101,7 +101,10 @@ Claude Code 를 **세션 단위로 다루는 규칙**만 적는다. 목적은 �
 - **해제**: 셸 환경변수 `HARNESS_DISABLE=1`(전체), `HARNESS_ALLOW_SCENE_EDIT` / `_TEAM_PATHS` / `_PROJECT_CONFIG` / `_CLEANUP` / `_MERGE_SCOPE`, `HARNESS_SKIP_SPEC_CHECK`. 1회용은 `python .claude/hooks/role.py allow <규칙> --once`. **해제는 사용자가 셸에서 켜는 것이고 세션이 스스로 켜지 않는다.**
 - **로그**: `<트리>/.claude/harness.log` (탭 구분: 시각·세션·역할·도구·대상·ALLOW|BLOCK|ERROR·규칙). 브레인이 라운드 회고에 쓴다.
 - **파일**: `.claude/settings.json`(훅 등록·`permissions`), **`.claude/harness.json`(경로·역할 표 — 프로젝트를 옮길 때 갈아끼우는 파일**, `harness.local.json` 으로 개인 덮어쓰기), `.claude/hooks/*.py`(Python 3 표준 라이브러리만), 테스트 `python -m unittest discover -s .claude/hooks/tests`. 훅은 세션 시작 트리(`CLAUDE_PROJECT_DIR`)의 것이 실행되고, 상태 파일은 입력 `cwd` 의 저장소 루트에 쓴다.
-- **칩 문구**: S2·S3 는 `push`·PR 이 G7 로 막힌다. 칩에 "PR 까지 만든다"고 쓰면 충돌하므로 **"워크트리 `claude/*` 브랜치에 커밋하고 보고서까지. 푸시·PR 은 통합 세션"** 으로 쓴다.
+- **칩 문구 (G7 과 맞출 것)**: 역할마다 허용 범위가 다르다. 칩에 이보다 넓게 쓰면 세션이 도중에 멈춘다.
+  - **S2**: 자기 워크트리 `claude/*` 브랜치에 **커밋까지 가능.** 푸시·PR 불가 → "커밋하고 보고서까지. 푸시·PR 은 통합 세션"
+  - **S3**: **git 쓰기가 전부 불가.** 커밋도 막힌다 → "보고서를 워크트리에 **파일로 남기는 데까지**. 커밋·푸시는 통합 세션이 가져간다". 보고서 경로를 통합 명세에 적어 통합이 회수하게 한다 (2026-09-16 실제 차단)
+  - **통합**: 커밋·푸시·PR·머지 전부 가능(6장 범위 안에서)
 - **cwd 주의**: 훅은 입력 `cwd` 의 저장소 루트에서 `.role` 을 찾는다. 워크트리 세션이 Bash 로 메인 트리에 `cd` 하면 그 뒤의 편집이 메인 트리 역할 파일 기준으로 판정되어 R0 으로 막힌다. 워크트리 세션은 조회도 워크트리 안에서 하고, 메인 트리 내용은 `git show origin/main:<경로>` 로 읽는다.
 - **주의**: 메인 트리에 `settings.json` 이 생기거나 워크트리에서 cherry-pick 으로 들어오면 그 세션에 훅이 **즉시** 붙는다. 훅 통합 전에 열려 있던 세션은 재시작하거나 위 수동 선언을 한다. Git Bash 가 없는 PC 는 `settings.local.json` 훅 항목에 `"shell": "powershell"`. 후속 S2 는 이전 S2 워크트리를 고치지 못하므로(R2) 새 워크트리에서 `git cherry-pick <이전 커밋>` 후 작업한다. 이월: `cp`·`scp` 원본의 `.pem` 검사, `sftp`·`rsync`·`plink`(명세 12-7).
 
