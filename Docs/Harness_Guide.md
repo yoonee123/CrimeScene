@@ -1,6 +1,6 @@
 # 하네스 가이드 — Claude Code 를 세션 단위로 다루는 법 (5분 읽기)
 
-정서윤용 요약. 규칙의 정본은 `CLAUDE.md` 2·4·6-6 장과 `Specs/Harness_Session_Rules.md`, 이 문서는 "어떻게 쓰면 되는지"만 짧게 적는다. 2026-09-14 기준.
+정서윤용 요약. 규칙의 정본은 `CLAUDE.md`(2·4·6·7장)와 `Specs/Harness_Session_Rules.md`, 이 문서는 "어떻게 쓰면 되는지"만 짧게 적는다. 2026-09-16 기준.
 
 ---
 

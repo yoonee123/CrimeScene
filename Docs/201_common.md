@@ -115,7 +115,7 @@ class ItemData { string item_id; string room_id; string item_name; string desc_a
 - 주석 한국어. 새 코드에 이모지 주석 금지. 파일 인코딩 **UTF-8** (⚠ Yeonju 5개 + `InputFieldEnterSubmit.cs` 가 CP949 로 저장돼 한글이 깨져 있음 — 재저장 필요)
 - `Debug.Log` 는 `[클래스명]` 접두어. `ConsoleToUI` 가 콘솔 로그를 화면 자막으로 띄우므로 연출 텍스트를 로그로 대신하지 않는다 (⚠ 확인 필요: 현재 `PhoneSequence` 등이 안내문을 `Debug.Log` 로 출력)
 
-## 6. Git 규칙 (상세는 `CLAUDE.md` 6-6)
+## 6. Git 규칙 (상세는 `CLAUDE.md` 6장·8-4)
 
 - 저장소: `github.com/yoonee123/CrimeScene`. 기본 브랜치 `main`
 - **`main` 은 Ruleset 으로 보호** (2026-09-09): 소유자(yoonee123)만 갱신 가능. 나머지는 브랜치 → PR → 소유자가 테스트 후 머지. 머지 시 "bypass rules" 체크가 필요한 것은 Restrict updates 규칙 때문이며 정상
@@ -145,8 +145,43 @@ class ItemData { string item_id; string room_id; string item_name; string desc_a
 ## 7. Unity MCP (개발 도구)
 
 - CoplayDev MCP for Unity 패키지가 `Packages/manifest.json` 에 **커밋되어 있다** (2026-09-08). 팀원은 pull 후 첫 실행 시 패키지를 받는다. 개발에 영향 없음. ⚠ 확인 필요: 유지할지, 로컬 전용으로 되돌릴지
-- Claude Code 연결: user 범위 `UnityMCP` (`http://127.0.0.1:8080/mcp`). 여러 Unity 인스턴스가 붙으므로 `set_active_instance` 로 CrimeScene 지정
-- 검증 절차는 `CLAUDE.md` 6-7
+- Claude Code 연결: user 범위 `UnityMCP` (`http://127.0.0.1:8080/mcp`). 여러 Unity 인스턴스가 붙으므로 `mcpforunity://instances` 를 읽고 `set_active_instance` 로 CrimeScene 지정
+- 연결이 안 되면 세션 시작 시 도구가 아예 로드되지 않는다. 그 세션에서는 재연결되지 않으므로 **에디터를 켜고 새 세션을 연다.** 살아 있는지만 보려면 `curl` 로 `http://127.0.0.1:8080/mcp` 에 JSON-RPC `initialize` 를 보내 200 인지 확인한다
+
+### 검증 절차
+
+| 확인할 것 | 방법 |
+|---|---|
+| 컴파일 | `refresh_unity` 후 `read_console` 로 에러 유무 |
+| 런타임 | `manage_editor` 로 Play Mode 진입 후 `read_console` |
+| 씬에 무엇이 있는지 | `find_gameobjects`. **씬 파일을 텍스트로 세지 않는다** (3장 프리팹 인스턴스 함정) |
+| 워크트리(에디터 없음) | 배치모드 컴파일 `Unity.exe -batchmode -quit -nographics -projectPath <워크트리> -logFile <로그>` 후 로그에서 `error CS` 검색 |
+
+리뷰 세션은 코드 읽기만으로 끝내지 말고 위 중 하나 이상을 실제로 실행해 결과를 보고한다.
+
+**메인 트리 주의.** 에디터가 열고 있는 것은 메인 작업 트리이고 보통 `main` 브랜치다. 다른 브랜치의 코드를 Play Mode 로 검증하려면 메인 트리를 그 브랜치로 바꿔야 하는데, 그것은 **통합 세션의 일**이다(`CLAUDE.md` 6장). 브랜치를 바꾼 뒤에는 씬을 다시 열어야 한다.
+
+## 8. 핵심 클래스 인덱스
+
+폴더별 상세는 각 문서에 있다. 여기서는 세션이 접점을 찾을 때 쓰는 목록만 둔다.
+
+| 클래스 | 폴더 | 역할 | 상세 |
+|---|---|---|---|
+| `PlayerController` | Jeong | 1인칭 이동·회전·헤드밥. `IsBlocked` 면 조작 차단 + 커서 해제. **커서는 이 클래스만 만진다** | `202` |
+| `UIFocus` | Jeong | 정적 참조 카운트. UI·연출은 `isUIActive` 를 직접 쓰지 말고 `Acquire(this)`/`Release(this)` | `202` |
+| `Inter_Trigger` | Jeong | 심문석 트리거. `E` 키로 `Inter_Manager.StartInterrogation()` | `202` |
+| `Inter_Manager` | Jeong | 심문 흐름(착석 → 용의자 선택 → `SetSuspectArrived` → UI 오픈 → 종료·퇴장). 이벤트 `OnInterrogationStarted/Ended` | `202` |
+| `SuspectEntrance` | Jeong | 용의자 이동·착석·퇴장 애니메이션. `TriggerWalkToChair()` / `TriggerLeaveChair()`, `SuspectId` | `202` |
+| `Inter_UI` | Jeong | 심문 패널·BPM 표시 | `202` |
+| `ChatManager` | Jeong | 채팅 말풍선, `POST /api/chat`, emotion → Animator, tension → BPM. 용의자별 대화 기록 | `202`·`206` |
+| `NotebookToggle` | Jeong | **Tab 키로 수첩 열기/닫기** | `204` |
+| `SuspectManager` | Jiho | 용의자 슬롯 채우기, 심문 버튼 → 세션 시작 + `TriggerWalkToChair` | `203`·`206` |
+| `ItemInventoryManager`, `ItemSlot` | Jiho | 심문용 아이템 슬롯 | `203` |
+| `AuthManager` | Jiho | 회원가입·로그인 화면 | `206` |
+| `RoomInventoryManager` | Sleepyeon | 방별 아이템 탭·상세 팝업 | `204` |
+| `NotebookManager` | Sleepyeon | 수첩 탭·메모(PlayerPrefs) | `204` |
+| `AudioManager`, `AudioSystem` | Yeonju | 싱글톤 `Instance`. BGM/앰비언스/SFX | `205` |
+| `OpeningSequence`, `PhoneTrigger`, `TypewriterEffect` | Yeonju | 오프닝·전화 연출 | `205` |
 
 ---
-**관련 문서**: `SUMMARY.md` · `100_game_design.md` · `202`~`206` · `Reviews/2026-09-08_S3_main_review.md`
+**관련 문서**: `SUMMARY.md` · `100_game_design.md` · `202`~`207` · `CLAUDE.md`(세션 하네스)
