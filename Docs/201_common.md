@@ -57,6 +57,8 @@
 | `InterragationRoom` 프리팹 | `Inter_Trigger`, `SuspectEntrance` ×5, 의자 | Jeong/Prefabs |
 | `Office Room ` 프리팹 (**비활성**) | `OpeningSequence`, `PhoneTrigger`, `ShowTextOnInput` | 활성화 시 오프닝이 돈다 |
 | `'@AudioSystem'` | `AudioManager` | `ambienceSource` 미연결 |
+| `InterUI/InterPanel/SessionInfoText` | (`Inter_UI.sessionInfoText`) | **2026-09-16 신설 (PR #118).** 남은 질문·증거 수 표시 |
+| `InterUI/InterPanel/SessionNoticeText` | (`Inter_UI.noticeText`) | **2026-09-16 신설.** 질문 소진·세션 소진·증거 거절 안내. 기본 비활성. **`InterPanel/NoticeBox` 와 다른 오브젝트다** — `NoticeBox` 는 `ItemInventoryManager` 전용이라 재사용하면 `HideNotice()` 가 잠금 사유까지 지운다 |
 | **수첩** | `NotebookManager`, `NotebookToggle` | **2026-09-14 통합 (PR #87·#88). Tab 키로 열고 닫는다.** 심문 중에도 열린다 |
 | `GameManager` | **없음 (빈 오브젝트)** | 흐름 관리자를 여기에 붙인다 (UNITY-206) |
 | 미포함 | `RoomInventoryManager`, `Stopwatch`, `DoorController`, `HelperDialogueTrigger` | Sleep_yeon_Scene / Sleepyeon 프리팹에만 존재 |
@@ -158,6 +160,8 @@ class ItemData { string item_id; string room_id; string item_name; string desc_a
 | 워크트리(에디터 없음) | 배치모드 컴파일 `Unity.exe -batchmode -quit -nographics -projectPath <워크트리> -logFile <로그>` 후 로그에서 `error CS` 검색 |
 
 리뷰 세션은 코드 읽기만으로 끝내지 말고 위 중 하나 이상을 실제로 실행해 결과를 보고한다.
+
+**Play Mode 검증 전에 `Run In Background` 를 켠다** (Edit → Project Settings → Player). 꺼져 있으면 Play Mode 중 에디터 창이 포커스를 잃는 순간 에디터가 완전히 멈추고(`Time.timeSinceLevelLoad` 정지) MCP 브리지도 끊긴다. 2026-09-16 통합에서 이 때문에 에디터가 종료됐다. **이 설정은 커밋하지 않고 각자 로컬에서 켠다.**
 
 **메인 트리 주의.** 에디터가 열고 있는 것은 메인 작업 트리이고 보통 `main` 브랜치다. 다른 브랜치의 코드를 Play Mode 로 검증하려면 메인 트리를 그 브랜치로 바꿔야 하는데, 그것은 **통합 세션의 일**이다(`CLAUDE.md` 6장). 브랜치를 바꾼 뒤에는 씬을 다시 열어야 한다.
 
