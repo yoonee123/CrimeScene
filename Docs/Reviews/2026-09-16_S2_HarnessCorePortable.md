@@ -1,7 +1,7 @@
 # S2 보고서 — 하네스 코어 이식 준비 (역할 데이터화 + 세션별 역할 파일)
 
 - 세션: `[S2 하네스코어]`, 2026-09-16
-- 명세: `Docs/Specs/Harness_Core_Portable.md` (PR #112, `cd51894`)
+- 명세: `Docs/Harness/Harness_Core_Portable.md` (PR #112, `cd51894`)
 - 워크트리: `.claude/worktrees/zen-gates-1f61aa`, 브랜치 `claude/zen-gates-1f61aa`
 - 결과: **변경 A·B·C 모두 구현. 테스트 76개 전부 통과(기존 65 + 신규 11), 실패 0.** 수동 차단 확인 2건 모두 재현
 

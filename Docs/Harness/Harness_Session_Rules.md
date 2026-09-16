@@ -191,6 +191,11 @@
 - Python 은 3.12 (`python` 명령). 외부 패키지 없음, 표준 라이브러리만.
 - MCP 도구(`mcp__UnityMCP__*`)는 이 단계에서 막지 않는다(확정). 브레인이 Unity MCP 로 씬을 고치는 일은 규칙 문구로만 막는다. B 단계 후보: matcher `mcp__UnityMCP__manage_.*` 에 역할 검사.
 
+> **하네스 활성 조건 (2026-09-16).** 훅은 대상 트리에 `.claude/harness.json` 이 있을 때만 검사한다. 워크트리는 메인 트리의 설정도 본다. 따라서
+> - **`.claude/harness.json` 은 git 추적 상태를 유지한다.** 빠지거나 `.gitignore` 되면 그 트리의 하네스가 경고 없이 꺼진다
+> - **워크트리는 `.claude/worktrees/` 아래에만 만든다.** 메인 트리 판정(`main_tree_of()`)이 이 경로 문자열에 의존하므로, 밖에 만들면 하네스가 경고 없이 꺼진다(`Harness_Core_Portable.md` 9-2)
+> - 역할 상태는 `.claude/roles/<세션ID>.json` 에 세션마다 따로 저장한다. 같은 트리를 여러 세션이 써도 덮어쓰지 않는다
+
 ---
 
 ## 7. 검증 시나리오 (S3 · 자동 테스트)
