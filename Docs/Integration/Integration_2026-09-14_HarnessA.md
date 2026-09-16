@@ -3,7 +3,7 @@
 - 대상 브랜치: feat/harness-session-rules
 - 대상 이슈: UNITY-198 (도구 중립 AI 하네스 명세 — A 단계 완료로 갱신, B 단계는 남김)
 - 작성: `[브레인] CrimeScene`, 2026-09-14. 채택 판단: S2 후속 커밋 4개 + S3 재검증 **채택**(🔴 0, 🟡 2건은 12-7 이월).
-- 근거: `Specs/Harness_Session_Rules.md`(12장까지), S2 보고서 `Reviews/2026-09-14_S2_HarnessA_Fix.md`(워크트리 `agitated-hamilton-cd9110`, 브랜치 `claude/agitated-hamilton-cd9110`, 커밋 `5857703`·`7448700`·`7e73e2b`·`65bd1c2`), S3 보고서 `Reviews/2026-09-14_S3_HarnessA_Fix.md`(워크트리 `angry-bouman-25dcc4`, 브랜치 `claude/jovial-lichterman-9ce65e`, **미커밋 파일**).
+- 근거: `Harness/Harness_Session_Rules.md`(12장까지), S2 보고서 `Reviews/2026-09-14_S2_HarnessA_Fix.md`(워크트리 `agitated-hamilton-cd9110`, 브랜치 `claude/agitated-hamilton-cd9110`, 커밋 `5857703`·`7448700`·`7e73e2b`·`65bd1c2`), S3 보고서 `Reviews/2026-09-14_S3_HarnessA_Fix.md`(워크트리 `angry-bouman-25dcc4`, 브랜치 `claude/jovial-lichterman-9ce65e`, **미커밋 파일**).
 
 ## 편집 허용 파일
 

@@ -1,7 +1,7 @@
 # 통합 보고서: 하네스 A 세션 규율 훅 (2026-09-14)
 
 - 세션: `[통합] CrimeScene 하네스 A`, 워크트리 `sleepy-tesla-c7684b`, 브랜치 `feat/harness-session-rules`
-- 입력: `Docs/Specs/Integration_2026-09-14_HarnessA.md` (대상 브랜치 `feat/harness-session-rules`, 편집 허용 `.claude/**`·`.gitignore`·`Docs/**`)
+- 입력: `Docs/Integration/Integration_2026-09-14_HarnessA.md` (대상 브랜치 `feat/harness-session-rules`, 편집 허용 `.claude/**`·`.gitignore`·`Docs/**`)
 - 근거 보고서: `Docs/Reviews/2026-09-14_S2_HarnessA_Fix.md`, `Docs/Reviews/2026-09-14_S3_HarnessA_Fix.md`
 - 결과: **PR #91 머지 완료** (머지 커밋 `9f3a72e`, 2026-09-14 14:52). 메인 트리 `main` 을 `git pull --ff-only` 로 맞춤. 대상 이슈 UNITY-198 A 단계 완료(B 단계 남음).
 

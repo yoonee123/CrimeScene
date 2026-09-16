@@ -225,7 +225,7 @@ S2 범위 밖. 통합 세션이 에디터에서 애니메이션 에셋을 수정
 | `[S2 애니바인딩]` | 이 문서 1-1, 2장, 6장 | `ChatManager.cs`, `SuspectEntrance.cs` |
 | `[S2 UIFocus]` | 이 문서 1-2, 3장, 6장 | `PlayerController.cs`, `Inter_Manager.cs`, `UIFocus.cs` |
 | `[S3 검증]` | 두 보고서 + 이 문서 6장 | 배치모드 컴파일, 리뷰 |
-| `[통합]` | `Specs/Integration_<날짜>.md` (S3 후 브레인이 작성) | 패치 적용, 4장 컨트롤러 작업, 3-4 씬 재연결, MCP Play Mode |
+| `[통합]` | `Integration/Integration_<날짜>.md` (S3 후 브레인이 작성) | 패치 적용, 4장 컨트롤러 작업, 3-4 씬 재연결, MCP Play Mode |
 
 두 S2 세션은 서로 다른 파일을 담당하므로 병렬 진행이 가능하다. 단, S2-A 의 `SuspectEntrance` 와 S2-B 의 `Inter_Manager` 는 서로를 호출하지 않는다(현재 `FindObjectOfType<Inter_Manager>()` 도착 통지는 그대로).
 

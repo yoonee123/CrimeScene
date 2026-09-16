@@ -13,7 +13,7 @@
 | 세션 역할 선언 | 첫 메시지의 `역할: [브레인]` / `[S2 …]` / `[S3 검증]` / `[통합]` 접두어를 `UserPromptSubmit` 훅이 읽어 `<트리>/.claude/.role` 에 세션 ID 와 함께 기록. 한 세션 = 한 역할, 바꾸려면 새 세션 |
 | 편집 경계 | `PreToolUse(Edit|Write|NotebookEdit)`: 역할별 허용 경로 밖이면 차단. 모든 역할 공통으로 `.unity`·`.prefab`·`.meta` 텍스트 편집, 팀원 폴더, `Packages/`·`ProjectSettings/` 차단 |
 | git 경계 | `PreToolUse(Bash)`: 역할별로 `git commit/push`, `gh pr` 허용 브랜치 제한. `main` 커밋, 맨 `git stash`, `Packages/`·`ProjectSettings/` 스테이징은 전 역할 차단 |
-| 통합 명세 강제 | 통합 세션이 `Assets/`·`Server/` 를 커밋할 때, **현재 브랜치를 `대상 브랜치:` 로 적은** `Docs/Specs/Integration_*.md` 가 없으면 차단 |
+| 통합 명세 강제 | 통합 세션이 `Assets/`·`Server/` 를 커밋할 때, **현재 브랜치를 `대상 브랜치:` 로 적은** `Docs/Integration/Integration_*.md` 가 없으면 차단 |
 | 머지 범위 검사 | `gh pr merge <n>` 시 PR 변경 파일이 사용자 담당 범위 밖(팀원 폴더·`Assets/Main`·`Packages`·`ProjectSettings`)을 포함하면 차단. 통과하면 훅이 문지기이므로 `permissions.allow` 에 `Bash(gh pr merge:*)` 를 둔다 |
 | 결정 경계 (문서 규칙) | 채택 판단·검증 생략·규칙 변경·다음 라운드 범위는 브레인만. 다른 세션은 "브레인에 넘긴다"고 답하고 멈춘다 (`CLAUDE.md` 2장에 추가) |
 | 구현 | Python 3 스크립트 2개 + `.claude/settings.json`. jq·bash 의존 없음. 해제 스위치 환경변수 |
@@ -121,7 +121,7 @@
 
 ### 4-3. 통합 명세 검사 (integration 의 `git commit`)
 
-스테이징에 `Assets/**` 또는 `Server/**` 가 있으면, 대상 트리의 `Docs/Specs/Integration_*.md` 가운데 **머리 부분에 현재 브랜치를 적은 파일**이 있어야 한다. 형식은 문서 상단 목록의 한 줄:
+스테이징에 `Assets/**` 또는 `Server/**` 가 있으면, 대상 트리의 `Docs/Integration/Integration_*.md` 가운데 **머리 부분에 현재 브랜치를 적은 파일**이 있어야 한다. 형식은 문서 상단 목록의 한 줄:
 
 ```
 - 대상 브랜치: feat/interrogation-engine-v2
@@ -232,7 +232,7 @@
 
 2장 표 아래에 추가:
 
-> **결정 경계.** 채택·불채택 판단, 검증 단계 생략, 규칙(`CLAUDE.md`) 변경, 다음 라운드 범위 결정은 브레인 세션만 한다. 다른 세션이 이런 요청을 받으면 "브레인 세션에 넘긴다"고 답하고 그 부분은 실행하지 않는다. 통합 세션은 `Docs/Specs/Integration_*.md` 없이 통합을 시작하지 않는다. 세션은 첫 메시지를 `역할: [브레인]`/`[S2 <모듈>]`/`[S3 검증]`/`[통합]` 으로 시작해 역할을 선언하며, 역할을 바꾸려면 새 세션을 연다.
+> **결정 경계.** 채택·불채택 판단, 검증 단계 생략, 규칙(`CLAUDE.md`) 변경, 다음 라운드 범위 결정은 브레인 세션만 한다. 다른 세션이 이런 요청을 받으면 "브레인 세션에 넘긴다"고 답하고 그 부분은 실행하지 않는다. 통합 세션은 `Docs/Integration/Integration_*.md` 없이 통합을 시작하지 않는다. 세션은 첫 메시지를 `역할: [브레인]`/`[S2 <모듈>]`/`[S3 검증]`/`[통합]` 으로 시작해 역할을 선언하며, 역할을 바꾸려면 새 세션을 연다.
 
 6-8 절 신설(구현 후 통합 PR 에서 채움): 훅 파일 위치, 해제 변수, 로그, 역할 선언 방법.
 

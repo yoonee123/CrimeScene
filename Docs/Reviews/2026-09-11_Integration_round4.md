@@ -1,7 +1,7 @@
 # [통합] 라운드 4 통합 보고서 — 긴장도 초기화 디버그 버튼 (2026-09-11)
 
 - 세션: `[통합] CrimeScene 라운드 4`, 메인 작업 트리, Unity 2022.3.62f3 + MCP (`CrimeScene@8d79f934fce3cecd`)
-- 입력: `CLAUDE.md`, `Docs/Specs/Integration_2026-09-11_round4.md` (docs-round4 워크트리)
+- 입력: `CLAUDE.md`, `Docs/Integration/Integration_2026-09-11_round4.md` (docs-round4 워크트리)
 - 브랜치: `feat/round4-tension-reset` (origin/main `41f2deb` 에서 분기)
 - 이 문서는 PR 에 포함하지 않는다 (브레인 docs PR 몫). 콘솔 원문 보존용.
 

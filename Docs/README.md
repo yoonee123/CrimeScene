@@ -6,25 +6,44 @@
 - **원칙**: 문서에 근거 없는 코드 작성 금지. 구현 전 해당 분야 문서를 반드시 읽을 것
 - 이 문서 묶음은 2026-09-09 에 **기존 코드·서버·씬을 역으로 정리**해 만들었다. 코드에 없는 기획(스토리 결말, 체포 조건 등)은 **⚠ 확인 필요** 로 표시했으니 팀이 확정하고 표시를 지울 것
 
-## 문서 분류 체계
+## 폴더 구조 (2026-09-16 개편)
 
-| 군 | 내용 |
-|---|---|
-| 접두어 없음 | 폴더 기본 파일 (README, SUMMARY) |
-| 100번대 | 게임 기획 — "무엇을 만들지" |
-| 200번대 | 기술 기획 — "어떻게 만들지" (폴더 담당자별) |
-| `Specs/` | 세션 단위 구현 명세 (브레인 세션이 작성, S2 세션 입력) |
-| `Reviews/` | 검증 보고서 (S2 구현 보고, S3 리뷰) |
+**수명으로 나눈다.** 살아 있는 정본은 루트에, 1회용 기록은 폴더에, 하네스는 따로 뺀다.
+
+```
+Docs/
+  README.md  SUMMARY.md       ← 안내와 한 장 요약
+  100_game_design.md          ← 기획 정본 (살아 있음)
+  201~207_*.md                ← 기술 정본, 폴더 담당자별 (살아 있음)
+  Specs/                      ← 모듈 구현 명세. S2 세션의 입력 (살아 있음)
+  Planning/                   ← 일정·범위·미팅 (날짜 문서)
+  Harness/                    ← 세션 하네스. 프로젝트와 무관, 이식 대상
+  Integration/                ← 통합 지시 (라운드마다 1회용)
+  Handoff/                    ← 브레인 세션 인계 요약
+  Reviews/                    ← S2 구현 보고·S3 검증 (라운드마다 1회용)
+```
+
+| 위치 | 성격 | 누가 쓰나 |
+|---|---|---|
+| 루트 번호 문서 | **정본.** 사실이 바뀌면 고친다 | 브레인 (워크플로 6단계) |
+| `Specs/` | 확정 명세. S2 가 이것만 입력으로 받는다 | 브레인 |
+| `Planning/` | 일정·범위. 날짜가 붙는다 | 브레인 |
+| **`Harness/`** | **세션 운영 도구. 다른 프로젝트로 통째로 옮길 수 있게 분리** | 브레인 |
+| `Integration/` | 통합 지시. 통합 세션이 이것만 입력으로 받는다 | 브레인 |
+| `Handoff/` | 브레인 교체 시 인계 | 브레인 |
+| `Reviews/` | 검증·구현 보고 | S2·S3·통합 |
+
+`Integration/`·`Reviews/` 는 **시점 기록**이다. 나중에 사실이 바뀌어도 고치지 않는다. 그때의 판단 근거로 남긴다.
 
 ## 문서 인덱스
 
 | 파일 | 내용 | 담당 |
 |---|---|---|
 | `SUMMARY.md` | 프로젝트 한 장 요약 | 전원 |
-| `Teammate_CLI_Guide.md` | **팀원용 CLI 가이드**(Gemini CLI 기준): 왜 1메시지에 토큰이 끝나는지(실측), `.geminiignore`·`GEMINI.md` 내용 전문, 지시 예시, 폴더·금지 사항, 브랜치·PR, 담당자별 첫 지시 템플릿, 체크리스트 | 전원 |
-| `Harness_Guide.md` | **하네스 가이드(5분)**: 세션 4종·첫 메시지 접두어, 무엇을 어느 세션에 말하나, 5단계 흐름, 메인 트리·워크트리, 훅이 막는 것·못 막는 것, 실제 실수 7건, 치트시트 | 정서윤 |
-| `Plan_Presentation_2026-10-27.md` | **발표(10/27) 6주 개발 계획** (2026-09-15 미팅 결정 반영, v5): 씬 2개 고정(Login + Main_Scene, 구역은 프리팹 루트 토글), 증거 규칙(현장 획득 무제한·심문은 세션당 제출 1회), 엔딩 영상 2편, 시연 6분, 주차별 담당·완료 기준, 마일스톤 5개(9/21 심문 완결·10/5 관통 빌드·10/20 프리즈), 리스크 9건, 미팅 결정 기록과 남은 미결 4건 | 브레인 세션 |
-| `Briefing_2026-09-15.md` | 팀 미팅 브리핑: 인물명 불일치 전수(DB 15건·클라이언트 8건), 프로필 대조표, 방 구분 5종 vs 4종과 코드 인용, 즉시 수정 6건, 합의 일정 | 브레인 세션 |
+| `Harness/Teammate_CLI_Guide.md` | **팀원용 CLI 가이드**(Gemini CLI 기준): 왜 1메시지에 토큰이 끝나는지(실측), `.geminiignore`·`GEMINI.md` 내용 전문, 지시 예시, 폴더·금지 사항, 브랜치·PR, 담당자별 첫 지시 템플릿, 체크리스트 | 전원 |
+| `Harness/Harness_Guide.md` | **하네스 가이드(5분)**: 세션 4종·첫 메시지 접두어, 무엇을 어느 세션에 말하나, 5단계 흐름, 메인 트리·워크트리, 훅이 막는 것·못 막는 것, 실제 실수 7건, 치트시트 | 정서윤 |
+| `Planning/Plan_Presentation_2026-10-27.md` | **발표(10/27) 6주 개발 계획** (2026-09-15 미팅 결정 반영, v5): 씬 2개 고정(Login + Main_Scene, 구역은 프리팹 루트 토글), 증거 규칙(현장 획득 무제한·심문은 세션당 제출 1회), 엔딩 영상 2편, 시연 6분, 주차별 담당·완료 기준, 마일스톤 5개(9/21 심문 완결·10/5 관통 빌드·10/20 프리즈), 리스크 9건, 미팅 결정 기록과 남은 미결 4건 | 브레인 세션 |
+| `Planning/Briefing_2026-09-15.md` | 팀 미팅 브리핑: 인물명 불일치 전수(DB 15건·클라이언트 8건), 프로필 대조표, 방 구분 5종 vs 4종과 코드 인용, 즉시 수정 6건, 합의 일정 | 브레인 세션 |
 | `100_game_design.md` | 사건·용의자·증거·긴장도 룰 — 게임의 정답 정의 | 전원 (⚠ 다수) |
 | `201_common.md` | **프로젝트 고정 사실 정본**: 환경·프로젝트 설정, 폴더 소유권, 통합 씬 구성, 공유 데이터 계약·DTO, 코딩 규약, Git 규칙, Unity MCP 검증 절차, 핵심 클래스 인덱스 | 통합(정서윤) |
 | `202_interrogation.md` | 심문 흐름·채팅·용의자 애니메이션·플레이어 | 정서윤 (`Assets/Jeong`) |
@@ -34,34 +53,34 @@
 | `206_server.md` | Node 서버 API, DB 테이블, 긴장도·감정 산출 로직 | 서버 |
 | `207_suspect_prompt_rules.md` | 용의자 AI 프롬프트 규칙 읽기용: 한 턴의 흐름, 시스템 프롬프트 7블록, 긴장도 밴드, 비밀 사다리·누설 확률표, 자백이 드문 이유, 조정 손잡이, FAQ | 브레인 세션 (규칙 정본은 100·Specs) |
 | `Specs/Interrogation_Flow.md` | 심문 종료·복귀 + 채팅 용의자 전환 명세 (S2 라운드 1, PR #55 로 머지됨) | 브레인 세션 |
-| `Specs/Integration_2026-09-09.md` | 라운드 1 통합 지시 (완료) | 브레인 세션 |
-| `Specs/Brain_Handoff_2026-09-09.md` | 브레인 세션 교체 시 인계 요약 (확정 사실·미완료 작업) | 브레인 세션 |
-| `Specs/Brain_Handoff_2026-09-11.md` | **최신 인계 요약** (라운드 1~4 완료, 심문 v2 진행 중, Jira MCP, 하네스 보류). 새 브레인은 이것만 읽는다 | 브레인 세션 |
+| `Integration/Integration_2026-09-09.md` | 라운드 1 통합 지시 (완료) | 브레인 세션 |
+| `Handoff/Brain_Handoff_2026-09-09.md` | 브레인 세션 교체 시 인계 요약 (확정 사실·미완료 작업) | 브레인 세션 |
+| `Handoff/Brain_Handoff_2026-09-11.md` | **최신 인계 요약** (라운드 1~4 완료, 심문 v2 진행 중, Jira MCP, 하네스 보류). 새 브레인은 이것만 읽는다 | 브레인 세션 |
 | `Reviews/2026-09-08_S2_InterrogationFlow.md`, `Reviews/2026-09-08_S2_ChatManager.md` | 라운드 1 S2 구현 보고 (인스펙터 연결 메모 포함) | S2 |
 | `Reviews/2026-09-08_S3_main_review.md` | main 정적 리뷰 (H1~H5, M1~M8). (d)(e)절의 코드 수정안은 불채택 — 다음 라운드 입력은 (a)~(c)절 | S3 |
 | `Specs/Round2_SuspectBinding_UIFocus.md` | 라운드 2 명세: 감정 애니메이션 용의자 바인딩(H1), UIFocus 조작 차단 단일 소유(H2), 기립 전이. 8장에 브레인 검토 결과 | 브레인 세션 |
-| `Specs/Integration_2026-09-10.md` | 라운드 2 통합 지시 (패치 적용, `suspectId` 5개 매핑, `CanvasMouseController` 재연결, 기립 전이, Play Mode) | 브레인 세션 |
+| `Integration/Integration_2026-09-10.md` | 라운드 2 통합 지시 (패치 적용, `suspectId` 5개 매핑, `CanvasMouseController` 재연결, 기립 전이, Play Mode) | 브레인 세션 |
 | `Reviews/2026-09-10_S2_SuspectBinding.md`, `Reviews/2026-09-10_S2_UIFocus.md` | 라운드 2 S2 구현 보고 | S2 |
 | `Reviews/2026-09-10_S3_round2_review.md` | 라운드 2 합본 컴파일·리뷰. 채택 권고 그대로 채택, 🟡 이월 B-2~B-7 | S3 |
 | `Reviews/2026-09-10_Integration_round2.md` | 라운드 2 통합 보고 (인스펙터 연결, 기립 전이 관찰 로그, Play Mode 콘솔 원문, PR #60) | 통합 |
 | `Specs/Round3_Cleanup.md` | 라운드 3 명세: 기립 미끄러짐(B-8) 수정 + 라운드 2 잔여 정리(B-2·3·4·6·7·9). Jeong 4개 파일, 씬 변경 없음 | 브레인 세션 |
-| `Specs/Integration_2026-09-10_round3.md` | 라운드 3 통합 지시 (패치 적용, 씬 무변경, Play Mode 기립 측정, PR) | 브레인 세션 |
+| `Integration/Integration_2026-09-10_round3.md` | 라운드 3 통합 지시 (패치 적용, 씬 무변경, Play Mode 기립 측정, PR) | 브레인 세션 |
 | `Reviews/2026-09-10_S2_Round3Cleanup.md` | 라운드 3 S2 구현 보고 | S2 |
 | `Reviews/2026-09-10_S3_round3_review.md` | 라운드 3 컴파일·리뷰. 그대로 채택, 🟡 이월 b-2·b-6 | S3 |
 | `Reviews/2026-09-10_Integration_round3.md` | 라운드 3 통합 보고 (기립 측정 2.316s, Play Mode 콘솔 원문, PR #62) | 통합 |
 | `Specs/Round4_TensionReset.md` | 라운드 4 명세: 긴장도(심박수) 초기화 디버그 버튼. `POST /api/reset-tension` 호출, 현재 용의자만, 로컬 기록 삭제, 에디터·개발 빌드 전용 | 브레인 세션 |
-| `Specs/Integration_2026-09-11_round4.md` | 라운드 4 통합 지시 (패치 적용, `InterPanel/ResetTensionButton` 씬 작업, Play Mode, PR) | 브레인 세션 |
+| `Integration/Integration_2026-09-11_round4.md` | 라운드 4 통합 지시 (패치 적용, `InterPanel/ResetTensionButton` 씬 작업, Play Mode, PR) | 브레인 세션 |
 | `Reviews/2026-09-11_S2_TensionReset.md` | 라운드 4 S2 구현 보고 | S2 |
 | `Reviews/2026-09-11_S3_round4_review.md` | 라운드 4 컴파일(에디터·릴리스 조건)·리뷰. 그대로 채택, 🟡 이월 4건 | S3 |
 | `Reviews/2026-09-11_Integration_round4.md` | 라운드 4 통합 보고 (씬 버튼 3건, Play Mode 시나리오 1~4, PR #65) | 통합 |
 | `Reviews/2026-09-11_DB_Requests.md` | DB 담당 협의 사항: 증거 연관도 표·심문 상태 테이블 DDL 초안, 실데이터 불일치 8건(`fire extinguisher` 공백, room_id 5종 vs 4종, 인물명, `is_takeable` 부재 등), schema.sql 요청 | 브레인 세션 |
 | `Specs/Interrogation_Engine_v2.md` | **심문 엔진 v2 명세**: 세션 2회·질문 N회, 압박 포인트 기반 점수(−10~+20), 증거 배율 공식, 비밀 사다리·주사위, 전체 대화 기록, LLM 1회 호출, 세션·지목 API, 라운드 분할(5-A/5-B/5-C/6/7) | 브레인 세션 |
-| `Specs/Harness_Session_Rules.md` | **하네스 A 단계 명세 (확정 2026-09-11)**: 세션 역할 선언(첫 메시지 접두어 → `.claude/.role`), 역할별 편집·git 경계 훅, 통합 명세 강제, 결정 경계 규칙, 검증 시나리오 T1~T35, 12장 후속 확정(S3 F1~F12·R3~R5·G10, 2026-09-14) | 브레인 세션 |
-| `Specs/Integration_2026-09-13_LoginPR75.md` | 지호 PR #75(로그인 씬) main 병합 충돌 해결 통합 지시: index.js v2 에 auth 라우터 이식, bcryptjs·jsonwebtoken 추가, Main_Scene 은 main 채택(잡음 확인 후), Logs 메타 제거, 머지는 사용자 | 브레인 세션 |
+| `Harness/Harness_Session_Rules.md` | **하네스 A 단계 명세 (확정 2026-09-11)**: 세션 역할 선언(첫 메시지 접두어 → `.claude/.role`), 역할별 편집·git 경계 훅, 통합 명세 강제, 결정 경계 규칙, 검증 시나리오 T1~T35, 12장 후속 확정(S3 F1~F12·R3~R5·G10, 2026-09-14) | 브레인 세션 |
+| `Integration/Integration_2026-09-13_LoginPR75.md` | 지호 PR #75(로그인 씬) main 병합 충돌 해결 통합 지시: index.js v2 에 auth 라우터 이식, bcryptjs·jsonwebtoken 추가, Main_Scene 은 main 채택(잡음 확인 후), Logs 메타 제거, 머지는 사용자 | 브레인 세션 |
 | `Specs/Round6a_NotebookToggle.md` | 라운드 6a 명세: 슬립연 수첩 UI 를 Main_Scene 에 넣고 Tab 으로 토글. `NotebookToggle.cs`(Jeong) 인터페이스, UIFocus 연동, 입력창 보호, ESC 임시 조치, 씬 작업, 검증 V1~V9, 슬립연 전달 사항 | 브레인 세션 |
-| `Specs/Integration_2026-09-14_LoginRecoveryDeploy.md` | 고아 커밋 1ca7691(로그인 씬 UI 크기) 복구 PR + PR #75 EC2 배포 통합 지시. 편집 허용 파일 절 첫 적용 | 브레인 세션 |
-| `Specs/Integration_2026-09-14_NotebookToggle.md` | 라운드 6a 통합 지시: S2 dd5da01·S3 2a0ebbe 채택, 슬립연 씬에서 수첩 캔버스 복사·조정(Panel 비활성, sortingOrder 10, EventSystem 삭제), NotebookToggle 연결, Inter_Manager ESC 차단 목록, V1~V9, 승인 후 머지, Jira 신규 티켓 | 브레인 세션 |
-| `Specs/Integration_2026-09-14_HarnessA.md` | 하네스 A 통합 지시: S2 후속 4커밋 + S3 재검증 보고서, 편집 허용 파일, 훅 즉시 적용 시 역할 선언, permissions.allow 두 줄은 사용자 승인, 머지 후 세션 재시작 안내·R5/G11 실측·워크트리 정리 | 브레인 세션 |
+| `Integration/Integration_2026-09-14_LoginRecoveryDeploy.md` | 고아 커밋 1ca7691(로그인 씬 UI 크기) 복구 PR + PR #75 EC2 배포 통합 지시. 편집 허용 파일 절 첫 적용 | 브레인 세션 |
+| `Integration/Integration_2026-09-14_NotebookToggle.md` | 라운드 6a 통합 지시: S2 dd5da01·S3 2a0ebbe 채택, 슬립연 씬에서 수첩 캔버스 복사·조정(Panel 비활성, sortingOrder 10, EventSystem 삭제), NotebookToggle 연결, Inter_Manager ESC 차단 목록, V1~V9, 승인 후 머지, Jira 신규 티켓 | 브레인 세션 |
+| `Integration/Integration_2026-09-14_HarnessA.md` | 하네스 A 통합 지시: S2 후속 4커밋 + S3 재검증 보고서, 편집 허용 파일, 훅 즉시 적용 시 역할 선언, permissions.allow 두 줄은 사용자 승인, 머지 후 세션 재시작 안내·R5/G11 실측·워크트리 정리 | 브레인 세션 |
 
 ## 읽는 순서
 
@@ -74,8 +93,8 @@
 **AI (코딩 에이전트):**
 1. `~/.claude/CLAUDE.md`(세션 규칙 정본, 자동 적용) → 루트 `CLAUDE.md`(이 프로젝트의 바인딩) → `SUMMARY.md`(현재 상태) → `201_common.md`(프로젝트 사실). **세션 규칙은 사용자 홈에, 프로젝트 사실은 `Docs/` 에 있다**(2026-09-16 분리). 코드·환경·API 는 `201`·`206` 을 본다
 2. 담당 기능 문서 (`202`~`206`)
-3. 구현 세션(S2)은 `Specs/` 의 해당 명세만, 통합 세션은 `Specs/Integration_*.md` 만 입력으로 받는다 (`CLAUDE.md` 2~4장)
-4. 새 브레인 세션은 `CLAUDE.md` 와 `Specs/Brain_Handoff_*.md` 최신본만 읽고 시작한다
+3. 구현 세션(S2)은 `Specs/` 의 해당 명세만, 통합 세션은 `Integration/Integration_*.md` 만 입력으로 받는다 (`CLAUDE.md` 2~4장)
+4. 새 브레인 세션은 `CLAUDE.md` 와 `Handoff/Brain_Handoff_*.md` 최신본만 읽고 시작한다
 
 ## 문서 규칙
 
@@ -92,15 +111,15 @@
 | 2026-09-11 | **심문 규칙 v2 확정** (`100_game_design.md` 5장): 세션 2회·질문 N회·압박 포인트·증거 배율·비밀 사다리·100 이벤트 없음·지목 1회. 서버 재작성 명세 `Specs/Interrogation_Engine_v2.md`. 라운드 5 초안(질문 상한 60·증거 고정 +20)은 폐기 |
 | 2026-09-11 | 서버 심문 로직 분석(질문 6번이면 100, keyItems 불일치로 장심사는 유효 증거 0, 같은 증거 반복 +20, 100 이후 상태 없음, 무상태 대화). 서버는 정서윤 담당으로 확인 |
 | 2026-09-11 | **라운드 4 통합 완료, PR #65 머지 대기** (`Reviews/2026-09-11_Integration_round4.md`). 긴장도 초기화 디버그 버튼 동작 확인(BPM 157 → 72, 이후 tension 25). 버튼 폭 300px 로 확장(라벨 길이) — 폭 통일 원하면 라벨 축약은 사용자 판단. 다음 주제: 하네스 |
-| 2026-09-11 | 라운드 4 S2 구현·S3 검증 통과 → 통합 지시 (`Specs/Integration_2026-09-11_round4.md`) |
+| 2026-09-11 | 라운드 4 S2 구현·S3 검증 통과 → 통합 지시 (`Integration/Integration_2026-09-11_round4.md`) |
 | 2026-09-11 | 라운드 3 머지 완료 (PR #62·#63). 라운드 4 명세 확정 (`Specs/Round4_TensionReset.md`): 긴장도 초기화 디버그 버튼. 다음 주제 하네스(`AGENTS.md` + 공용 훅 + Gemini CLI 설정) |
 | 2026-09-11 | **라운드 3 통합 완료, PR #62 머지 대기** (`Reviews/2026-09-10_Integration_round3.md`). 기립 미끄러짐 해소(걷기 시작 2.316s), 커서 단일 소유 완성. 남은 🟡 b-2·b-6·B-5 는 다음 정리 라운드. 다음 주제: 하네스 구성 |
-| 2026-09-10 | 라운드 3 S2 구현·S3 검증 통과 → 통합 지시 (`Specs/Integration_2026-09-10_round3.md`). PR #59·#60 머지 완료. 라운드 3 명세는 #59 머지 뒤 커밋돼 이 PR 로 다시 올림 |
+| 2026-09-10 | 라운드 3 S2 구현·S3 검증 통과 → 통합 지시 (`Integration/Integration_2026-09-10_round3.md`). PR #59·#60 머지 완료. 라운드 3 명세는 #59 머지 뒤 커밋돼 이 PR 로 다시 올림 |
 | 2026-09-10 | 라운드 3 명세 확정 (`Specs/Round3_Cleanup.md`): B-8 기립 미끄러짐 최우선 + 잔여 정리. 다음 주제는 하네스 구성 (사용자 확정) |
 | 2026-09-10 | **라운드 2 통합 완료, PR #60 머지 대기** (`Reviews/2026-09-10_Integration_round2.md`). 기립 미끄러짐(B-8)은 라운드 3 첫 항목. `CLAUDE.md` 6-3·`202` 를 라운드 2 API 로 갱신 |
-| 2026-09-10 | 라운드 2 (S3 H1 감정 애니메이션 바인딩, H2 UIFocus) 명세 확정 → S2 2개 구현 → S3 합본 검증 통과 → 통합 지시 (`Specs/Integration_2026-09-10.md`). 씬 파싱으로 `SuspectEntrance` 가 모델 오브젝트에 붙어 있음을 확인해 `suspectId` 인스펙터 입력을 필수로 정정 |
+| 2026-09-10 | 라운드 2 (S3 H1 감정 애니메이션 바인딩, H2 UIFocus) 명세 확정 → S2 2개 구현 → S3 합본 검증 통과 → 통합 지시 (`Integration/Integration_2026-09-10.md`). 씬 파싱으로 `SuspectEntrance` 가 모델 오브젝트에 붙어 있음을 확인해 `suspectId` 인스펙터 입력을 필수로 정정 |
 | 2026-09-09 | **문서 폴더 신설.** 코드·서버·Main_Scene 을 역분석해 README/SUMMARY/100/201~206 작성. 해커톤 프로젝트(뜻밖의난관)의 문서 체계를 그대로 적용 |
-| 2026-09-09 | 세션 유형에 `[통합]` 추가, 브레인은 기획·문서 전용으로 재정의, Git·PR 규칙 확정 (`CLAUDE.md` 2장·6-6, PR #56·#57). 브레인 인계 요약 `Specs/Brain_Handoff_2026-09-09.md` 신설 |
+| 2026-09-09 | 세션 유형에 `[통합]` 추가, 브레인은 기획·문서 전용으로 재정의, Git·PR 규칙 확정 (`CLAUDE.md` 2장·6-6, PR #56·#57). 브레인 인계 요약 `Handoff/Brain_Handoff_2026-09-09.md` 신설 |
 | 2026-09-09 | **PR #55 머지**: 심문 종료·복귀(닫기 버튼) + 채팅 용의자 전환이 `Main_Scene` 에 통합됨 (`202_interrogation.md` 5장). ESC 종료 미사용, 종료 시 대화 유지 결정 |
 | 2026-09-09 | GitHub `main` 브랜치 Ruleset 적용: 저장소 소유자만 main 갱신(직접 푸시·PR 머지) 가능, 나머지는 브랜치 + PR (`201_common.md` 6장) |
 | 2026-09-08 | S2 라운드 1 (심문 종료·복귀, 채팅 용의자 전환) 구현·S3 리뷰 완료 (`Reviews/2026-09-08_*.md`) |

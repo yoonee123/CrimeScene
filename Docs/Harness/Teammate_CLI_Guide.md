@@ -149,7 +149,7 @@ Server/lib/state.js 와 Server/index.js 를 읽고,
 ```
 
 ```
-Docs/Plan_Presentation_2026-10-27.md 의 2-1 표에서 내 담당 항목만 뽑아서
+Docs/Planning/Plan_Presentation_2026-10-27.md 의 2-1 표에서 내 담당 항목만 뽑아서
 이번 주에 뭘 해야 하는지 알려줘.
 ```
 
@@ -206,7 +206,7 @@ git push -u origin feat/내작업이름
 | 증거 연관도 표가 이미 서버 상수로 존재 | `Server/data/suspects.js:179` `EVIDENCE_TIERS` |
 | `sessions_used` 가 기존 `interrogation_log.chat_count` 와 중복 | `Server/index.js:104`, `:139` |
 | `evidence_left` 기본값이 규칙과 다름 | `Server/lib/tension.js` `EVIDENCE_PER_SUSPECT` |
-| `items.item_id` 의 `fire extinguisher` 공백 때문에 외래키가 깨짐 | `Docs/Briefing_2026-09-15.md` 4장 2번 |
+| `items.item_id` 의 `fire extinguisher` 공백 때문에 외래키가 깨짐 | `Docs/Planning/Briefing_2026-09-15.md` 4장 2번 |
 
 게다가 생성된 `.md` 파일 자체가 **22행에서 잘려** 있었습니다. 토큰이 떨어진 것입니다.
 
@@ -220,7 +220,7 @@ git push -u origin feat/내작업이름
 
 **한지호**
 ```
-Docs/201_common.md 와 Docs/Briefing_2026-09-15.md 를 읽어.
+Docs/201_common.md 와 Docs/Planning/Briefing_2026-09-15.md 를 읽어.
 내 담당은 Assets/Jiho/ 와 DB 쪽이야.
 DB 작업을 제안하기 전에 Server/lib/, Server/data/, Server/index.js 를 먼저 읽고
 이미 있는 값과 겹치지 않는지 확인해줘.

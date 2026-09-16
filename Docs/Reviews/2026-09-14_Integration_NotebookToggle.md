@@ -1,7 +1,7 @@
 # 통합 보고서: 라운드 6a 수첩 UI 메인 씬 통합 + Tab 토글 (2026-09-14)
 
 - 세션: `[통합]` CrimeScene 라운드 6a (워크트리 `bold-lamport-fe5f41`)
-- 입력: `Docs/Specs/Integration_2026-09-14_NotebookToggle.md` (대상 브랜치 `feat/notebook-toggle`)
+- 입력: `Docs/Integration/Integration_2026-09-14_NotebookToggle.md` (대상 브랜치 `feat/notebook-toggle`)
 - 결과: **PR #87** `[Feat] 수첩 UI 메인 씬 통합 + Tab 토글 (NotebookToggle)` — 사용자 채팅 승인("머지해도 돼") 후 `gh pr merge 87 --merge --delete-branch --admin` 으로 **머지 완료** (2026-09-14 05:40 UTC, 머지 커밋 `dd5faff`). 메인 트리 `main` 에 `git pull --ff-only` 반영, 원격·로컬 `feat/notebook-toggle` 삭제
 - 커밋: `a19e461`(S2 `dd5da01` cherry-pick), `26fac3f`(S3 `2a0ebbe` cherry-pick), `8c63385`(씬 통합)
 

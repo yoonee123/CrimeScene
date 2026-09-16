@@ -1,6 +1,6 @@
 # 하네스 가이드 — Claude Code 를 세션 단위로 다루는 법 (5분 읽기)
 
-정서윤용 요약. 규칙의 정본은 **`~/.claude/CLAUDE.md`**(사용자 홈, 모든 프로젝트 공통)와 `Specs/Harness_Session_Rules.md` 이고, 저장소의 `CLAUDE.md` 에는 이 프로젝트의 바인딩(담당 폴더·편집 허용 경로·머지 범위·문서 지도)만 있다. 이 문서는 "어떻게 쓰면 되는지"만 짧게 적는다. 2026-09-16 기준.
+정서윤용 요약. 규칙의 정본은 **`~/.claude/CLAUDE.md`**(사용자 홈, 모든 프로젝트 공통)와 `Harness/Harness_Session_Rules.md` 이고, 저장소의 `CLAUDE.md` 에는 이 프로젝트의 바인딩(담당 폴더·편집 허용 경로·머지 범위·문서 지도)만 있다. 이 문서는 "어떻게 쓰면 되는지"만 짧게 적는다. 2026-09-16 기준.
 
 ---
 
@@ -86,4 +86,4 @@ python .claude/hooks/role.py brain|s2|s3|integration
 
 브레인이 문서 PR 을 만들 때는 (1) `git worktree add`, (2) 그 안에서 편집·`git commit`·`git push`·`gh pr create`, (3) `gh pr merge <번호 문자열>` 을 **세 명령으로 나눈다.** 한 명령에 넣으면 훅이 새 워크트리를 아직 못 보고 main 커밋으로 판정하고, 번호가 변수면 머지 범위를 못 봐 막는다(Y-4).
 
-새 브레인 세션은 언제나 `Docs/Specs/Brain_Handoff_<날짜>.md` 3절의 첫 메시지를 붙여 넣어 시작한다.
+새 브레인 세션은 언제나 `Docs/Handoff/Brain_Handoff_<날짜>.md` 3절의 첫 메시지를 붙여 넣어 시작한다.
