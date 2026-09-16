@@ -66,7 +66,7 @@ export const EVIDENCE_PER_SESSION = 1;
 - 병합 기본값(`merged.evidence_left`)도 `0` 으로 한다.
 - `used_item_ids` 는 그대로 둔다.
 
-> **저장 파일 마이그레이션은 하지 않는다.** 기존 상태 파일에 `evidence_left: 2` 가 남아 있어도 다음 세션 시작 때 1로 덮어써진다. 다만 **배포 시점에 활성 세션이 있으면** 그 세션에 한해 2가 남는다. 배포 직후 `POST /api/reset-tension`(ID 없이 호출하면 전체) 로 한 번 초기화하면 된다. 이 절차를 통합 보고서에 적는다.
+> **저장 파일 마이그레이션은 하지 않는다.** 기존 상태 파일에 `evidence_left: 2` 가 남아 있어도 다음 세션 시작 때 1로 덮어써진다. 다만 **배포 시점에 활성 세션이 있으면** 그 세션에 한해 2가 남는다. 배포 직후 `POST /api/reset-tension` 으로 한 번 초기화하면 된다. **`suspect_id` 가 필수이고 전체 초기화 API 는 없으므로 5명(`beautiful`, `director`, `reporter`, `screening`, `swan`)에게 각각 보낸다** (`index.js:357`, 빈 본문은 400). 이 절차를 통합 보고서에 적는다.
 
 ### 4-3. `Server/index.js`
 

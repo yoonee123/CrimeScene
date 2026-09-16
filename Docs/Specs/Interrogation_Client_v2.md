@@ -9,12 +9,16 @@
 
 ## 1. 지금 무슨 일이 일어나고 있나
 
-서버는 심문 엔진 v2 로 바뀌었는데 클라이언트는 v1 호출만 한다.
+> **2026-09-16 정정.** 이 절의 초판은 "클라이언트가 세션을 열지 않는다" 고 적었는데 **틀렸다.** `Server/index.js:388` 에 `app.post("/api/suspects/interrogate", startHandler)` 가 있어 **`/api/suspects/interrogate` 는 세션 시작 핸들러의 별칭**이고, `Assets/Jiho/Scripts/SuspectManager.cs:222` 의 `PostInterrogateCount()` 가 심문 버튼에서 이 경로를 부른다. 그리고 `SuspectManager` 는 `Assets/Jiho/SuspectManager.prefab` **인스턴스로 `Main_Scene` 에 올라가 있다**(프리팹 guid `8e82f3b3…` 가 씬 파일에 28회 등장). **세션은 정상적으로 열린다.**
+>
+> 씬 파일에서 스크립트 guid 를 직접 세면 0 이 나오는데, 프리팹 인스턴스는 프리팹 guid + 덮어쓰기만 저장하기 때문이다. 씬에 무엇이 있는지 볼 때는 **프리팹 인스턴스를 펼쳐서** 봐야 한다.
 
-클라이언트가 실제로 부르는 경로 전부: `api/chat`, `api/reset-tension`, `api/suspects`, `api/inventory`, `api/items`, `api/items/use`, `api/auth/*`.
-**v2 에서 생긴 `/api/interrogation/start`, `/api/interrogation/end`, `/api/accuse` 를 아무도 부르지 않는다.**
+진짜 문제는 **클라이언트가 409 응답을 전부 통신 에러로 뭉개는 것**이다.
 
-서버는 세션이 열려 있지 않으면 채팅을 거부한다 (`Server/index.js:189`).
+- 질문 8회를 다 쓰면 → 409 `NO_QUESTIONS_LEFT`
+- 세션 2회를 다 쓴 용의자를 고르면 → 409 `NO_SESSIONS_LEFT` (`SuspectManager` 는 이 실패를 무시하고 용의자를 입장시킨다)
+
+서버는 세션이 열려 있지 않거나 질문이 없으면 채팅을 거부한다 (`Server/index.js:189`).
 
 ```js
 if (!state.session_active || state.questions_left <= 0) {
@@ -23,6 +27,8 @@ if (!state.session_active || state.questions_left <= 0) {
 ```
 
 `UnityWebRequest` 는 409 를 `ProtocolError` 로 분류하므로 `ChatManager.SendRequestWithHumanDelay` 의 실패 분기(388행)로 빠지고, 사용자에게는 **"미안해요. 지금은 대답할 수 없을거 같아요."** 가 뜬다. 서버가 이유를 알려 주는데 클라이언트가 버리고 있다.
+
+**따라서 4-5(409 분기)가 이 작업의 본체다.** 4-6(증거 거절)·4-7(잔여 표시)이 거기에 붙는다.
 
 ---
 
@@ -108,6 +114,10 @@ public void BeginSession(string suspectId)
 
 `POST {serverBaseUrl}/api/interrogation/start` 에 `{"suspect_id": "<id>"}` 를 보낸다. 성공하면 응답의 `questions_left`·`evidence_left`·`tension` 을 보관하고 `Inter_UI` 에 전달한다.
 
+> **중복 호출이 되지만 안전하다 (2026-09-16 확인).** `SuspectManager` 가 이미 `/api/suspects/interrogate`(같은 핸들러)로 세션을 열었으므로 이 호출은 `index.js:126` 의 이어 가기 분기를 타서 `resumed: true` 를 받고 **세션을 추가로 소비하지 않는다.** 그대로 두는 이유는, `SuspectManager` 가 없는 구성(`Seoyoon_Scene` 등 개인 테스트 씬)에서도 심문이 되게 하기 위해서다.
+>
+> 세션을 소비하지 않고 상태만 읽고 싶다면 `GET /api/interrogation/state/:suspect_id` 가 있다 (`index.js:391`).
+
 `Inter_Manager` 에서 **용의자 착석이 확인된 시점**에 부른다. `SetSuspectArrived(true)` 안에서 `Inter_UI` 를 열기 직전이다. 용의자 ID 는 바인딩된 `SuspectEntrance.SuspectId` 를 쓰고, 비어 있으면 `ChatManager.currentSuspectId` 로 대체한다.
 
 > **`SetCurrentSuspect` 에 세션 시작을 넣지 말 것.** 93~96행에 `if (suspectId == currentSuspectId) return;` 이 있고 `currentSuspectId` 의 초기값이 `"beautiful"`(52행)이다. 진범을 첫 번째로 고르면 이 메서드가 그냥 반환하므로 세션이 열리지 않는다. 착석 시점 호출은 이 함정을 피한다.
@@ -187,11 +197,9 @@ public void SetInputLocked(bool locked, string reason);
 
 ---
 
-## 6. 알려진 상호작용 (고치지 말고 보고서에 적을 것)
+## 6. 철회된 항목
 
-`Assets/Jiho/SuspectManager.cs` 가 심문 버튼에서 `POST /api/suspects/interrogate` 를 불러 `interrogation_log.chat_count` 를 +1 한다. 한편 서버의 `/api/interrogation/start` 도 `chat_count` 를 `sessions_used` 값으로 **덮어쓴다** (`index.js:99`, `syncChatCount`). 두 경로가 같은 컬럼을 다르게 쓴다.
-
-지금은 덮어쓰기가 나중에 일어나면 `sessions_used` 로 수렴하지만, 순서가 바뀌면 값이 어긋난다. **고치지 말고** 파일·줄·현상을 보고서에 적는다. 지호와 정리할 사안이다.
+초판의 "`chat_count` 이중 기록" 지적은 **철회한다.** `/api/suspects/interrogate` 와 `/api/interrogation/start` 는 `index.js:387~388` 에서 **같은 핸들러**에 등록돼 있다. 중복 기록이 아니다. 보고서에 적지 않는다.
 
 ---
 
@@ -209,12 +217,11 @@ Unity MCP 서버가 현재 끊겨 있다. 검증 단계에서 에디터를 먼�
 
 ## 8. 수동 확인 시나리오 (S3·통합용)
 
-서버를 먼저 초기화한다: `POST /api/reset-tension` (본문 없이 전체 초기화).
+서버를 먼저 초기화한다. **`suspect_id` 가 필수이고 전체 초기화 API 는 없으므로** 5명에게 각각 보낸다 — `beautiful`, `director`, `reporter`, `screening`, `swan`. 빈 본문은 400 이다 (`index.js:357`).
 
 1. 심문석 진입 → 용의자 선택 → 착석 → **질문 1회** → 정상 응답이 오고 남은 질문이 7 로 표시된다
-   *(지금은 이 단계에서 "미안해요. 지금은 대답할 수 없을거 같아요." 가 뜬다. 이게 고쳐지는지가 핵심이다)*
-2. **진범(beautiful)을 첫 번째로 선택**해도 1번이 동작한다 (4-2 함정)
-3. 질문 8회를 모두 쓴다 → 9번째에 "더 물어볼 수 없습니다" 안내가 뜨고 입력이 잠긴다. **통신 에러 문구가 아니어야 한다**
+2. **진범(beautiful)을 첫 번째로 선택**해도 1번이 동작한다 (`SetCurrentSuspect` 의 동일 ID 조기 반환 회귀 확인)
+3. **질문 8회를 모두 쓴다 → "더 물어볼 수 없습니다" 안내가 뜨고 입력이 잠긴다. 통신 에러 문구가 아니어야 한다. ← 이 작업의 핵심 확인 항목**
 4. 심문을 닫고 같은 용의자를 다시 고른다 → 세션이 이어지거나(질문이 남아 있던 경우) 두 번째 세션이 시작된다
 5. 같은 용의자로 세션 2회를 다 쓰고 다시 고른다 → "더 이상 심문할 수 없습니다" 안내, 입력 잠금
 6. 증거를 제시한다 → 정상 반영. 같은 증거를 다시 제시 → "이미 제시한 증거입니다" 안내가 뜨고 **질문 수가 줄지 않는다**

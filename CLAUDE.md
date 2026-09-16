@@ -46,7 +46,7 @@
 
 ---
 
-## 4. 표준 워크플로우 (4단계)
+## 4. 표준 워크플로우 (6단계)
 
 | 단계 | 세션 | 할 일 | 산출물 |
 |---|---|---|---|
@@ -55,8 +55,11 @@
 | 3. 검증 | S3 | 컴파일, 리뷰, 규격 준수 | `Docs/Reviews/*.md` |
 | 4. 통합 | **통합 세션** | 브레인이 쓴 통합 명세대로 메인 트리에 적용, 씬 연결, MCP 로 콘솔·Play Mode 확인, 브랜치 커밋 → PR → 사용자 승인 후 머지 | 머지된 PR (6-6 머지 규칙) |
 | 5. Jira 반영 | 통합 세션 → **Jira 관리 세션** | 머지 직후 통합 세션이 `[브레인] Jira 관리 세션` 에 메시지를 보낸다(머지된 PR 번호, 완료·진행 중으로 바뀔 항목, 근거 보고서 경로). Jira 세션이 관례대로 상태·설명을 갱신하고 바뀐 이슈 키를 답한다. Jira 세션이 없으면 통합 보고서에 같은 내용을 적고 브레인이 전달한다 | 갱신된 Jira 이슈 키 목록 (통합 보고서 끝에 첨부) |
+| 6. 문서 반영 | 통합 세션 → **브레인** | 통합 보고서 끝에 `## 문서 영향` 절을 적는다: 이번 변경으로 **사실이 달라진 문서**(`100`·`201`~`207`·`SUMMARY`)와 달라진 내용을 한 줄씩. 없으면 "없음". 브레인이 그걸 받아 `docs/*` 워크트리에서 갱신한다 | 갱신된 200번대 문서 |
 
 **단계 건너뛰기 금지.** 3단계 검증 없이 2단계 결과물을 바로 통합하지 않는다. 5단계는 자동 동기화가 원칙이고, 라운드와 무관한 티켓(기획 협의 등)만 사용자가 Jira 세션에 직접 요청한다. 통합 명세에는 5단계용 항목(대상 이슈 키)을 브레인이 미리 적는다.
+
+**6단계를 넣은 이유 (2026-09-16).** 훅은 "누가 무엇을 편집하는가"를 강제하지 "무엇이 갱신돼야 하는가"는 모른다. 그래서 라운드가 끝나면 Jira 는 맞춰지는데 200번대 문서는 방치됐다. `206_server.md` 는 스스로 "v2 완료 후 이 문서를 갱신한다"고 적어 두고 5일간 v1 을 기술한 채 남아 있었고, 그 사이 팀원 CLI 가 그 문서를 서버 정본으로 읽는 상황이 됐다. **문서가 틀리면 다음 라운드의 명세가 틀린다.** 이 절의 `## 문서 영향` 절은 통합 보고서의 필수 항목이다.
 
 ---
 
@@ -98,7 +101,9 @@
 | `Server/` | 백엔드 | Node.js (Express 5, `@google/genai` Gemini, mysql2). 배포 주소 `http://15.165.65.99:3000` |
 | `Docs/` | 문서 | `Specs/` 모듈 명세, `Reviews/` 검증 보고서 |
 
-`Main_Scene` 에 실제로 올라간 스크립트: ChatManager, Inter_Manager, Inter_UI, PlayerController(2), SuspectEntrance(5), InputFieldEnterSubmit, CanvasMouseController(2), AudioManager, PlayerFootsteps(2). 주요 오브젝트 이름: `InterrogationManager`, `InterUI`, `InterPanel`, `BpmPanel`, `SuspectUI`, `UserInputField`, `Player (Office)`, `Player (Interrogation)`.
+`Main_Scene` 에 실제로 올라간 스크립트: ChatManager, Inter_Manager, Inter_UI, PlayerController(2), SuspectEntrance(5), InputFieldEnterSubmit, CanvasMouseController(2), AudioManager, PlayerFootsteps(2), NotebookManager·NotebookToggle(2026-09-14), 그리고 **프리팹 인스턴스로 들어온** SuspectManager, ItemInventoryManager, ItemSlot(23), OpeningSequence·PhoneTrigger(`Office Room` 프리팹, 비활성). 주요 오브젝트 이름: `InterrogationManager`, `InterUI`, `InterPanel`, `BpmPanel`, `SuspectUI`, `UserInputField`, `Player (Office)`, `Player (Interrogation)`, `GameManager`(컴포넌트 없는 빈 오브젝트).
+
+**⚠ 씬 내용을 확인할 때.** 프리팹 인스턴스는 씬 파일에 **프리팹 guid + 덮어쓰기**만 저장한다. `Main_Scene.unity` 에서 스크립트 `.cs.meta` 의 guid 를 세면 프리팹 안 컴포넌트가 0 개로 나온다(`SuspectManager` 가 실제 사례). 프리팹을 펼쳐 확인하거나 에디터에서 본다. 2026-09-15·16 에 이 함정으로 두 번 잘못 판단했다 (`201_common.md` 3장).
 
 ### 6-3. 핵심 클래스와 역할
 
@@ -118,20 +123,23 @@
 | `AudioManager`, `AudioSystem` | Yeonju | 싱글톤 `Instance`. BGM/앰비언스/SFX/UI(또는 Voice) 소스 |
 | `OpeningSequence`, `PhoneSequence`, `PhoneTrigger`, `TypewriterEffect` | Yeonju | 오프닝·전화 연출 |
 
-### 6-4. 서버 API (Server/index.js)
+### 6-4. 서버 API (심문 엔진 v2, 2026-09-11 배포)
 
-| 메서드·경로 | 요청 | 응답 요약 |
-|---|---|---|
-| `POST /api/chat` | `{message, is_item, item_id, suspect_id}` | `{success, suspect_id, response, emotion, tension, tensionDelta, bpm, evidenceValid, deceptive, caseResolved, isRetried}`. tension 은 서버 인메모리(재시작 시 10으로 초기화). `caseResolved` 는 tension ≥ 100 |
-| `POST /api/reset-tension` | `{suspect_id?}` | 해당(또는 전체) 용의자 tension 10, 로그 비움 |
-| `GET /api/suspects` | - | `{suspects:[{suspect_id,name,profile,relations,arrest_status}]}` |
-| `GET /api/suspects/interrogate-count` | - | `{interrogations:[{suspect_id,chat_count}]}` |
-| `POST /api/suspects/interrogate` | `{suspect_id}` | chat_count +1 |
-| `GET /api/interrogation-log/:suspectId` | - | 서버 인메모리 로그 (tension·emotion 통계만, 대사 원문 없음) |
-| `GET /api/inventory` | - | `{inventory:[{item_id,room_id,item_name,desc_after,is_takeable,is_used_in_int}]}` |
-| `POST /api/inventory/use` | `{item_id}` | `is_used_in_int = TRUE` |
+전체는 `Docs/206_server.md`. 자주 틀리는 것만 적는다.
 
-용의자 ID: `beautiful`(진범), `director`, `reporter`, `screening`, `swan`. 별칭 `hanminyeo` 등도 서버가 받는다.
+| 메서드·경로 | 메모 |
+|---|---|
+| `POST /api/interrogation/start` | `{suspect_id}` → 세션 시작. **`POST /api/suspects/interrogate` 가 같은 핸들러의 별칭**이고(`index.js:388`) `SuspectManager` 가 심문 버튼에서 이 경로를 부른다. 활성 세션이 있으면 소비하지 않고 `resumed:true` 로 이어 간다 |
+| `GET /api/interrogation/state/:suspect_id` | 조회 전용. **세션을 소비하지 않는다** |
+| `POST /api/interrogation/end` | 호출하지 않는 것이 원칙. 질문이 남아도 세션 하나가 소비된다. 질문 소진 시 서버가 스스로 닫는다 |
+| `POST /api/chat` | 세션이 없거나 질문 소진이면 **409 `NO_QUESTIONS_LEFT`**. 응답에 `questions_left`·`evidence_left`·`evidenceRejected`·`rejectReason` 이 있다 |
+| `POST /api/accuse` | 전원 세션 2회 소진 후 1회. 지목은 **상태 파일에 영구 기록**된다 |
+| `POST /api/reset-tension` | `{suspect_id}` **필수**(빈 값은 400). 전체 초기화 API 는 없으니 5명에게 각각 보낸다. 호출하면 **지목 기록도 함께 지워진다**(`lib/state.js:188`) → "다시 하기" 의 근거 |
+
+- 세션 2회 / 세션당 질문 8회 / 증거 제출 용의자당 2회(⚠ 세션당 1회로 변경 예정, UNITY-211)
+- 상태는 **파일 영속**(`Server/data/interrogation_state.json`). v1 처럼 인메모리가 아니고 재시작해도 남는다
+- 에러는 실제 상태 코드로 온다. `UnityWebRequest` 는 4xx 를 `ProtocolError` 로 보므로 `downloadHandler.text` 의 `code` 로 분기해야 한다
+- 용의자 ID: `beautiful`(진범), `director`, `reporter`, `screening`, `swan`. 별칭 `hanminyeo` 등도 서버가 받는다
 
 ### 6-5. 코딩 규약
 
@@ -172,4 +180,6 @@
 - **해제**: 셸 환경변수 `HARNESS_DISABLE=1`(전체), `HARNESS_ALLOW_SCENE_EDIT` / `_TEAM_PATHS` / `_PROJECT_CONFIG` / `_CLEANUP` / `_MERGE_SCOPE`, `HARNESS_SKIP_SPEC_CHECK`. 1회용은 `python .claude/hooks/role.py allow <규칙> --once`. 해제는 사용자가 셸에서 켜는 것이고 세션이 스스로 켜지 않는다.
 - **로그**: `<트리>/.claude/harness.log`(탭 구분: 시각·세션·역할·도구·대상·ALLOW|BLOCK|ERROR·규칙). 브레인이 라운드 회고에 쓴다.
 - **파일**: `.claude/settings.json`(훅 등록·`permissions`), `.claude/harness.json`(경로·역할 표, `harness.local.json` 으로 개인 덮어쓰기), `.claude/hooks/*.py`(Python 3 표준 라이브러리만), 테스트 `python -m unittest discover -s .claude/hooks/tests`. 훅은 세션 시작 트리(`CLAUDE_PROJECT_DIR`)의 것이 실행되고, 상태 파일은 입력 `cwd` 의 저장소 루트에 쓴다.
+- **칩 문구**: S2 세션은 `push`·PR 이 G7 로 막힌다. 칩에 "PR 까지 만든다"고 쓰면 충돌하므로 **"워크트리 `claude/*` 브랜치에 커밋하고 보고서까지. 푸시·PR 은 통합 세션"** 으로 쓴다 (2026-09-16 S2 보고).
+- **cwd 주의**: 훅은 입력 `cwd` 의 저장소 루트에서 `.role` 을 찾는다. 워크트리 세션이 Bash 로 메인 트리에 `cd` 하면 그 뒤의 편집이 **메인 트리 역할 파일 기준으로 판정되어 R0 으로 막힌다.** 워크트리 세션은 조회도 워크트리 안에서 하고, 메인 트리 내용은 `git show origin/main:<경로>` 로 읽는다.
 - **주의**: 메인 트리에 `settings.json` 이 생기거나 워크트리에서 cherry-pick 으로 들어오면 그 세션에 훅이 **즉시** 붙는다. 훅 통합 전에 열려 있던 세션은 재시작하거나 위 수동 선언을 한다. Git Bash 가 없는 PC 는 `settings.local.json` 훅 항목에 `"shell": "powershell"`. 후속 S2 는 이전 S2 워크트리를 고치지 못하므로(R2) 새 워크트리에서 `git cherry-pick <이전 커밋>` 후 작업한다. 이월: `cp`·`scp` 원본의 `.pem` 검사, `sftp`·`rsync`·`plink`(명세 12-7).

@@ -1,13 +1,60 @@
-# 206 — 서버 (Server/index.js)
+# 206 — 서버 (Server/)
 
-> Node.js 18+ / Express 5 / `@google/genai`(Gemini `gemini-3.1-flash-lite`) / `mysql2`. 배포 `http://15.165.65.99:3000` (HTTP 평문, 무인증).
-> 소유: ⚠ 확인 필요. 환경변수 `.env`: `PORT`, `GEMINI_API_KEY`, `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`.
-> 기획 근거: `100_game_design.md` 3~5장.
-> **⚠ 2026-09-11: 이 문서는 v1 서버를 기술한다.** 심문 규칙 v2(`100_game_design.md` 5장) 에 따라 `/api/chat` 로직·상태·API 가 `Specs/Interrogation_Engine_v2.md` 대로 재작성될 예정이며, 완료 후 이 문서를 갱신한다.
+> Node.js 18+ / Express 5 / `@google/genai`(Gemini `gemini-3.1-flash-lite`) / `mysql2` / `bcryptjs` / `jsonwebtoken`. 배포 `http://15.165.65.99:3000` (HTTP 평문).
+> 소유: 정서윤. 환경변수 `.env`: `PORT`, `GEMINI_API_KEY`, `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `JWT_SECRET`, `INTERROGATION_STATE_FILE`(선택).
+> 기획 근거: `100_game_design.md` 3~5장. 구현 명세: `Specs/Interrogation_Engine_v2.md`.
+> **기준: 심문 엔진 v2 (2026-09-11 배포, 문서 갱신 2026-09-16).**
 
-## 1. 심문 `POST /api/chat`
+## 0. 파일 구성
 
-요청 (`ChatManager.ChatRequestPayload`):
+| 경로 | 내용 |
+|---|---|
+| `server.js` | 진입점. pm2 fork 모드에서 `index.js` 의 `isMain` 가드가 false 가 되므로 여기서 `main()` 을 직접 호출한다 (PR #68) |
+| `index.js` | Express 앱, 라우트 등록, 핸들러 |
+| `lib/tension.js` | 상수와 긴장도 공식, 누설 주사위, `tensionToBpm` |
+| `lib/state.js` | 용의자별 상태 저장소 (파일 영속) |
+| `lib/prompt.js` | 시스템·사용자 프롬프트 조립 |
+| `data/suspects.js` | 용의자 정의, 비밀 사다리, 증거 연관도 표 `EVIDENCE_TIERS` |
+| `routes/auth.js` | 회원가입·로그인·아이디 찾기·비밀번호 재설정 (PR #75) |
+| `test/*.test.js` | `node --test` |
+
+## 1. 심문 세션 규칙
+
+용의자 한 명에 대해 **세션 2회**, 세션마다 **질문 8회**. 질문과 증거 제출 모두 1회로 센다. 상수는 `lib/tension.js`.
+
+| 상수 | 값 | 의미 |
+|---|---|---|
+| `QUESTIONS_PER_SESSION` | 8 | 세션당 질문 수 |
+| `SESSIONS_PER_SUSPECT` | 2 | 용의자당 세션 수 |
+| `EVIDENCE_PER_SUSPECT` | 2 | 증거 제출 총 횟수 (⚠ **세션당 1회로 변경 예정** — UNITY-211, `Specs/Evidence_Per_Session.md`) |
+
+**세션을 열지 않으면 채팅이 거부된다.** `/api/chat` 은 `session_active == false` 이거나 `questions_left <= 0` 이면 409 `NO_QUESTIONS_LEFT` 를 돌려준다 (`index.js:189`).
+
+## 2. API
+
+### 2-1. 심문 세션
+
+| 메서드·경로 | 요청 | 응답 | 호출자 |
+|---|---|---|---|
+| `POST /api/interrogation/start` | `{suspect_id}` | `{success, resumed, message, ...상태요약}` | (직접 호출자 없음) |
+| **`POST /api/suspects/interrogate`** | `{suspect_id}` | **위와 동일 — 같은 핸들러의 별칭** (`index.js:388`) | `SuspectManager` 심문 버튼 |
+| `POST /api/interrogation/end` | `{suspect_id}` | `{success, ended, ...상태요약}` | 없음 |
+| `GET /api/interrogation/state/:suspect_id` | — | `{success, ...상태요약, state}` | (조회 전용, 세션을 소비하지 않는다) |
+
+> **`/api/suspects/interrogate` 는 v1 의 "심문 횟수 +1" 이 아니다.** v2 에서 세션 시작 핸들러의 별칭이 됐고, `interrogation_log.chat_count` 는 이 핸들러가 `sessions_used` 값으로 덮어쓴다 (`syncChatCount`, `index.js:99`). 지호의 `SuspectManager` 가 이 경로를 그대로 부르고 있어 세션은 정상적으로 열린다.
+
+**이미 활성 세션이 있으면 새 세션을 소비하지 않고 이어 간다** (`resumed: true`, `index.js:126`). 질문을 다 쓰면 서버가 스스로 `session_active` 를 false 로 내린다 (`index.js:270`). 그래서 UI 를 닫을 때 `end` 를 부를 필요가 없고, 부르면 질문이 남아 있어도 세션 하나가 소비된다.
+
+**상태 요약** (`summarizeState`, `index.js:32`):
+
+```json
+{ "suspect_id": "beautiful", "sessions_used": 1, "sessions_left": 1, "session_active": true,
+  "questions_left": 8, "evidence_left": 2, "tension": 10, "bpm": 72 }
+```
+
+### 2-2. 심문 `POST /api/chat`
+
+요청:
 
 ```json
 { "suspect_id": "beautiful", "message": "어제 저녁 어디 있었죠?", "is_item": false, "item_id": "" }
@@ -16,77 +63,117 @@
 응답:
 
 ```json
-{ "success": true, "suspect_id": "beautiful", "response": "…(최대 90자)", "emotion": "nervous",
+{ "success": true, "suspect_id": "beautiful", "response": "…", "emotion": "nervous",
   "tension": 35, "tensionDelta": 15, "bpm": 85, "evidenceValid": false, "deceptive": true,
-  "caseResolved": false, "isRetried": false }
+  "caseResolved": false, "isRetried": false,
+  "questions_left": 7, "evidence_left": 2, "session_active": true,
+  "leaked": false, "pressure": 12, "evidenceDelta": 0, "evidenceRejected": false }
 ```
 
 처리 순서:
 
-1. `suspect_id` 정규화 (소문자, 별칭 표 `SUSPECT_ID_ALIASES`). **미등록 ID 는 조용히 `beautiful` 로 폴백** (⚠ 400 권장)
-2. 압박 점수: `is_item` 이면 `keyItems` 포함 여부로 +20 / −5. 아니면 Gemini 분석기(0~20) 와 `getMinimumQuestionScore`(5 또는 15) 중 큰 값. 503 시 최대 3회 재시도(1.5s → 배수)
-3. `tension = clamp(이전 + 점수, 0, 100)` 을 **대사 생성 전에 저장** (⚠ 대사 생성 실패 시 이중 가산, S3 H4)
-4. 캐릭터 프롬프트 + 긴장도 규칙 + (≥80 / ≥100 특수 지시) 로 Gemini 호출, JSON `{reply, emotion}` 스키마
-5. `deceptive = emotion ∈ {panic, angry, nervous}`, `caseResolved = tension ≥ 100`, `bpm = tensionToBpm(tension)`
-6. 인메모리 `interrogationLogs[id]` 에 통계 push (대사 원문 없음)
+1. 세션 확인. 없거나 질문이 없으면 409 `NO_QUESTIONS_LEFT`
+2. **증거 거절 검사** — `evidence_left <= 0` 이거나 이미 낸 증거(`used_item_ids`)면 Gemini 를 부르지 않고 `evidenceRejected: true` 로 200 응답. **질문을 소비하지 않고 긴장도도 바뀌지 않는다.** `rejectReason` 은 `NO_EVIDENCE_LEFT` 또는 `ITEM_ALREADY_USED`
+3. 압박 점수 계산 + 증거 등급(`EVIDENCE_TIERS`)으로 증거 델타
+4. 시스템·사용자 프롬프트 조립 후 Gemini 호출
+5. 긴장도 갱신, 누설 주사위, `questions_left -= 1`, 증거를 냈으면 `evidence_left -= 1` + `used_item_ids` 에 추가
+6. `questions_left == 0` 이면 `session_active = false`
 
-## 2. 나머지 API
+### 2-3. 지목 `POST /api/accuse`
+
+`{suspect_id}` → `{success, suspect_id, isKiller, ending}` (`ending` 은 `"true_ending"` 또는 `"false_ending"`).
+
+- **모든 용의자의 세션 2회를 다 쓴 뒤에만** 가능하다. 남아 있으면 409 `INTERROGATIONS_REMAINING` 과 함께 남은 목록을 준다
+- 이미 지목했으면 409 `ALREADY_ACCUSED`
+- **지목은 상태 파일에 영구 기록된다.** 서버를 재시작해도 남는다. 두 번째 플레이를 하려면 초기화가 필요하다 (`POST /api/reset-tension`, 계획 항목 N "다시 하기")
+
+### 2-4. 나머지
 
 | 메서드·경로 | 요청 | 응답 | 호출자 |
 |---|---|---|---|
-| `POST /api/reset-tension` | `{suspect_id?}` | 해당(없으면 전체) tension=10, 로그 비움 | `ChatManager.ResetTension` (디버그 버튼, PR #65). ⚠ 빈 `suspect_id` 는 전체 초기화 → 400 권고 |
-| `GET /api/test-db` | — | `{db_time}` | 없음 |
-| `GET /api/suspects` | — | `{success, total_suspects, suspects:[{suspect_id,name,profile,relations,arrest_status}]}` — `ORDER BY` 없음 (⚠ S3 H5) | `SuspectManager` |
+| `POST /api/reset-tension` | `{suspect_id}` **필수** | 그 용의자 상태 초기화 **+ 지목 기록 삭제**. 빈 값은 400 `SUSPECT_ID_REQUIRED` | `ChatManager.ResetTension` (디버그) |
+| `GET /api/suspects` | — | `{success, total_suspects, suspects:[...]}` (`ORDER BY suspect_id`) | `SuspectManager` |
 | `GET /api/suspects/interrogate-count` | — | `{interrogations:[{suspect_id, chat_count}]}` | `SuspectManager` |
-| `POST /api/suspects/interrogate` | `{suspect_id}` | `chat_count+1` (없으면 INSERT 1) | `SuspectManager` |
-| `GET /api/interrogation-log/:suspectId` | — | 인메모리 로그 (별칭 미정규화 → 404) | 없음 |
-| `GET /api/inventory` | — | `{success, total_items, inventory:[{item_id, room_id, item_name, desc_after, is_takeable, is_used_in_int}]}` | `ItemInventoryManager`, `RoomInventoryManager` |
-| `POST /api/inventory/use` | `{item_id}` | `is_used_in_int = TRUE` | 없음 (⚠ S3 M3) |
+| `GET /api/interrogation-log/:suspectId` | — | 인메모리 통계 로그 (대사 원문 없음) | 없음 |
+| `GET /api/inventory` | — | `{success, total_items, inventory:[...]}` | `ItemInventoryManager`, `RoomInventoryManager` |
+| `POST /api/inventory/use` | `{item_id}` | `is_used_in_int = TRUE` | 없음 |
+| `GET /api/test-db` | — | `{db_time}` | 없음 |
+| `POST /api/auth/register` · `/login` · `/find-id` · `/reset-password` | — | `routes/auth.js` (bcrypt + JWT) | `AuthManager` (Jiho) |
 | `GET /` | — | 상태 문자열 | |
 
-에러: 전역 핸들러가 모두 **500** `{success:false, message, error}` (⚠ `err.status` 반영 권장). Unity 는 non-2xx 를 통신 실패로 처리하므로 형식은 호환된다.
+### 2-5. 에러
 
-## 3. DB (MySQL) — 코드에서 역추정한 스키마
+전역 핸들러가 `{success:false, code, message, ...extra}` 를 **실제 상태 코드**로 내려준다.
+
+| 코드 | 상태 | 언제 |
+|---|---|---|
+| `SUSPECT_ID_REQUIRED` / `UNKNOWN_SUSPECT` | 400 | 용의자 ID 누락·미등록 |
+| `EMPTY_REQUEST` | 400 | `message` 와 `item_id` 가 모두 비었을 때 |
+| `NO_QUESTIONS_LEFT` | 409 | 세션이 없거나 질문 소진 |
+| `NO_SESSIONS_LEFT` | 409 | 용의자의 세션 2회 소진 |
+| `INTERROGATIONS_REMAINING` | 409 | 지목 조건 미달 |
+| `ALREADY_ACCUSED` | 409 | 지목 중복 |
+
+> **클라이언트 주의.** `UnityWebRequest` 는 4xx 를 `ProtocolError` 로 분류한다. `request.result` 만 보고 "통신 실패" 로 처리하면 서버가 알려 준 이유가 버려진다. `downloadHandler.text` 에 본문이 들어 있으므로 `code` 로 분기해야 한다 (`Specs/Interrogation_Client_v2.md` 4-5).
+
+## 3. 서버 상태 (파일 영속)
+
+`lib/state.js` 의 `createStateStore({ filePath })`. 기본 경로는 `Server/data/interrogation_state.json` 이고 환경변수 `INTERROGATION_STATE_FILE` 로 바꿀 수 있다. pm2 의 cwd 와 무관하도록 `index.js` 기준 절대 경로로 잡는다.
+
+용의자별로 보관하는 값 (`STATE_VERSION = 2`):
+
+`suspect_id`, `tension`, `sessions_used`, `session_active`, `questions_left`, `session_start_tension`, `evidence_left`, `used_item_ids`, `leaked_secrets`, `history`
+
+루트에는 `accusation: { done, suspect_id, isKiller, at }` 이 들어간다.
+
+- **재시작해도 유지된다.** v1 처럼 인메모리가 아니다
+- 모든 클라이언트가 같은 파일을 공유한다. 여러 명이 동시에 테스트하면 서로 영향을 준다
+
+**초기화 (다시 하기의 근거).** `POST /api/reset-tension` 은 `suspect_id` 가 **필수**다. 전체를 한 번에 지우는 API 는 없으므로 **용의자 5명(`beautiful`, `director`, `reporter`, `screening`, `swan`)을 각각 호출**한다.
+
+`reset(id)` 는 그 용의자 상태를 초기화하면서 **루트의 지목 기록(`accusation`)도 함께 지운다** (`lib/state.js:188`). 그래서 5회 호출이면 두 번째 플레이가 가능해진다. 계획 항목 N(다시 하기, UNITY-207)은 서버 변경 없이 클라이언트가 5회 호출하는 것으로 끝난다.
+
+## 4. DB (MySQL)
 
 | 테이블 | 컬럼 (사용되는 것만) |
 |---|---|
 | `suspects` | `suspect_id` PK, `name`, `profile`, `relations`, `arrest_status` INT |
-| `interrogation_log` | `suspect_id`, `chat_count` INT |
+| `interrogation_log` | `suspect_id`, `chat_count` INT (= `sessions_used`) |
 | `items` | `item_id` PK, `room_id`, `item_name`, `desc_after`, `is_takeable` BOOL, `is_used_in_int` BOOL |
+| `users` | ⚠ **아직 없다.** 회원가입·로그인이 실제로 실패한다 (UNITY-6) |
 
-⚠ 확인 필요: 실제 DDL, `room_id` 값 목록, `arrest_status` 의 의미(0/1?). DDL 을 `Server/schema.sql` 로 저장소에 넣을 것.
+⚠ 확인 필요: DDL 을 `Server/schema.sql` 로 저장소에 넣을 것 (UNITY-6). `items.item_id` 의 `fire extinguisher` 는 공백이 들어가 아이콘 파일(`fire_extinguisher.png`)·서버 연관도 표와 맞지 않는다 (`Briefing_2026-09-15.md` 4장).
 
-## 4. 서버 상태 (인메모리)
+## 5. 증거 연관도
 
-- `suspectTensions` — 용의자별 긴장도. **프로세스 재시작 시 10 으로 초기화**, 모든 클라이언트가 공유 (⚠ 다중 테스트 시 서로 영향, S3 H4)
-- `interrogationLogs` — 상한 없음
+`data/suspects.js` 의 `EVIDENCE_TIERS` 가 용의자 × 증거를 `decisive` / `related` / `irrelevant` 로 매긴다. 표에 없는 조합은 `irrelevant`. 판정은 `item_id` **정확 일치**(소문자·공백 정리).
 
-권고 (S3 H4): 긴장도를 `interrogation_log.tension` 컬럼으로 영속화하거나 `GET /api/tension/:id` 를 추가하고, tension 저장을 대사 생성 성공 뒤로 옮긴다.
+계수는 `lib/tension.js` 의 `EVIDENCE_TIER_COEF` (`decisive` 1.0, `related` 0.5, `irrelevant` −0.5), 기본값 `EVIDENCE_BASE = 15`.
 
-## 5. 증거 판정 상수 `keyItems`
+⚠ 이 표는 **서버 상수**다. 주석에 "DB 표 확정 전까지" 라고 적혀 있다. DB 에 `evidence_relevance` 테이블을 만든다면 같은 라운드에 `getEvidenceTier()` 를 DB 조회로 바꿔야 한다. 두 곳에 두면 갈라진다.
 
-`SUSPECT_PROMPTS[id].keyItems` 의 키워드가 `item_id.toLowerCase()` 에 **포함**되면 유효. 현재 값과 실제 `item_id` 가 거의 맞지 않는다 (`100_game_design.md` 4.3). 확정 후 **정확 일치(`===`) 목록**으로 교체하고, 장기적으로는 `items` 테이블에 `key_for`(suspect_id 목록) 컬럼을 두어 DB 에서 판정한다.
-
-## 6. 실행
+## 6. 실행·배포
 
 ```bash
 cd Server
-npm install
-npm start        # node index.js, PORT 기본 3000
+npm ci           # 배포 서버에서 반드시. 빠뜨리면 모듈 없음으로 기동 실패한다
+npm test         # node --test test/*.test.js
+npm start        # node server.js, PORT 기본 3000
 ```
 
-- `package.json` 의 `openai` 의존성은 미사용 (⚠ 제거)
+- EC2 는 pm2 fork 모드로 `crime-server` 앱을 돌린다. 배포 후 `pm2 restart crime-server`
 - 로컬 서버로 Unity 를 붙일 때는 각 스크립트의 주소를 `http://localhost:3000` 으로 바꾸되 커밋하지 않는다 (`201_common.md` 4.3)
 
-## 7. 알려진 문제 요약 (2026-09-09)
+## 7. 알려진 문제
 
 | # | 내용 |
 |---|---|
-| H3 | `keyItems` ↔ `item_id` 불일치 → 핵심 증거가 −5 |
-| H4 | tension 을 Gemini 실패 전에 커밋 / 인메모리 / 전 클라이언트 공유 / 클라이언트 초기값 10 하드코딩 |
-| H5 | `/api/suspects` `ORDER BY` 없음 |
-| M8 | 미등록 `suspect_id` 폴백, `message` 길이·타입 미검증, `is_item=true && item_id=""` 처리, 에러 코드 500 통일, 로그 API 별칭 미정규화 |
-| L | `interrogationLogs` 무한 증가, `openai` 미사용 |
+| A | `users` 테이블 없음 → 회원가입·로그인 실패 (UNITY-6) |
+| B | 클라이언트가 409 를 통신 에러로 표시 → 질문 8회 소진 시 "미안해요…" (UNITY-196, `Specs/Interrogation_Client_v2.md`) |
+| C | 클라이언트가 `/api/accuse` 를 부르지 않는다 → 체포·엔딩 미연결 (UNITY-71) |
+| D | `items.item_id` 의 `fire extinguisher` 공백 (UNITY-195) |
+| E | `EVIDENCE_TIERS` 가 서버 상수 — DB 이관 시 이중 소스 주의 |
+| F | HTTP 평문. 로그인 토큰이 평문으로 오간다 (발표 후 과제) |
 
 ---
-**관련 문서**: `100_game_design.md` · `202_interrogation.md` · `203_suspect_items.md` · `204_rooms_notebook.md` · `201_common.md`
+**관련 문서**: `100_game_design.md` · `202_interrogation.md` · `203_suspect_items.md` · `204_rooms_notebook.md` · `201_common.md` · `207_suspect_prompt_rules.md` · `Specs/Interrogation_Engine_v2.md` · `Specs/Interrogation_Client_v2.md` · `Specs/Evidence_Per_Session.md`
