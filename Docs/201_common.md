@@ -14,7 +14,8 @@
 | 기타 패키지 | Timeline, Visual Scripting, Test Framework, glTFast, Unity MCP(로컬 개발용, 7장) |
 | 어셈블리 | asmdef 없음 — 전부 Assembly-CSharp. 네임스페이스 없음(전역) |
 | 테스트 | 없음. 추가 시 `Assets/Tests/EditMode`, `Assets/Tests/PlayMode` |
-| 빌드 씬 | ⚠ `EditorBuildSettings` 가 존재하지 않는 `Assets/Scenes/SampleScene.unity` 를 가리킴. `Assets/Main/Main_Scene.unity` 를 index 0 으로 등록 필요 (통합 담당) |
+| 빌드 씬 | ⚠ 저장소의 `EditorBuildSettings` 는 아직 존재하지 않는 `Assets/Scenes/SampleScene.unity` 만 가리킨다(2026-07-16 이후 변경 없음). 실제 빌드는 되고 있으므로 **누군가의 로컬 설정이 커밋되지 않았다.** 로그인 씬 + `Main_Scene` 등록 상태를 커밋해야 팀원 누구나 같은 빌드를 만들 수 있다 (UNITY-208) |
+| 씬 개수 | **두 개로 고정**(2026-09-15 확정) — `Assets/Jiho/Login.unity`, `Assets/Main/Main_Scene.unity`. 오프닝·현장·심문·엔딩은 `Main_Scene` 안에서 오브젝트를 켜고 끈다. **씬 전환을 새로 만들지 않는다** (`Plan_Presentation_2026-10-27.md` 1-1) |
 
 ## 2. 폴더 소유권 (1인 1폴더)
 
@@ -38,7 +39,9 @@
 4. `Main_Scene.unity` 와 인스펙터 연결은 통합 담당만 수정한다. 팀원은 자기 테스트 씬에서 검증한 뒤 "인스펙터 연결 메모"를 함께 넘긴다
 5. `ProjectSettings/` 변경(태그·레이어·빌드 씬·입력)은 전원 공유 후 통합 담당만 커밋
 
-## 3. 통합 씬 (`Assets/Main/Main_Scene.unity`) 구성 — 2026-09-09 기준 (PR #55 반영)
+## 3. 통합 씬 (`Assets/Main/Main_Scene.unity`) 구성 — 2026-09-16 기준
+
+> **씬에 무엇이 있는지 확인할 때 주의.** 프리팹 인스턴스는 씬 파일에 **프리팹 guid + 덮어쓰기**만 저장한다. 그래서 `Main_Scene.unity` 에서 스크립트 `.cs.meta` 의 guid 를 세면 프리팹 안에 든 컴포넌트가 **0 개로 나온다.** 예: `SuspectManager` 스크립트 guid 는 씬에 0 회 등장하지만 `Assets/Jiho/SuspectManager.prefab` 인스턴스로 실제로 올라가 있다. 프리팹을 펼쳐서 확인해야 한다. 2026-09-15·16 에 이 함정으로 두 번 잘못 판단했다.
 
 | 오브젝트 | 스크립트 | 비고 |
 |---|---|---|
@@ -54,7 +57,9 @@
 | `InterragationRoom` 프리팹 | `Inter_Trigger`, `SuspectEntrance` ×5, 의자 | Jeong/Prefabs |
 | `Office Room ` 프리팹 (**비활성**) | `OpeningSequence`, `PhoneTrigger`, `ShowTextOnInput` | 활성화 시 오프닝이 돈다 |
 | `'@AudioSystem'` | `AudioManager` | `ambienceSource` 미연결 |
-| 미포함 | `RoomInventoryManager`, `NotebookManager`, `Stopwatch`, `DoorController`, `HelperDialogueTrigger` | Sleep_yeon_Scene / Sleepyeon 프리팹에만 존재 |
+| **수첩** | `NotebookManager`, `NotebookToggle` | **2026-09-14 통합 (PR #87·#88). Tab 키로 열고 닫는다.** 심문 중에도 열린다 |
+| `GameManager` | **없음 (빈 오브젝트)** | 흐름 관리자를 여기에 붙인다 (UNITY-206) |
+| 미포함 | `RoomInventoryManager`, `Stopwatch`, `DoorController`, `HelperDialogueTrigger` | Sleep_yeon_Scene / Sleepyeon 프리팹에만 존재 |
 
 - 카메라: `Player (Interrogation)/Main Camera` 가 `MainCamera` 태그. Office 플레이어를 켜면 태그 카메라가 2개가 되므로 먼저 정리 필요
 - 씬 하나에 모든 것을 넣는 구조이므로, 팀원 씬은 **개인 테스트 전용**이고 빌드에 넣지 않는다

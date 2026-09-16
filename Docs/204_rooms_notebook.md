@@ -2,14 +2,15 @@
 
 > 소유: 슬립연. 스크립트 `Assets/Sleepyeon/SourceCode/`, 프리팹 `Assets/Sleepyeon/Prefab/`, 테스트 씬 `Sleep_yeon_Scene.unity`.
 > 기획 근거: `100_game_design.md` 4장(장소·증거), 7장(조작). 서버: `206_server.md` 4장.
-> ⚠ `CanvasMouseController` 를 제외하면 이 폴더의 기능은 아직 `Main_Scene` 에 없다 (`201_common.md` 3장).
+> **2026-09-16 갱신.** `CanvasMouseController` 에 더해 **수첩(`NotebookManager`)이 `Main_Scene` 에 올라가 있다** (PR #87·#88). 열고 닫는 키는 **Tab** 이다. `RoomInventoryManager`·`HelperDialogueTrigger`·`DoorController`·`Stopwatch` 는 아직 `Main_Scene` 에 없다.
 
 ## 1. 구성 요소
 
 | 클래스 | 역할 | public API |
 |---|---|---|
 | `RoomInventoryManager` | `GET /api/inventory` 로 전체 아이템을 받아 **방(room_id) 탭별** 로 슬롯 생성. 미획득 아이템은 `unsearchedSlotPrefab`. 슬롯 클릭 → 우측 상세 패널(이름·요약·아이콘) → 서브 팝업(전체 설명 `desc_after`, 큰 이미지). 탭 전환·팝업 효과음 | `OnClickTab(roomId)`, `RefreshAllRooms()`, `AcquireItem(itemId)`, `OnClickOpenSubDetail(roomId)`. 최상위 DTO `ItemData`, `ItemResponse.ParseItemsFromJson` |
-| `NotebookManager` | 탭 N개(페이지·버튼·메모 입력창). 메모는 `PlayerPrefs["NotebookMemo_Tab_i"]` 에 즉시 저장(한글 조합 문자열 포함). **ESC** 로 열기/닫기 (`OnGUI` 에서 이벤트 소비) | `OpenNotebook()`, `CloseNotebook()`, `SwitchTab(int)` |
+| `NotebookManager` | 탭 N개(페이지·버튼·메모 입력창). 메모는 `PlayerPrefs["NotebookMemo_Tab_i"]` 에 즉시 저장(한글 조합 문자열 포함) | `OpenNotebook()`, `CloseNotebook()`, `SwitchTab(int)` |
+| `NotebookToggle` (Jeong) | **Tab 키로 수첩 열기/닫기.** `Main_Scene` 에서 수첩을 여닫는 공식 경로다. `closeOnStart` 로 시작 시 닫고, `disableEscToggle` 로 `NotebookManager` 의 ESC 처리를 비활성화한다. 심문 중에도 열 수 있다 | `IsOpen`, `Open()`, `Close()`, `Toggle()`. 인스펙터 `notebookManager`, `toggleKey`(기본 Tab) |
 | `HelperDialogueTrigger` | 트리거 진입 시 `Time.timeScale = 0`, 플레이어·카메라 스크립트 비활성, 조력자 대사를 `messageTime` 간격으로 순차 출력 → 종료 후 `[M]` 안내 UI(`nextUI`) 표시 | 인스펙터 `messages[]`, `messageTime` |
 | `DoorController` | 플레이어가 `openDistance` 안에서 M 키 → 플레이어 반대편으로 `openAngleY` 회전, `autoCloseDelay` 후 자동 닫힘. 열릴 때 `interrogationRoomObject.SetActive(true)` | `OpenDoor()`, `CloseDoor()` |
 | `CanvasMouseController` | UI 캔버스 `OnEnable/OnDisable` 에서 `playerController.isUIActive` 토글 + 커서 잠금/해제 + 커서 텍스처 | 인스펙터 `playerController` |
@@ -39,7 +40,7 @@ DoorController: 거리 ≤ openDistance && interactText 활성 && M → 문 열�
 | # | 내용 | 권고 |
 |---|---|---|
 | H2 | `RoomInventoryManager.Update` 가 매 프레임 `Cursor.lockState = None`, `Start` 가 `inventoryPanel` 을 강제로 켬. `PlayerController.Update` 의 매 프레임 잠금과 실행 순서 경쟁 → 통합 시 인벤토리 클릭 불가 또는 시점 튐 | 열기/닫기 시점에만 커서·조작 상태 변경. 공용 `UIFocus` 도입 후 `Acquire/Release` 호출 (`201_common.md` 4.2) |
-| H2 | `NotebookManager.OnGUI` 의 `e.Use()` 가 ESC 를 전역 소비, 수첩이 닫혀 있으면 무조건 연다 | 심문 중(`Inter_Manager.IsInterrogating`) ESC 무시 가드, 또는 열기 키 분리 |
+| ~~H2~~ | ~~`NotebookManager.OnGUI` 의 `e.Use()` 가 ESC 를 전역 소비~~ | **해결 (2026-09-14, PR #87·#88).** `NotebookToggle` 이 Tab 키로 여닫고 `disableEscToggle` 로 ESC 처리를 끈다 |
 | M4 | `MouseInteractor1.cs` 파일명/클래스명 불일치 | 파일명을 `MouseInteractor.cs` 로 (에디터에서 rename, guid 유지). `CanvasMouseController` 와 기능 중복 정리 |
 | M6 | 최상위 `ItemData/ItemResponse` 가 Jiho 중첩 DTO 와 이름 충돌. `item_icon` 필드는 서버가 주지 않음, `is_takeable` 누락, 빈 목록을 실패로 취급 | 공용 DTO |
 | M7 | 서버 주소 하드코딩 | `ServerConfig` |
@@ -50,7 +51,7 @@ DoorController: 거리 ≤ openDistance && interactText 활성 && M → 문 열�
 
 - [ ] 탭 4개 전환, 각 방의 아이템 슬롯·미획득 슬롯 표시
 - [ ] 슬롯 클릭 → 상세 → 서브 팝업 열기/닫기, 효과음
-- [ ] 수첩 ESC 토글, 탭 전환 시 메모 유지, 재시작 후 메모 복원
+- [ ] 수첩 **Tab** 토글, 탭 전환 시 메모 유지, 재시작 후 메모 복원 (메모 입력창은 `TMP_InputField` 로 교체 예정 — UNITY-209)
 - [ ] 조력자 대사 중 이동 불가, 종료 후 [M] 안내 → 문 열림 → 자동 닫힘
 
 ---
