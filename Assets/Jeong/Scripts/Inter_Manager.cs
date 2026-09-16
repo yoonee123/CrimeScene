@@ -22,6 +22,10 @@ public class Inter_Manager : MonoBehaviour
     public Inter_UI interrogationUI; // 심문 메인 UI
     public GameObject suspectSelectUI; // 용의자 선택 목록 UI 패널
 
+    [Header("채팅 매니저 연동")]
+    // 착석 시점에 심문 세션(POST /api/interrogation/start)을 여는 대상. 비어 있으면 FindObjectOfType 으로 보완
+    public ChatManager chatManager;
+
     [Header("트리거 및 상태 관리")]
     public GameObject interrogationTrigger;
     private bool isInterrogating = false;
@@ -450,7 +454,49 @@ public class Inter_Manager : MonoBehaviour
                 interrogationUI.SetupInterrogationUI(10f);
             }
 
+            // 질문을 보내기 전에 심문 세션을 연다 (심문 엔진 v2).
+            // ChatManager.SetCurrentSuspect 가 아니라 여기서 부른다: 그쪽에는 같은 ID 조기 반환이 있어
+            // 진범(currentSuspectId 초기값)을 첫 번째로 고르면 세션이 열리지 않는다.
+            BeginInterrogationSession();
+
             OnInterrogationStarted?.Invoke();
         }
+    }
+
+    /// <summary>
+    /// 착석한 용의자의 심문 세션을 서버에 연다.
+    /// 용의자 ID 는 바인딩된 SuspectEntrance 의 것을 쓰되, 채팅이 실제로 보내는 ID(ChatManager.currentSuspectId)와
+    /// 다르면 후자를 쓴다. 다른 ID 로 세션을 열면 /api/chat 이 그대로 409 로 튕기기 때문이다.
+    /// </summary>
+    private void BeginInterrogationSession()
+    {
+        if (chatManager == null) chatManager = FindObjectOfType<ChatManager>();
+
+        if (chatManager == null)
+        {
+            Debug.LogError("[Inter_Manager] ChatManager 를 찾지 못해 심문 세션을 시작하지 못했습니다. 질문을 보내면 서버가 409 로 거절합니다.");
+            return;
+        }
+
+        string chatSuspectId = chatManager.currentSuspectId;
+        string seatedSuspectId = chatManager.BoundSuspect != null ? chatManager.BoundSuspect.SuspectId : null;
+
+        string suspectId = seatedSuspectId;
+        if (string.IsNullOrEmpty(suspectId) || (!string.IsNullOrEmpty(chatSuspectId) && suspectId != chatSuspectId))
+        {
+            if (!string.IsNullOrEmpty(seatedSuspectId) && !string.IsNullOrEmpty(chatSuspectId))
+            {
+                Debug.LogWarning($"[Inter_Manager] 착석한 용의자({seatedSuspectId})와 채팅 대상({chatSuspectId})이 다릅니다. 채팅 대상으로 세션을 엽니다. SuspectEntrance 의 suspectId 인스펙터 값을 확인하세요.");
+            }
+            suspectId = chatSuspectId;
+        }
+
+        if (string.IsNullOrEmpty(suspectId))
+        {
+            Debug.LogError("[Inter_Manager] 용의자 ID 를 알 수 없어 심문 세션을 시작하지 못했습니다.");
+            return;
+        }
+
+        chatManager.BeginSession(suspectId);
     }
 }
