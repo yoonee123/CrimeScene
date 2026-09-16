@@ -28,9 +28,18 @@ public class ChatManager : MonoBehaviour
     [SerializeField] private string serverBaseUrl = "http://15.165.65.99:3000";
     private const string ChatEndpoint = "/api/chat";
     private const string ResetTensionEndpoint = "/api/reset-tension";
+    private const string StartSessionEndpoint = "/api/interrogation/start";
 
     // 서버가 초기화 시 되돌리는 긴장도 값 (Server/index.js /api/reset-tension 과 동일)
     private const int DefaultTension = 10;
+
+    // 서버가 거절했을 때 보여 줄 안내 문구. 용의자 대사가 아니므로 대화 기록에 남기지 않는다.
+    private const string NoQuestionsMessage = "더 물어볼 수 없습니다.";
+    private const string SessionEndedMessage = "이 세션의 질문을 모두 사용했습니다.";
+    private const string NoSessionsMessage = "이 용의자는 더 이상 심문할 수 없습니다.";
+    private const string NoEvidenceLeftMessage = "지금은 증거를 더 제시할 수 없습니다.";
+    private const string ItemAlreadyUsedMessage = "이미 제시한 증거입니다.";
+    private const string NetworkErrorMessage = "미안해요. 지금은 대답할 수 없을거 같아요.";
 
     // 감정 애니메이션을 적용할 용의자. BindSuspect 로만 바뀐다.
     private SuspectEntrance boundSuspect;
@@ -50,6 +59,30 @@ public class ChatManager : MonoBehaviour
 
     // 🟣 [신규 추가] 현재 심문 중인 용의자 ID
     public string currentSuspectId = "beautiful";
+
+    // ---------------------------------------------------------------
+    // 심문 세션 상태 (심문 엔진 v2)
+    // 남은 질문·증거는 서버 응답 값을 그대로 보관한다. 클라이언트가 따로 세지 않는다.
+    // -1 은 "아직 서버에서 받지 못함" 을 뜻한다.
+    // ---------------------------------------------------------------
+    private int questionsLeft = -1;
+    private int evidenceLeft = -1;
+
+    // 입력 잠금 상태. Inter_UI 의 잠금과 같이 움직인다.
+    // 엔터 전송 스크립트(InputFieldEnterSubmit)는 버튼의 interactable 을 보지 않고 onClick 을 그대로 부르므로
+    // OnClickSend 에서 이 값으로 한 번 더 막는다.
+    private bool inputLocked;
+    private string inputLockReason = "";
+
+    // 세션 시작 요청 코루틴 핸들. null 이 아니면 요청이 진행 중이다 (중복 요청 방지)
+    private Coroutine beginSessionRoutine;
+
+    // 서버가 알려 준 남은 질문·증거 수. 받기 전에는 -1
+    public int QuestionsLeft => questionsLeft;
+    public int EvidenceLeft => evidenceLeft;
+
+    // 입력이 잠겨 있는지 (남은 질문 소진, 세션 소진 등)
+    public bool IsInputLocked => inputLocked;
 
     // ---------------------------------------------------------------
     // 로컬 대화 기록 (세션 내 메모리에만 보관. 씬 재시작 시 유지하지 않음)
@@ -100,6 +133,13 @@ public class ChatManager : MonoBehaviour
 
         ResetConversation();
         RestoreConversation(currentSuspectId);
+
+        // 이전 용의자의 남은 질문·증거 표시와 입력 잠금을 지운다. 새 값은 BeginSession 응답에서 받는다.
+        questionsLeft = -1;
+        evidenceLeft = -1;
+        ApplyInputLock(false, "");
+        EnsureInterrogationUI();
+        if (interrogationUI != null) interrogationUI.UpdateSessionInfo(questionsLeft, evidenceLeft);
 
         Debug.Log($"<color=cyan>[ChatManager]</color> 용의자 전환: {previousId} -> {currentSuspectId} (복원된 기록 {GetHistoryCount(currentSuspectId)}건)");
     }
@@ -158,6 +198,16 @@ public class ChatManager : MonoBehaviour
         public bool deceptive;
         public bool caseResolved;
         public bool isRetried;
+
+        // 심문 엔진 v2 추가 필드 (JsonUtility 는 없는 키를 기본값으로 둔다)
+        public int questions_left;
+        public int evidence_left;
+        public bool session_active;
+        public bool evidenceRejected;
+        public string rejectReason;   // "NO_EVIDENCE_LEFT" | "ITEM_ALREADY_USED"
+        public int pressure;
+        public int evidenceDelta;
+        public bool leaked;
     }
 
     // 긴장도 초기화 요청 (POST /api/reset-tension). ChatRequestPayload 와 분리해 둔다.
@@ -172,6 +222,39 @@ public class ChatManager : MonoBehaviour
     private class ResetTensionResponse
     {
         public bool success;
+        public string message;
+    }
+
+    // 세션 시작 요청 (POST /api/interrogation/start)
+    [System.Serializable]
+    private class StartSessionPayload
+    {
+        public string suspect_id;
+    }
+
+    // 세션 상태 응답. /api/interrogation/start 와 /api/reset-tension 이 같은 모양(summarizeState)을 돌려준다.
+    [System.Serializable]
+    private class InterrogationStateResponse
+    {
+        public bool success;
+        public bool resumed;
+        public string message;
+        public string suspect_id;
+        public int sessions_used;
+        public int sessions_left;
+        public bool session_active;
+        public int questions_left;
+        public int evidence_left;
+        public int tension;
+        public int bpm;
+    }
+
+    // 에러 응답. 서버의 전역 에러 핸들러가 status 와 함께 code·message 를 그대로 내려준다.
+    [System.Serializable]
+    private class ApiErrorResponse
+    {
+        public bool success;
+        public string code;      // "NO_QUESTIONS_LEFT" | "NO_SESSIONS_LEFT" | ...
         public string message;
     }
 
@@ -231,6 +314,14 @@ public class ChatManager : MonoBehaviour
     public void OnClickSend()
     {
         if (isProcessing) return;
+
+        // 서버가 더 받지 않는 상태. 요청을 보내지 않고 안내만 다시 보여 준다.
+        if (inputLocked)
+        {
+            ShowGuidance(null, string.IsNullOrEmpty(inputLockReason) ? NoQuestionsMessage : inputLockReason, true);
+            return;
+        }
+
         if (inputField == null) return;
 
         string userText = inputField.text.Trim();
@@ -384,6 +475,12 @@ public class ChatManager : MonoBehaviour
                 Debug.Log($"[심문 서버 응답 원문] {jsonResponse}");
                 HandleServerResponse(jsonResponse, bubble, payload);
             }
+            else if (request.responseCode == 409)
+            {
+                // 서버가 세션·질문 부족으로 거절한 경우. 통신 에러가 아니므로 안내 문구로 구분해 보여 준다.
+                // (4xx 에서도 downloadHandler 에 본문이 들어 있다)
+                HandleChatRejected(request.downloadHandler.text, bubble, payload);
+            }
             else
             {
                 Debug.LogError($"<color=red><b>[통신 에러]</b></color> Node.js 서버 연결 실패: {request.error}");
@@ -391,7 +488,7 @@ public class ChatManager : MonoBehaviour
                 // 통신 실패 안내는 용의자의 대사가 아니므로 로컬 기록에는 남기지 않는다.
                 if (payload.suspect_id == currentSuspectId)
                 {
-                    ShowOrUpdateAiBubble(bubble, "미안해요. 지금은 대답할 수 없을거 같아요.");
+                    ShowOrUpdateAiBubble(bubble, NetworkErrorMessage);
                 }
             }
         }
@@ -425,6 +522,31 @@ public class ChatManager : MonoBehaviour
 
         // 기록 키는 요청 시점의 용의자 ID 를 쓴다 (서버가 별칭을 정규화해 다른 문자열을 돌려줄 수 있음).
         string requestSuspectId = payload.suspect_id;
+
+        // 증거 거절 (200 응답). 서버가 Gemini 를 부르지 않았고 질문도 소비하지 않았다.
+        // 용의자 대사가 아니므로 말풍선·기록·감정 애니메이션을 만들지 않는다.
+        if (data.evidenceRejected)
+        {
+            string rejectMessage = data.rejectReason == "ITEM_ALREADY_USED" ? ItemAlreadyUsedMessage : NoEvidenceLeftMessage;
+            Debug.Log($"<color=#FF9900><b>[증거 거절]</b></color> suspect_id={requestSuspectId} | item_id={payload.item_id} | reason={data.rejectReason}");
+
+            // 남은 질문 수는 줄지 않았다. 서버가 준 값을 그대로 반영한다.
+            ApplySessionCounters(requestSuspectId, data.questions_left, data.evidence_left);
+            ClearSelectedItem();
+
+            if (requestSuspectId == currentSuspectId)
+            {
+                ShowGuidance(bubbleToUpdate, rejectMessage, false);
+            }
+            else
+            {
+                DestroyBubble(bubbleToUpdate);
+            }
+
+            RaiseResponseReceived(requestSuspectId, data);
+            return;
+        }
+
         string replyText = data.response;
         string emotionTag = string.IsNullOrEmpty(data.emotion) ? "normal" : data.emotion;
         int tensionValue = data.tension;
@@ -451,11 +573,21 @@ public class ChatManager : MonoBehaviour
             Debug.Log($"<color=#AAAAAA>[대답 보류]</color> {requestSuspectId} 의 응답이 도착했지만 현재 용의자({currentSuspectId})가 아니어서 기록에만 저장");
         }
 
-        // 3. 디버그 로그
+        // 3. 서버가 내려준 남은 질문·증거를 그대로 반영한다. 클라이언트가 따로 세지 않는다.
+        ApplySessionCounters(requestSuspectId, data.questions_left, data.evidence_left);
+
+        // 질문을 다 쓰면 서버가 세션을 스스로 닫는다 (Server/index.js:270).
+        // 다음 전송이 409 로 튕기지 않도록 미리 잠근다.
+        if (requestSuspectId == currentSuspectId && data.questions_left <= 0)
+        {
+            ApplyInputLock(true, SessionEndedMessage);
+        }
+
+        // 4. 디버그 로그
         Debug.Log($"<color=#00FF00><b>[대답 수신]</b></color> {replyText}");
         Debug.Log($"<color=#FF9900><b>[용의자 상태]</b></color> 긴장도: {tensionValue}/100 | 감정: {emotionTag} | 거짓말: {data.deceptive} | 사건 해결: {data.caseResolved}");
 
-        // 4. 이벤트 발행. 구독자 예외는 각각 격리해 다른 이벤트 발행을 막지 않는다.
+        // 5. 이벤트 발행. 구독자 예외는 각각 격리해 다른 이벤트 발행을 막지 않는다.
         RaiseResponseReceived(requestSuspectId, data);
 
         if (payload.is_item)
@@ -493,6 +625,231 @@ public class ChatManager : MonoBehaviour
     {
         try { OnTensionReset?.Invoke(suspectId); }
         catch (System.Exception e) { Debug.LogException(e, this); }
+    }
+
+    // ---------------------------------------------------------------
+    // 심문 세션 (심문 엔진 v2)
+    // ---------------------------------------------------------------
+
+    /// <summary>
+    /// 심문 세션을 연다 (POST /api/interrogation/start).
+    /// 이미 활성 세션이 있으면 서버가 resumed:true 로 이어 주므로 세션이 더 소비되지 않는다.
+    /// 용의자가 심문석에 착석한 시점(Inter_Manager.SetSuspectArrived)에 호출한다.
+    /// SetCurrentSuspect 에서 부르면 같은 ID 조기 반환 때문에 진범을 첫 번째로 고를 때 세션이 열리지 않는다.
+    /// 세션 종료(/api/interrogation/end)는 호출하지 않는다. 질문이 남아 있어도 세션 하나가 소비되기 때문이다.
+    /// </summary>
+    public void BeginSession(string suspectId)
+    {
+        if (string.IsNullOrEmpty(suspectId))
+        {
+            Debug.LogWarning("[ChatManager] 용의자 ID 가 비어 있어 심문 세션을 시작하지 않습니다.");
+            return;
+        }
+
+        if (beginSessionRoutine != null)
+        {
+            Debug.Log("<color=#AAAAAA>[ChatManager]</color> 심문 세션 시작 요청이 이미 진행 중입니다.");
+            return;
+        }
+
+        // 이전 심문에서 걸어 둔 잠금을 푼다. 서버 응답을 받으면 다시 판단한다.
+        ApplyInputLock(false, "");
+        beginSessionRoutine = StartCoroutine(BeginSessionRoutine(suspectId));
+    }
+
+    // 요청 시점의 용의자 ID(targetId)를 보관해 두고, 응답이 왔을 때 현재 용의자와 같을 때만 화면을 갱신한다.
+    private IEnumerator BeginSessionRoutine(string targetId)
+    {
+        string url = serverBaseUrl.TrimEnd('/') + StartSessionEndpoint;
+
+        StartSessionPayload payload = new StartSessionPayload { suspect_id = targetId };
+        string json = JsonUtility.ToJson(payload);
+        Debug.Log($"[심문 세션 시작 요청] suspect_id={targetId}");
+        byte[] jsonToSend = new System.Text.UTF8Encoding().GetBytes(json);
+
+        UnityWebRequest request = new UnityWebRequest(url, "POST");
+        request.uploadHandler = new UploadHandlerRaw(jsonToSend);
+        request.downloadHandler = new DownloadHandlerBuffer();
+        request.SetRequestHeader("Content-Type", "application/json");
+        request.timeout = 10;
+
+        // 응답 처리 중 예외가 나도 핸들이 남지 않도록 finally 로 정리한다.
+        try
+        {
+            yield return request.SendWebRequest();
+
+            if (request.result == UnityWebRequest.Result.Success)
+            {
+                InterrogationStateResponse data = null;
+                try
+                {
+                    data = JsonUtility.FromJson<InterrogationStateResponse>(request.downloadHandler.text);
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogWarning($"[ChatManager] 심문 세션 응답 파싱 실패: {e.Message}");
+                }
+
+                if (data == null || !data.success)
+                {
+                    Debug.LogWarning($"[ChatManager] 심문 세션 시작 실패: {request.downloadHandler.text}");
+                    yield break;
+                }
+
+                Debug.Log($"<color=cyan>[ChatManager]</color> 심문 세션 시작: {targetId} | 이어받기={data.resumed} | 사용한 세션 {data.sessions_used} (남은 세션 {data.sessions_left}) | 남은 질문 {data.questions_left} | 남은 증거 {data.evidence_left}");
+
+                ApplySessionCounters(targetId, data.questions_left, data.evidence_left);
+
+                if (targetId == currentSuspectId)
+                {
+                    EnsureInterrogationUI();
+                    if (interrogationUI != null && interrogationUI.mainPanel != null && interrogationUI.mainPanel.activeInHierarchy)
+                    {
+                        interrogationUI.UpdateBPM(data.tension);
+                    }
+
+                    // 이어받은 세션의 질문이 이미 0 이면 물어볼 수 없다.
+                    if (data.questions_left <= 0)
+                    {
+                        ApplyInputLock(true, SessionEndedMessage);
+                    }
+                }
+            }
+            else if (request.responseCode == 409)
+            {
+                ApiErrorResponse error = ParseApiError(request.downloadHandler.text);
+                string code = error != null ? error.code : "";
+                Debug.LogWarning($"[ChatManager] 심문 세션 시작 거절 ({code}): {request.downloadHandler.text}");
+
+                if (targetId == currentSuspectId)
+                {
+                    // 세션을 다 쓴 용의자. 심문 UI 는 열린 채로 두고 입력만 잠근다.
+                    string message = (code == "NO_SESSIONS_LEFT" || error == null || string.IsNullOrEmpty(error.message))
+                        ? NoSessionsMessage
+                        : error.message;
+                    ApplyInputLock(true, message);
+                }
+            }
+            else
+            {
+                // 통신 실패·기타 오류. 잠그지 않는다. 질문을 보내면 /api/chat 의 409 처리가 안내한다.
+                Debug.LogError($"<color=red><b>[통신 에러]</b></color> 심문 세션 시작 실패 ({request.responseCode}): {request.error} | {request.downloadHandler.text}");
+            }
+        }
+        finally
+        {
+            request.Dispose();
+            beginSessionRoutine = null;
+        }
+    }
+
+    // /api/chat 이 409 로 거절한 경우. 통신 에러가 아니므로 안내 문구로 구분해 보여 준다.
+    private void HandleChatRejected(string body, GameObject bubble, ChatRequestPayload payload)
+    {
+        ApiErrorResponse error = ParseApiError(body);
+        string code = error != null ? error.code : "";
+        Debug.LogWarning($"[심문 거절] code={code} | {body}");
+
+        if (payload.suspect_id != currentSuspectId) return;
+
+        if (error == null)
+        {
+            // 본문을 해석하지 못하면 기존 통신 에러 문구로 떨어진다.
+            ShowOrUpdateAiBubble(bubble, NetworkErrorMessage);
+            return;
+        }
+
+        if (code == "NO_QUESTIONS_LEFT")
+        {
+            // 남은 질문이 없거나 세션이 닫혔다. 표시를 0 으로 맞추고 입력을 잠근다.
+            ApplySessionCounters(payload.suspect_id, 0, evidenceLeft < 0 ? 0 : evidenceLeft);
+            ShowGuidance(bubble, NoQuestionsMessage, true);
+            return;
+        }
+
+        // 그 밖의 거절 사유는 서버 문구를 그대로 보여 준다.
+        ShowGuidance(bubble, string.IsNullOrEmpty(error.message) ? NoQuestionsMessage : error.message, false);
+    }
+
+    // 4xx 본문을 ApiErrorResponse 로 해석한다. 해석하지 못하면 null.
+    private ApiErrorResponse ParseApiError(string body)
+    {
+        if (string.IsNullOrEmpty(body)) return null;
+
+        try
+        {
+            ApiErrorResponse parsed = JsonUtility.FromJson<ApiErrorResponse>(body);
+            if (parsed == null || string.IsNullOrEmpty(parsed.code)) return null;
+            return parsed;
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning($"[ChatManager] 에러 응답 파싱 실패: {e.Message}");
+            return null;
+        }
+    }
+
+    // 서버가 알려 준 남은 질문·증거를 보관하고 표시한다. 다른 용의자의 응답은 무시한다.
+    private void ApplySessionCounters(string suspectId, int questionsLeftValue, int evidenceLeftValue)
+    {
+        if (suspectId != currentSuspectId) return;
+
+        questionsLeft = questionsLeftValue;
+        evidenceLeft = evidenceLeftValue;
+
+        EnsureInterrogationUI();
+        if (interrogationUI != null) interrogationUI.UpdateSessionInfo(questionsLeft, evidenceLeft);
+    }
+
+    // 입력 잠금을 Inter_UI 와 함께 갱신한다.
+    private void ApplyInputLock(bool locked, string reason)
+    {
+        inputLocked = locked;
+        inputLockReason = locked ? reason : "";
+
+        EnsureInterrogationUI();
+        if (interrogationUI != null) interrogationUI.SetInputLocked(locked, reason);
+    }
+
+    // 용의자 대사가 아닌 안내 문구를 보여 준다. 로컬 대화 기록에는 남기지 않는다.
+    // Inter_UI 에 안내 영역(noticeText)이 연결돼 있지 않으면 말풍선으로 대체한다.
+    private void ShowGuidance(GameObject bubble, string message, bool lockInput)
+    {
+        EnsureInterrogationUI();
+        bool hasNoticeArea = interrogationUI != null && interrogationUI.HasNoticeTarget;
+
+        if (lockInput)
+        {
+            ApplyInputLock(true, message);
+        }
+        else if (hasNoticeArea)
+        {
+            interrogationUI.ShowNotice(message);
+        }
+
+        if (hasNoticeArea)
+        {
+            DestroyBubble(bubble);
+        }
+        else
+        {
+            ShowOrUpdateAiBubble(bubble, message);
+        }
+    }
+
+    // 대기 말풍선을 제거한다. Destroy 는 프레임 끝에 실행되므로 먼저 비활성화한다.
+    private void DestroyBubble(GameObject bubble)
+    {
+        if (bubble == null) return;
+
+        if (pendingBubble == bubble) pendingBubble = null;
+        bubble.SetActive(false);
+        Destroy(bubble);
+    }
+
+    private void EnsureInterrogationUI()
+    {
+        if (interrogationUI == null) interrogationUI = FindObjectOfType<Inter_UI>();
     }
 
     // ---------------------------------------------------------------

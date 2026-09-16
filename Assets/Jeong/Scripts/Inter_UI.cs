@@ -33,11 +33,34 @@ public class Inter_UI : MonoBehaviour
     // 닫기 버튼(OnClickClose)이 심문 종료를 요청할 대상. 비어 있으면 FindObjectOfType 으로 보완
     public Inter_Manager interrogationManager;
 
+    [Header("세션 정보 (심문 엔진 v2)")]
+    [Tooltip("남은 질문·증거 수를 표시할 텍스트")]
+    [SerializeField] private TMP_Text sessionInfoText;
+    [Tooltip("안내 문구와 입력 잠금 사유를 표시할 텍스트. 연결하지 않으면 ChatManager 가 말풍선으로 대체한다")]
+    [SerializeField] private TMP_Text noticeText;
+    [Tooltip("입력 잠금 시 함께 비활성화할 전송 버튼")]
+    [SerializeField] private UnityEngine.UI.Button sendButton;
+    [Tooltip("잠금이 아닌 안내 문구가 화면에 남는 시간(초). 0 이면 지우지 않는다")]
+    [SerializeField] private float noticeDuration = 4f;
+
     [Header("디버그")]
     [Tooltip("긴장도 초기화 버튼. 에디터·Development Build 에서만 활성화된다")]
     [SerializeField] private GameObject resetTensionButton;
 
     public int CurrentBpm { get; private set; }
+
+    /// <summary>
+    /// 안내 문구를 표시할 대상(noticeText)이 연결돼 있는지. false 면 호출 측이 다른 경로로 대체한다
+    /// </summary>
+    public bool HasNoticeTarget => noticeText != null;
+
+    /// <summary>
+    /// 입력창·전송 버튼이 잠겨 있는지
+    /// </summary>
+    public bool IsInputLocked => isInputLocked;
+
+    private bool isInputLocked;
+    private Coroutine noticeRoutine;
     private int baseTension;
     private int baseBpm;
     private Coroutine bpmRoutine;
@@ -66,6 +89,10 @@ public class Inter_UI : MonoBehaviour
     {
         // 🔴 [수정] 이제 패널 활성화는 부모나 Entrance가 담당하므로, 여기서는 값 세팅과 편의 기능만 수행합니다.
 
+        // 이전 심문에서 걸어 둔 입력 잠금을 푼다. 남은 질문·증거는 서버 응답이 오면 채워진다
+        SetInputLocked(false, "");
+        UpdateSessionInfo(-1, -1);
+
         // 서버에서 관리하는 초기 긴장도를 BPM으로 변환
         UpdateBPM(Mathf.RoundToInt(initialTension));
 
@@ -89,6 +116,7 @@ public class Inter_UI : MonoBehaviour
 
         StopBpmRoutine();
         StopHeartBeat();
+        StopNoticeRoutine();
     }
 
     /// <summary>
@@ -111,6 +139,109 @@ public class Inter_UI : MonoBehaviour
     {
         StopBpmRoutine();
         StopHeartBeat();
+        StopNoticeRoutine();
+    }
+
+    // ---------------------------------------------------------------
+    // 심문 세션 표시 (심문 엔진 v2). 값은 전부 서버 응답에서 온다
+    // ---------------------------------------------------------------
+
+    /// <summary>
+    /// 서버가 내려준 남은 질문·증거 수를 표시한다. 음수는 "아직 모름" 으로 보고 표시를 비운다
+    /// </summary>
+    public void UpdateSessionInfo(int questionsLeft, int evidenceLeft)
+    {
+        if (sessionInfoText == null) return;
+
+        if (questionsLeft < 0 || evidenceLeft < 0)
+        {
+            sessionInfoText.text = "";
+            return;
+        }
+
+        sessionInfoText.text = $"남은 질문 {questionsLeft} · 남은 증거 {evidenceLeft}";
+    }
+
+    /// <summary>
+    /// 입력창과 전송 버튼을 잠그거나 푼다. 잠글 때의 사유는 안내 영역에 계속 남긴다
+    /// </summary>
+    public void SetInputLocked(bool locked, string reason)
+    {
+        isInputLocked = locked;
+
+        if (chatInputField != null)
+        {
+            chatInputField.interactable = !locked;
+            if (locked)
+            {
+                chatInputField.DeactivateInputField();
+            }
+            else if (mainPanel != null && mainPanel.activeInHierarchy)
+            {
+                chatInputField.ActivateInputField();
+            }
+        }
+
+        if (sendButton != null) sendButton.interactable = !locked;
+
+        StopNoticeRoutine();
+
+        if (noticeText == null) return;
+
+        if (locked)
+        {
+            noticeText.text = reason ?? "";
+            noticeText.gameObject.SetActive(!string.IsNullOrEmpty(noticeText.text));
+        }
+        else
+        {
+            ClearNotice();
+        }
+    }
+
+    /// <summary>
+    /// 용의자 대사가 아닌 안내 문구를 표시한다. noticeDuration 뒤에 지워진다(잠금 상태에서는 남는다).
+    /// 표시 대상이 없으면 false 를 돌려주므로 호출 측이 말풍선 등으로 대체할 수 있다
+    /// </summary>
+    public bool ShowNotice(string message)
+    {
+        if (noticeText == null) return false;
+
+        StopNoticeRoutine();
+        noticeText.text = message;
+        noticeText.gameObject.SetActive(true);
+
+        // 잠금 사유는 계속 남겨야 하므로 잠긴 상태에서는 자동으로 지우지 않는다.
+        // 비활성 상태에서는 코루틴을 시작할 수 없으므로 그대로 둔다 (다음 심문 시작 시 지워진다).
+        if (!isInputLocked && noticeDuration > 0f && isActiveAndEnabled)
+        {
+            noticeRoutine = StartCoroutine(ClearNoticeAfter(noticeDuration));
+        }
+
+        return true;
+    }
+
+    private IEnumerator ClearNoticeAfter(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        noticeRoutine = null;
+        ClearNotice();
+    }
+
+    private void ClearNotice()
+    {
+        if (noticeText == null) return;
+        noticeText.text = "";
+        noticeText.gameObject.SetActive(false);
+    }
+
+    private void StopNoticeRoutine()
+    {
+        if (noticeRoutine != null)
+        {
+            StopCoroutine(noticeRoutine);
+            noticeRoutine = null;
+        }
     }
 
     public int TensionToBPM(int tension)
