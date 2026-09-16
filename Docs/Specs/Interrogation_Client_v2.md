@@ -118,7 +118,9 @@ public void BeginSession(string suspectId)
 >
 > 세션을 소비하지 않고 상태만 읽고 싶다면 `GET /api/interrogation/state/:suspect_id` 가 있다 (`index.js:391`).
 
-`Inter_Manager` 에서 **용의자 착석이 확인된 시점**에 부른다. `SetSuspectArrived(true)` 안에서 `Inter_UI` 를 열기 직전이다. 용의자 ID 는 바인딩된 `SuspectEntrance.SuspectId` 를 쓰고, 비어 있으면 `ChatManager.currentSuspectId` 로 대체한다.
+`Inter_Manager` 에서 **용의자 착석이 확인된 시점**에 부른다. `SetSuspectArrived(true)` 안에서 `Inter_UI` 를 열기 직전이다.
+
+용의자 ID 는 **`ChatManager.currentSuspectId` 를 쓴다** (2026-09-16 S3 검증 반영). `/api/chat` 이 실제로 보내는 값이 그것이고(`ChatManager.cs:363`), 세션을 연 용의자와 질문을 보내는 용의자가 갈리면 안 된다. `SuspectEntrance.SuspectId` 는 인스펙터가 비면 GameObject 이름을 돌려주므로 "비어 있으면 대체한다" 는 분기가 실제로는 걸리지 않는다.
 
 > **`SetCurrentSuspect` 에 세션 시작을 넣지 말 것.** 93~96행에 `if (suspectId == currentSuspectId) return;` 이 있고 `currentSuspectId` 의 초기값이 `"beautiful"`(52행)이다. 진범을 첫 번째로 고르면 이 메서드가 그냥 반환하므로 세션이 열리지 않는다. 착석 시점 호출은 이 함정을 피한다.
 
@@ -182,6 +184,10 @@ public void SetInputLocked(bool locked, string reason);
 - `SetInputLocked(true, ...)` 면 입력창과 전송 버튼을 비활성화하고 사유를 띄운다
 - 심문을 새로 열 때 잠금을 해제한다
 
+> **안내 문구용 `TMP_Text` 는 필수 연결이다** (2026-09-16 S3 검증). 미연결이면 안내가 용의자 말풍선 자리에 떠 2장 규칙 4(거절을 대사로 표시하지 않는다)를 위반하고, 8번째 응답 직후 잠금에서는 **안내 없이 입력만 잠긴다.**
+>
+> **기존 `InterUI/InterPanel/NoticeBox` 를 재사용하지 않는다.** 그 오브젝트는 지호의 `ItemInventoryManager` 가 이미 소유하고 있다(`noticeBoxObject`·`noticeText`). 겹쳐 연결하면 서로 덮어쓰고 `HideNotice()` 가 잠금 사유까지 지운다. **새 오브젝트를 만든다.**
+
 인스펙터 연결이 새로 필요하므로 **어떤 오브젝트에 무엇을 연결해야 하는지 보고서에 적는다.** 씬·프리팹은 건드리지 않는다.
 
 ---
@@ -221,7 +227,8 @@ Unity MCP 서버가 현재 끊겨 있다. 검증 단계에서 에디터를 먼�
 
 1. 심문석 진입 → 용의자 선택 → 착석 → **질문 1회** → 정상 응답이 오고 남은 질문이 7 로 표시된다
 2. **진범(beautiful)을 첫 번째로 선택**해도 1번이 동작한다 (`SetCurrentSuspect` 의 동일 ID 조기 반환 회귀 확인)
-3. **질문 8회를 모두 쓴다 → "더 물어볼 수 없습니다" 안내가 뜨고 입력이 잠긴다. 통신 에러 문구가 아니어야 한다. ← 이 작업의 핵심 확인 항목**
+3. **질문 8회를 모두 쓴다 → 8번째 답변이 온 직후 "더 물어볼 수 없습니다" 안내가 뜨고 입력이 잠긴다. 통신 에러 문구가 아니어야 한다. ← 이 작업의 핵심 확인 항목**
+   *(9번째 시도에서 잠기는 것이 아니라 **8번째 답변 직후**다. 2026-09-16 정정. 9번째 409 경로는 안전망으로 남아 있다)*
 4. 심문을 닫고 같은 용의자를 다시 고른다 → 세션이 이어지거나(질문이 남아 있던 경우) 두 번째 세션이 시작된다
 5. 같은 용의자로 세션 2회를 다 쓰고 다시 고른다 → "더 이상 심문할 수 없습니다" 안내, 입력 잠금
 6. 증거를 제시한다 → 정상 반영. 같은 증거를 다시 제시 → "이미 제시한 증거입니다" 안내가 뜨고 **질문 수가 줄지 않는다**
