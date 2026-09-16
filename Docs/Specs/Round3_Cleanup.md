@@ -103,6 +103,6 @@
 |---|---|---|
 | `[S2 라운드3 정리]` 1개 | 이 문서 전체 | 4개 파일 |
 | `[S3 검증]` | S2 보고서 + 이 문서 4장 | 배치모드 컴파일, 리뷰 |
-| `[통합]` | `Specs/Integration_<날짜>.md` (S3 후 브레인 작성). PR #60 머지 후 origin/main 기준으로 진행. 씬·인스펙터 변경 없음 | 패치 적용, MCP Play Mode 4장, PR |
+| `[통합]` | `Integration/Integration_<날짜>.md` (S3 후 브레인 작성). PR #60 머지 후 origin/main 기준으로 진행. 씬·인스펙터 변경 없음 | 패치 적용, MCP Play Mode 4장, PR |
 
 이번 라운드가 끝나면 다음 주제는 하네스 구성(`Docs/Specs/Harness.md`, 사용자 확정 2026-09-10).

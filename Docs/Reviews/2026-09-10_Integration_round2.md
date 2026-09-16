@@ -1,7 +1,7 @@
 # [통합] 라운드 2 통합 보고서 — 감정 애니메이션 용의자 바인딩 + UIFocus + 기립 전이 (2026-09-10)
 
 - 세션: `[통합] CrimeScene 라운드 2`, 메인 작업 트리, Unity 2022.3.62f3 + MCP (`CrimeScene@8d79f934fce3cecd`)
-- 입력: `CLAUDE.md`, `Docs/Specs/Integration_2026-09-10.md` (docs-round2-spec 워크트리)
+- 입력: `CLAUDE.md`, `Docs/Integration/Integration_2026-09-10.md` (docs-round2-spec 워크트리)
 - 브랜치: `feat/round2-suspect-binding-uifocus` (origin/main `e982d3a` 에서 분기)
 - 이 문서는 PR 에 포함하지 않는다 (Docs 는 브레인 세션 몫). 콘솔 원문 보존용.
 

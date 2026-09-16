@@ -65,7 +65,7 @@
 
 ## 기술적 핵심 결정
 
-- **씬은 두 개로 고정한다**(2026-09-15 확정) — `Assets/Jiho/Login.unity`(타이틀·로그인)와 `Assets/Main/Main_Scene.unity`. 오프닝·현장·심문·엔딩은 전부 `Main_Scene` 안의 루트 오브젝트를 켜고 끄는 방식이고 **씬 전환을 새로 만들지 않는다**. 구역마다 프리팹 루트 하나를 두고 작업은 그 프리팹 안에서 한다 (`Plan_Presentation_2026-10-27.md` 1-1). 팀원 씬은 개인 테스트용 (`201_common.md` 3장)
+- **씬은 두 개로 고정한다**(2026-09-15 확정) — `Assets/Jiho/Login.unity`(타이틀·로그인)와 `Assets/Main/Main_Scene.unity`. 오프닝·현장·심문·엔딩은 전부 `Main_Scene` 안의 루트 오브젝트를 켜고 끄는 방식이고 **씬 전환을 새로 만들지 않는다**. 구역마다 프리팹 루트 하나를 두고 작업은 그 프리팹 안에서 한다 (`Planning/Plan_Presentation_2026-10-27.md` 1-1). 팀원 씬은 개인 테스트용 (`201_common.md` 3장)
 - 서버 통신은 각 매니저가 `UnityWebRequest` + `JsonUtility` 로 직접 호출. DTO 는 서버 JSON 키와 같은 snake_case
 - 용의자 성격·증거 판정·긴장도는 **전부 서버**에 있다. 클라이언트는 표시·연출만 담당
 - 매니저 간 참조는 인스펙터 연결 + `FindObjectOfType` 폴백. 네임스페이스·asmdef 없음
@@ -74,5 +74,8 @@
 ## 문서 맵
 
 - 기획: `100_game_design.md`
-- 기술: `201_common.md` / `202_interrogation.md` / `203_suspect_items.md` / `204_rooms_notebook.md` / `205_audio_sequence.md` / `206_server.md`
-- 세션: `Specs/` · `Reviews/`
+- 기술: `201_common.md` / `202_interrogation.md` / `203_suspect_items.md` / `204_rooms_notebook.md` / `205_audio_sequence.md` / `206_server.md` / `207_suspect_prompt_rules.md`
+- 일정·범위: `Planning/`
+- 세션: `Specs/`(모듈 명세) · `Integration/`(통합 지시) · `Reviews/`(검증 보고) · `Handoff/`(인계)
+- 하네스: `Harness/` — 세션 운영 도구. 프로젝트와 무관하며 규약 정본은 `~/.claude/CLAUDE.md`
+- 폴더 구조 설명: `README.md`

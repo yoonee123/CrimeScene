@@ -2,7 +2,7 @@
 
 - 대상 브랜치: `docs/teammate-cli-config`
 - 작성: `[브레인] CrimeScene` 세션
-- 근거: `Docs/Teammate_CLI_Guide.md` 3장 (PR #102 로 머지됨)
+- 근거: `Docs/Harness/Teammate_CLI_Guide.md` 3장 (PR #102 로 머지됨)
 - 목적: 팀원이 각자 만들면 빠뜨리는 사람이 생기므로, CLI 설정 파일 2개를 저장소에 커밋해 전원이 같은 설정을 쓰게 한다
 
 ## 편집 허용 파일
@@ -76,7 +76,7 @@ package-lock.json
 
 @CLAUDE.md
 
-사용법과 예시는 `Docs/Teammate_CLI_Guide.md` 를 읽는다.
+사용법과 예시는 `Docs/Harness/Teammate_CLI_Guide.md` 를 읽는다.
 
 ## CLI 세션 규칙
 
@@ -117,5 +117,5 @@ Unity 컴파일·Play Mode 검증은 **하지 않는다.** 두 파일 모두 Uni
 ## 주의
 
 - `.gitignore` 를 고치지 않는다. `.geminiignore` 는 별개 파일이고 git 동작에 영향을 주지 않는다.
-- `CLAUDE.md` 를 고치지 않는다. 팀원 CLI 규칙은 `GEMINI.md` 와 `Docs/Teammate_CLI_Guide.md` 에만 둔다.
+- `CLAUDE.md` 를 고치지 않는다. 팀원 CLI 규칙은 `GEMINI.md` 와 `Docs/Harness/Teammate_CLI_Guide.md` 에만 둔다.
 - `@CLAUDE.md` 가 동작하지 않는 Gemini CLI 버전이 있을 수 있다. 그건 팀원이 첫 지시로 보완하면 되므로 이 작업에서 대응하지 않는다.

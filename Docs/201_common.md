@@ -15,7 +15,7 @@
 | 어셈블리 | asmdef 없음 — 전부 Assembly-CSharp. 네임스페이스 없음(전역) |
 | 테스트 | 없음. 추가 시 `Assets/Tests/EditMode`, `Assets/Tests/PlayMode` |
 | 빌드 씬 | ⚠ 저장소의 `EditorBuildSettings` 는 아직 존재하지 않는 `Assets/Scenes/SampleScene.unity` 만 가리킨다(2026-07-16 이후 변경 없음). 실제 빌드는 되고 있으므로 **누군가의 로컬 설정이 커밋되지 않았다.** 로그인 씬 + `Main_Scene` 등록 상태를 커밋해야 팀원 누구나 같은 빌드를 만들 수 있다 (UNITY-208) |
-| 씬 개수 | **두 개로 고정**(2026-09-15 확정) — `Assets/Jiho/Login.unity`, `Assets/Main/Main_Scene.unity`. 오프닝·현장·심문·엔딩은 `Main_Scene` 안에서 오브젝트를 켜고 끈다. **씬 전환을 새로 만들지 않는다** (`Plan_Presentation_2026-10-27.md` 1-1) |
+| 씬 개수 | **두 개로 고정**(2026-09-15 확정) — `Assets/Jiho/Login.unity`, `Assets/Main/Main_Scene.unity`. 오프닝·현장·심문·엔딩은 `Main_Scene` 안에서 오브젝트를 켜고 끈다. **씬 전환을 새로 만들지 않는다** (`Planning/Plan_Presentation_2026-10-27.md` 1-1) |
 
 ## 2. 폴더 소유권 (1인 1폴더)
 

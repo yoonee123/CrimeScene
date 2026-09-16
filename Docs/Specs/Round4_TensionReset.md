@@ -117,6 +117,6 @@ private class ResetTensionResponse { public bool success; public string message;
 |---|---|---|
 | `[S2 긴장도초기화]` 1개 | 이 문서 전체 | `ChatManager.cs`, `Inter_UI.cs` |
 | `[S3 검증]` | S2 보고서 + 5장 | 배치모드 컴파일, 리뷰 |
-| `[통합]` | `Specs/Integration_<날짜>.md` (S3 후 브레인 작성) | 패치 적용, 4장 씬 작업, MCP Play Mode, PR |
+| `[통합]` | `Integration/Integration_<날짜>.md` (S3 후 브레인 작성) | 패치 적용, 4장 씬 작업, MCP Play Mode, PR |
 
 이 라운드가 끝나면 하네스 명세(`Docs/Specs/Harness.md`, `AGENTS.md` + 공용 훅 + `.gemini/settings.json`)로 넘어간다.

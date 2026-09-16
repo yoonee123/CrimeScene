@@ -1,7 +1,7 @@
 # 명세: 심문 클라이언트 v2 연동 (409 해결)
 
 - 작성: `[브레인] CrimeScene` 세션, 2026-09-16
-- 계획 항목 **E** (`Docs/Plan_Presentation_2026-10-27.md` 3장 2주차), Jira **UNITY-196**
+- 계획 항목 **E** (`Docs/Planning/Plan_Presentation_2026-10-27.md` 3장 2주차), Jira **UNITY-196**
 - 담당: 정서윤
 - 범위: **`Assets/Jeong/Scripts/` 만.** 서버와 팀원 폴더는 고치지 않는다
 

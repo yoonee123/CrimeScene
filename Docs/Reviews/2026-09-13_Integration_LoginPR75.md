@@ -1,6 +1,6 @@
 # 통합 보고서: PR #75 로그인 씬 main 병합 충돌 해결 (2026-09-13 ~ 09-14)
 
-- 세션: `[통합]` 칩 워크트리 `angry-bouman-25dcc4`. 입력: `Docs/Specs/Integration_2026-09-13_LoginPR75.md` (대상 브랜치 `feat/Login-page`)
+- 세션: `[통합]` 칩 워크트리 `angry-bouman-25dcc4`. 입력: `Docs/Integration/Integration_2026-09-13_LoginPR75.md` (대상 브랜치 `feat/Login-page`)
 - 결과: 충돌 해결 커밋 `716f082` 를 지호 브랜치에 푸시 → PR #75 MERGEABLE → 사용자 승인("머지") 후 `gh pr merge 75 --merge --delete-branch --admin` → 머지 커밋 `4675344` (2026-09-14 03:47 UTC)
 - 명세와 다른 점: 명세 4-3 은 "머지하지 않는다" 였으나, 사용자가 에디터 확인(Login 씬·AuthManager 참조·Main_Scene) 후 채팅에서 예외를 승인해 통합 세션이 머지했다. EC2 배포는 세션의 ssh 가 권한 분류기에 막혀 **미실행**(6장 명령을 사용자가 실행).
 
@@ -53,7 +53,7 @@ MCP 메모: UnityMCP 가 세션 시작 시 연결 실패해 도구가 로드되�
 
 콘솔 순서: 심문 버튼 클릭 → `POST /api/suspects/interrogate` 200 (`resumed:true, session_active:true, questions_left 7`) → `[ChatManager] 긴장도 초기화: beautiful -> 10` (InterPanel `ResetTensionButton` → `POST /api/reset-tension`) → `POST /api/chat` **409** `NO_QUESTIONS_LEFT`.
 
-원인: 서버 v2 `store.reset(id)` 가 긴장도만이 아니라 용의자 상태 전체(`session_active`, `sessions_used`, `questions_left`)를 초기값으로 되돌린다(`Server/lib/state.js` `reset`). 라운드 4 초기화 버튼(클라이언트 v1 기준)과 라운드 5 서버의 조합 문제로, `Docs/Specs/Brain_Handoff_2026-09-11.md` 의 라운드 6 항목(409 를 통신 실패와 구분, 초기화 응답 처리)에 해당한다. 임시 대응: 초기화 버튼을 누른 뒤에는 닫기 → 용의자 재선택으로 새 세션을 시작한다.
+원인: 서버 v2 `store.reset(id)` 가 긴장도만이 아니라 용의자 상태 전체(`session_active`, `sessions_used`, `questions_left`)를 초기값으로 되돌린다(`Server/lib/state.js` `reset`). 라운드 4 초기화 버튼(클라이언트 v1 기준)과 라운드 5 서버의 조합 문제로, `Docs/Handoff/Brain_Handoff_2026-09-11.md` 의 라운드 6 항목(409 를 통신 실패와 구분, 초기화 응답 처리)에 해당한다. 임시 대응: 초기화 버튼을 누른 뒤에는 닫기 → 용의자 재선택으로 새 세션을 시작한다.
 
 브레인 제안(라운드 6 명세에 반영): (a) 클라이언트가 초기화 성공 후 `POST /api/interrogation/start` 를 다시 호출하거나, (b) 서버 `reset` 이 활성 세션은 유지하고 긴장도·기록만 되돌리도록 재정의. 결정은 브레인.
 
@@ -110,6 +110,6 @@ pm2 restart crime-server && pm2 logs crime-server --lines 20 --nostream
 
 ## 10. 고아 커밋 복구 PR #81
 
-- 배경: 사용자가 2026-09-14 12:39 메인 트리 `feat/Login-page` 에 커밋한 `1ca7691 "Size change"` 가 푸시되지 않은 채 PR #75 머지·브랜치 정리로 빠졌다. 명세 `Docs/Specs/Integration_2026-09-14_LoginRecoveryDeploy.md`.
+- 배경: 사용자가 2026-09-14 12:39 메인 트리 `feat/Login-page` 에 커밋한 `1ca7691 "Size change"` 가 푸시되지 않은 채 PR #75 머지·브랜치 정리로 빠졌다. 명세 `Docs/Integration/Integration_2026-09-14_LoginRecoveryDeploy.md`.
 - 처리: 워크트리에서 `fix/login-scene-size` 를 origin/main 에서 만들고 `git cherry-pick -n 1ca7691`. `Assets/Jiho/Login.unity` 만 남기고(UI 4개 `m_LocalScale` 1 → 2.868, `m_AnchoredPosition` 조정, +8/-8) TMP 폰트 폴백 에셋은 제외. 명세의 에셋 경로 `Assets/TextMesh Pro/...` 가 실제 `Assets/etc/TextMesh Pro/...` 와 달라 첫 커밋 `0082054` 에 섞였고, force push 대신 되돌림 커밋 `5a44e17` 을 추가해 순 변경을 Login.unity 1개로 맞췄다(명세 경로는 PR #82 로 수정됨).
 - PR: https://github.com/yoonee123/CrimeScene/pull/81 — 2026-09-14 **머지 커밋 `a894bdd`**. `Assets/Jiho/` 변경이지만 원 커밋이 사용자(정서윤) 본인 커밋의 복구라는 이유로 브레인이 이번 한 번만 6-6 예외를 두었고, 사용자가 통합 세션 채팅에서 "머지" 로 승인해 `gh pr merge 81 --merge --delete-branch --admin` 으로 머지했다(PR 코멘트에 예외 사유 기록). 에디터 MCP 확인은 메인 트리가 `main` 이라 변경본을 열 수 없어 미실행. 머지 후 메인 트리 ff(`a894bdd`).

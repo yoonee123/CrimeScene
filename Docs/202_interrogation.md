@@ -69,14 +69,14 @@ InterPanel/CloseButton → Inter_UI.OnClickClose → Inter_Manager.EndInterrogat
 |---|---|---|
 | 1 | 심문 종료·재진입 경로 없음 | **해결 — PR #55 머지 (2026-09-09)** (`Specs/Interrogation_Flow.md` 2장, `Reviews/2026-09-08_S2_InterrogationFlow.md`). 닫기 버튼 → 용의자 퇴장 → 플레이어 기립 → 트리거 재활성 |
 | 2 | 용의자 전환 시 말풍선 잔존, `caseResolved` 미처리 | **해결 — PR #55 머지** (3장, `Reviews/2026-09-08_S2_ChatManager.md`) — `ResetConversation`, `ClearHistory`, 이벤트 `OnResponseReceived / OnCaseResolved / OnEvidenceJudged`. `caseResolved` 연출(자백 후 흐름)은 아직 없음 (⚠ `100_game_design.md` 5장) |
-| 3 | `ChatManager` 가 `FindObjectOfType<SuspectEntrance>()` 로 임의의 용의자 Animator 를 영구 캐시 → 감정이 엉뚱한 모델에 적용 | **해결 — PR #60 (머지됨 2026-09-10)**. `SuspectEntrance` 가 입장 시 `BindSuspect(this)`. 씬의 `suspectId` 5개 입력 필수 (`Specs/Integration_2026-09-10.md` 2-4) |
+| 3 | `ChatManager` 가 `FindObjectOfType<SuspectEntrance>()` 로 임의의 용의자 Animator 를 영구 캐시 → 감정이 엉뚱한 모델에 적용 | **해결 — PR #60 (머지됨 2026-09-10)**. `SuspectEntrance` 가 입장 시 `BindSuspect(this)`. 씬의 `suspectId` 5개 입력 필수 (`Integration/Integration_2026-09-10.md` 2-4) |
 | 4 | 조작 차단·커서를 3곳이 덮어씀 | **Jeong 쪽 해결 — PR #60 (머지됨 2026-09-10)**. `UIFocus` 도입, `Inter_Manager` 매 프레임 대입 제거. Sleepyeon 이관(`204_rooms_notebook.md` 4장)과 `Inter_UI` 커서 4줄(B-2)은 남음 |
 | 5 | `StopCoroutine("ResetTalkingState")` 무효 | 해결 — PR #55 에서 핸들로 교체 |
 | 6 | 초기 긴장도 10 하드코딩 (서버 실제값과 불일치 가능) | 미해결. 서버에 조회 API 요청 (`206_server.md` ⚠) |
 | 7 | 심문 종료는 닫기 버튼만. ESC 미사용 (`endWithEscapeKey = false`). 종료 시 대화 초기화하지 않음 | 결정 (2026-09-09) |
 | 9 | 용의자 선택 UI 만 열린 상태에서는 닫는 경로가 없음 | 미지원. 선택 UI 에도 닫기 버튼을 둘지 ⚠ 확인 필요 |
 | 10 | 기립 미끄러짐 (`Sit to Stand` 도중 걷기 시작) | **해결 — PR #62 (머지 대기)**. `IsInSittingState` 가 `Sit to Stand` 포함. 통합 측정: 닫기 후 2.316s 에 걷기 시작, 그 전 이동 0 (`Reviews/2026-09-10_Integration_round3.md`). 같은 PR 에 B-2 커서 4줄 삭제, B-3·B-4 가드, B-6 `OnDisable`, B-7 주석, B-9 `EmotionIndex` 초기화. 남은 🟡: b-2 폴백 오발동 저확률, b-6 비활성 시 플래그 잔존, B-5 간헐(Sleepyeon 이관으로 해소) |
-| 11 | 긴장도 초기화 수단 없음 (서버 인메모리 긴장도가 테스트마다 누적) | **해결 — PR #65 (머지 대기)**. `InterPanel/ResetTensionButton`(에디터·개발 빌드 전용) → `ChatManager.ResetTension`. 이월 🟡 r4-1~r4-4 (`Specs/Integration_2026-09-11_round4.md` 4장) |
+| 11 | 긴장도 초기화 수단 없음 (서버 인메모리 긴장도가 테스트마다 누적) | **해결 — PR #65 (머지 대기)**. `InterPanel/ResetTensionButton`(에디터·개발 빌드 전용) → `ChatManager.ResetTension`. 이월 🟡 r4-1~r4-4 (`Integration/Integration_2026-09-11_round4.md` 4장) |
 | 8 | `SuspectEntrance.interrogationUI`, `Inter_Manager.OnSelectSuspect` 미사용 | 정리 예정 |
 
 ## 6. 테스트 체크리스트 (Play Mode)

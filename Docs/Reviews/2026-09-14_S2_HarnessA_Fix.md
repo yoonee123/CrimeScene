@@ -1,7 +1,7 @@
 # S2 보고서: 세션 규율 훅 후속 수정 (하네스 A, 명세 12장)
 
 - 세션: `[S2 하네스A 후속]`, 2026-09-14. 워크트리 `C:\Unity\Workspace\CrimeScene\.claude\worktrees\agitated-hamilton-cd9110`, 브랜치 `claude/agitated-hamilton-cd9110`.
-- 입력: `Docs/Specs/Harness_Session_Rules.md` 12장(2026-09-14 확정. 작업 중 브레인 세션 메시지로 PR #85 의 G11·T36 추가를 통보받아 `origin/main` 원문을 확인하고 범위에 넣었다), S3 보고서 `Docs/Reviews/2026-09-11_S3_HarnessA.md`(lucid-lumiere 워크트리의 미커밋 파일을 이 워크트리로 복사해 함께 커밋), 이전 S2 커밋 `38002cc`·`aad80f7`(`git cherry-pick` 으로 가져옴, 충돌 없음 → `5857703`, `7448700`).
+- 입력: `Docs/Harness/Harness_Session_Rules.md` 12장(2026-09-14 확정. 작업 중 브레인 세션 메시지로 PR #85 의 G11·T36 추가를 통보받아 `origin/main` 원문을 확인하고 범위에 넣었다), S3 보고서 `Docs/Reviews/2026-09-11_S3_HarnessA.md`(lucid-lumiere 워크트리의 미커밋 파일을 이 워크트리로 복사해 함께 커밋), 이전 S2 커밋 `38002cc`·`aad80f7`(`git cherry-pick` 으로 가져옴, 충돌 없음 → `5857703`, `7448700`).
 - 환경: Windows 11, Python 3.12.10, git 2.55.0.windows.5, Claude Code 데스크톱 앱(Git Bash 훅). 표준 라이브러리만 사용(`datetime fnmatch json os re shlex shutil subprocess sys traceback`), 이모지 없음(스크립트로 검사).
 - 개발 방식: 훅을 고치는 동안 살아 있는 훅이 세션을 잠그지 않도록 스크래치패드에 사본을 두고 구현·테스트한 뒤 `cp` 로 워크트리에 설치했다. 설치 직후부터 새 훅이 이 세션에 적용됐다(7장).
 
@@ -157,7 +157,7 @@ OK
 | T36 | `test_T36_G11_ssh_scp_integration_only_and_hosts`(integration 의 `ssh crimescene-ec2 "pm2 restart …"`·옵션 포함·scp 양방향·로컬 scp 허용, s2·s3·brain·미선언 차단, `ssh other-host`·`root@…`·다른 IP·다른 scp 호스트·호스트 없음 차단, `time ssh`·PowerShell 도구 경유 동일) |
 | 기타 | `test_release_skips_R1_only_for_s2_and_integration`(12-3 (1)), `test_F11_once_token_kept_when_blocked_by_other_rule`, `test_G2_destructive_commands` 에 F8 4건, `test_T15_stash_rules` 에 F9, `TestLibUnits` 에 split/치환/히어독/절 파싱/PS 토큰/`main_tree_of`/`rel_path` 대소문자 |
 
-기존 테스트 변경 3건: `test_G7_main_tree_branch_ops` 의 `git checkout -- Assets`(s2 허용) → `-- Assets/Jeong` 허용 + `-- Assets/Jiho/A.cs` C2 차단(F4 로 경로 판정이 생겨서). `test_G2_destructive_commands` 의 `rm -f a.txt` → `rm -f Docs/Reviews/tmp.md`(같은 이유, integration 은 R3). `test_T07` 에 원본 대소문자 표시 검사 추가. 픽스처: feat-x 워크트리에 `Docs/Specs/Integration_fixture.md`(`대상 브랜치: feat/x` + 편집 허용 목록)를 커밋해 두고, "명세 없음" 을 검사하는 T13·T26·T25·T32 는 `hide_fixture_spec()` 으로 지운 뒤 `setUp` 의 `git checkout -- .` 이 복원. `run_hook` 은 실제 훅처럼 `CLAUDE_PROJECT_DIR` 을 세션 트리로 준다(F12).
+기존 테스트 변경 3건: `test_G7_main_tree_branch_ops` 의 `git checkout -- Assets`(s2 허용) → `-- Assets/Jeong` 허용 + `-- Assets/Jiho/A.cs` C2 차단(F4 로 경로 판정이 생겨서). `test_G2_destructive_commands` 의 `rm -f a.txt` → `rm -f Docs/Reviews/tmp.md`(같은 이유, integration 은 R3). `test_T07` 에 원본 대소문자 표시 검사 추가. 픽스처: feat-x 워크트리에 `Docs/Integration/Integration_fixture.md`(`대상 브랜치: feat/x` + 편집 허용 목록)를 커밋해 두고, "명세 없음" 을 검사하는 T13·T26·T25·T32 는 `hide_fixture_spec()` 으로 지운 뒤 `setUp` 의 `git checkout -- .` 이 복원. `run_hook` 은 실제 훅처럼 `CLAUDE_PROJECT_DIR` 을 세션 트리로 준다(F12).
 
 ## 4. 성능 (이 워크트리, 실제 세션 ID·s2 역할, 5회, ms)
 

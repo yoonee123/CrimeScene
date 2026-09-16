@@ -142,7 +142,7 @@
 | `items` | `item_id` PK, `room_id`, `item_name`, `desc_after`, `is_takeable` BOOL, `is_used_in_int` BOOL |
 | `users` | ⚠ **아직 없다.** 회원가입·로그인이 실제로 실패한다 (UNITY-6) |
 
-⚠ 확인 필요: DDL 을 `Server/schema.sql` 로 저장소에 넣을 것 (UNITY-6). `items.item_id` 의 `fire extinguisher` 는 공백이 들어가 아이콘 파일(`fire_extinguisher.png`)·서버 연관도 표와 맞지 않는다 (`Briefing_2026-09-15.md` 4장).
+⚠ 확인 필요: DDL 을 `Server/schema.sql` 로 저장소에 넣을 것 (UNITY-6). `items.item_id` 의 `fire extinguisher` 는 공백이 들어가 아이콘 파일(`fire_extinguisher.png`)·서버 연관도 표와 맞지 않는다 (`Planning/Briefing_2026-09-15.md` 4장).
 
 ## 5. 증거 연관도
 

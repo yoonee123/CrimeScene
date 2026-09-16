@@ -1,7 +1,7 @@
 # [통합] 라운드 3 통합 보고서 — 기립 미끄러짐 수정 및 잔여 정리 (2026-09-11 수행)
 
 - 세션: `[통합] CrimeScene 라운드 3`, 메인 작업 트리, Unity 2022.3.62f3 + MCP (`CrimeScene@8d79f934fce3cecd`)
-- 입력: `CLAUDE.md`, `Docs/Specs/Integration_2026-09-10_round3.md`
+- 입력: `CLAUDE.md`, `Docs/Integration/Integration_2026-09-10_round3.md`
 - 브랜치: `fix/round3-standup-cleanup` (origin/main `5dbb098` = PR #61 머지 후 최신에서 분기. 명세의 `f17a2e0` 이후 문서 PR 만 추가됨)
 - 이 문서는 PR 에 포함하지 않는다 (브레인 docs PR 몫). 콘솔 원문 보존용.
 

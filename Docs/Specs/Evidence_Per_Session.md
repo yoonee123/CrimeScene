@@ -1,7 +1,7 @@
 # 명세: 심문 증거 제출 제한을 세션당 1회로 변경 (서버)
 
 - 작성: `[브레인] CrimeScene` 세션, 2026-09-15
-- 계획 항목 **T** (`Docs/Plan_Presentation_2026-10-27.md` 1-2, 2-1), Jira **UNITY-211**
+- 계획 항목 **T** (`Docs/Planning/Plan_Presentation_2026-10-27.md` 1-2, 2-1), Jira **UNITY-211**
 - 담당: 정서윤 / 1주차(~9/21)
 - 범위: **`Server/` 만.** 클라이언트는 이 명세에 포함하지 않는다 (8장 참조)
 
