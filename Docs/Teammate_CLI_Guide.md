@@ -97,12 +97,13 @@ package-lock.json
 
 ### 3-2. `GEMINI.md`
 
-같은 위치에 만듭니다. 프로젝트 사실은 `CLAUDE.md` 6장에 이미 정리돼 있으니 그걸 가져다 씁니다.
+같은 위치에 만듭니다. `CLAUDE.md` 는 세션 규칙이고 프로젝트 사실은 `Docs/201_common.md` 에 있습니다. 둘 다 가리킵니다.
 
 ```markdown
 # GEMINI.md
 
-이 프로젝트의 고정 사실(폴더 담당, 핵심 클래스, 서버 API, 코딩 규약)은 CLAUDE.md 와 같다.
+이 프로젝트의 고정 사실(폴더 담당, 통합 씬, 코딩 규약)은 Docs/201_common.md 에,
+서버 API 는 Docs/206_server.md 에 있다. 작업 규칙은 CLAUDE.md 와 같다.
 
 @CLAUDE.md
 
@@ -115,7 +116,7 @@ package-lock.json
 - 일정·범위·담당을 바꾸는 판단은 하지 않는다. 그런 얘기가 나오면 정서윤에게 넘긴다.
 ```
 
-`@CLAUDE.md` 가 동작하지 않는 버전이면 그 줄을 지우고, 대신 첫 지시에 "`CLAUDE.md` 6장을 먼저 읽어" 라고 쓰면 됩니다.
+`@CLAUDE.md` 가 동작하지 않는 버전이면 그 줄을 지우고, 대신 첫 지시에 "`Docs/201_common.md` 를 먼저 읽어" 라고 쓰면 됩니다.
 
 ---
 
@@ -219,7 +220,7 @@ git push -u origin feat/내작업이름
 
 **한지호**
 ```
-CLAUDE.md 6장과 Docs/Briefing_2026-09-15.md 를 읽어.
+Docs/201_common.md 와 Docs/Briefing_2026-09-15.md 를 읽어.
 내 담당은 Assets/Jiho/ 와 DB 쪽이야.
 DB 작업을 제안하기 전에 Server/lib/, Server/data/, Server/index.js 를 먼저 읽고
 이미 있는 값과 겹치지 않는지 확인해줘.
@@ -228,7 +229,7 @@ DB 작업을 제안하기 전에 Server/lib/, Server/data/, Server/index.js 를 
 
 **김서연**
 ```
-CLAUDE.md 6장을 읽어. 내 담당은 Assets/Sleepyeon/ 이야.
+Docs/201_common.md 와 Docs/204_rooms_notebook.md 를 읽어. 내 담당은 Assets/Sleepyeon/ 이야.
 수첩(NotebookManager)과 방별 인벤토리(RoomInventoryManager) 를 맡고 있어.
 Assets/Sleepyeon/SourceCode/ 안의 .cs 파일만 고치고,
 씬·프리팹은 열지 말고 필요한 연결은 글로 알려줘.
@@ -236,7 +237,7 @@ Assets/Sleepyeon/SourceCode/ 안의 .cs 파일만 고치고,
 
 **채연주**
 ```
-CLAUDE.md 6장을 읽어. 내 담당은 Assets/Yeonju/ 야.
+Docs/201_common.md 와 Docs/205_audio_sequence.md 를 읽어. 내 담당은 Assets/Yeonju/ 야.
 오디오·오프닝 연출·엔딩 영상을 맡고 있어.
 Assets/Yeonju/ 안의 .cs 파일만 고치고,
 씬·프리팹·오디오 파일은 열지 마.
