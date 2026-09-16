@@ -42,8 +42,9 @@ CLAUDE_DIR = os.path.dirname(HOOKS_DIR)  # <트리>/.claude
 CONFIG_NAME = "harness.json"
 LOCAL_CONFIG_NAME = "harness.local.json"
 
-ROLES = ("brain", "s2", "s3", "integration")
-ROLE_LABEL = {"brain": "브레인", "s2": "S2", "s3": "S3", "integration": "통합"}
+# 역할 목록·라벨의 정본은 harness.json 이다(cfg_roles / cfg_role_label). 아래는 설정이 비었을 때의 기본값.
+DEFAULT_ROLES = ("brain", "s2", "s3", "integration")
+DEFAULT_ROLE_LABELS = {"brain": "브레인", "s2": "S2", "s3": "S3", "integration": "통합"}
 
 # 규칙 번호 -> 해제 환경변수. 없으면 해제 불가(HARNESS_DISABLE=1 만).
 RULE_ENV = {
@@ -58,7 +59,8 @@ RULE_ENV = {
 # G4 는 걸린 경로 종류에 따라 두 변수 중 하나를 쓴다.
 KNOWN_OVERRIDES = sorted(set(RULE_ENV.values()) | {"HARNESS_ALLOW_TEAM_PATHS", "HARNESS_ALLOW_PROJECT_CONFIG"})
 
-DECLARE_HINT = (
+# harness.json 의 role_declare_hint 가 없을 때 쓰는 문구 (declare_hint()).
+DEFAULT_DECLARE_HINT = (
     "역할 선언 방법: 첫 메시지를 `역할: [브레인]` / `역할: [S2 <모듈>]` / `역할: [S3 검증]` / "
     "`역할: [통합]` 으로 시작하거나, Bash 로 `python .claude/hooks/role.py <brain|s2|s3|integration>` 을 실행한다."
 )
@@ -71,6 +73,9 @@ DEFAULT_SPEC_EDIT_SECTION = "편집 허용 파일"
 DEFAULT_INTEGRATION_LOCK = ".claude/.integration_lock"
 DEFAULT_SECRET_EXTENSIONS = [".pem", ".ppk"]
 DEFAULT_SHELL_TOOLS = {"Bash": "bash", "PowerShell": "powershell"}
+ROLE_DIR_NAME = "roles"          # <트리>/.claude/roles/<세션ID>.json (명세 3-1)
+OLD_ROLE_FILE = ".role"          # 옛 경로. 읽기 폴백만 한다 (3-3)
+MAX_ROLE_FILES = 20              # roles/ 에 남기는 최대 개수 (3-4)
 SPAWN_TOOL = "mcp__ccd_session__spawn_task"
 
 _MAX_DEPTH = 6
@@ -268,6 +273,69 @@ def cfg_shell_tools(cfg):
     return tools if isinstance(tools, dict) else dict(DEFAULT_SHELL_TOOLS)
 
 
+def cfg_roles(cfg):
+    """역할 키 목록. 정본은 harness.json 의 `roles` 키 순서다 (명세 2-2)."""
+    roles = (cfg or {}).get("roles")
+    if isinstance(roles, dict) and roles:
+        return tuple(str(k) for k in roles)
+    return tuple(DEFAULT_ROLES)
+
+
+def cfg_role_label(cfg, role):
+    """역할의 표시 이름. `role_labels` 에 없으면 키 문자열을 그대로 쓴다 (명세 2-2)."""
+    if not role:
+        return role
+    role = str(role)
+    labels = (cfg or {}).get("role_labels")
+    if isinstance(labels, dict):
+        value = labels.get(role)
+        return str(value) if value else role
+    return DEFAULT_ROLE_LABELS.get(role, role)
+
+
+def cfg_config_errors(cfg):
+    """설정 자체의 모순. 차단하지 않고 로그에만 남긴다 (명세 2-2)."""
+    errors = []
+    prefixes = (cfg or {}).get("role_prefixes")
+    if isinstance(prefixes, dict):
+        roles = cfg_roles(cfg)
+        unknown = [k for k in prefixes if k not in roles]
+        if unknown:
+            errors.append("harness.json: role_prefixes 에만 있고 roles 에 없는 역할: {0}".format(", ".join(sorted(unknown))))
+    return errors
+
+
+def declare_hint(cfg=None):
+    """R0 안내 문구. harness.json 의 role_declare_hint 로 조립한다 (명세 2-4)."""
+    cfg = cfg or {}
+    roles = cfg_roles(cfg)
+    hints = cfg.get("role_declare_hint")
+    parts = []
+    if isinstance(hints, dict):
+        parts = ["`{0}`".format(hints[r]) for r in roles if hints.get(r)]
+    if not parts:
+        return DEFAULT_DECLARE_HINT
+    return (
+        "역할 선언 방법: 첫 메시지를 {parts} 으로 시작하거나, Bash 로 "
+        "`python .claude/hooks/role.py <{keys}>` 을 실행한다."
+    ).format(parts=" / ".join(parts), keys="|".join(roles))
+
+
+def harness_enabled(cwd):
+    """대상 트리(또는 그 메인 트리)에 .claude/harness.json 이 있을 때만 훅이 동작한다 (명세 4장).
+
+    워크트리에는 브랜치에 따라 설정이 없을 수 있으므로 메인 트리도 함께 본다.
+    설정이 없는 저장소에서는 훅이 아무 검사도 하지 않고 통과한다(로그도 남기지 않는다).
+    """
+    root = find_repo_root(cwd)
+    if not root:
+        return False
+    for tree in (root, main_tree_of(root)):
+        if os.path.isfile(os.path.join(tree, ".claude", CONFIG_NAME)):
+            return True
+    return False
+
+
 # ---------------------------------------------------------------------------
 # git / gh
 # ---------------------------------------------------------------------------
@@ -377,41 +445,101 @@ def _state_path(cwd, name):
     return os.path.join(claude_dir(cwd), name)
 
 
-def read_role_file(cwd):
-    data = _read_json(_state_path(cwd, ".role"))
-    return data if isinstance(data, dict) else None
+def _safe_session_id(session_id):
+    """세션 ID 를 파일 이름으로 쓸 수 있게 만든다. 경로 구분자·상위 이동은 통과하지 못한다 (명세 3-1)."""
+    safe = re.sub(r"[^A-Za-z0-9_-]", "_", str(session_id or ""))
+    return safe or "unknown"
+
+
+def roles_dir(cwd):
+    return os.path.join(claude_dir(cwd), ROLE_DIR_NAME)
+
+
+def role_path(cwd, session_id):
+    return os.path.join(roles_dir(cwd), _safe_session_id(session_id) + ".json")
+
+
+def _old_role_file(cwd, session_id):
+    """옛 <트리>/.claude/.role. 적힌 세션 ID 가 같을 때만 유효로 본다 (명세 3-3)."""
+    if session_id is None:
+        return None
+    data = _read_json(_state_path(cwd, OLD_ROLE_FILE))
+    if isinstance(data, dict) and data.get("session_id") == session_id:
+        return data
+    return None
+
+
+def read_role_file(cwd, session_id=None):
+    """세션의 역할 파일 내용. session_id 를 안 주면 .session 에서 읽는다 (명세 3-2)."""
+    sid = read_session(cwd) if session_id is None else session_id
+    data = _read_json(role_path(cwd, sid))
+    if isinstance(data, dict):
+        return data
+    return _old_role_file(cwd, sid)
 
 
 def read_role(cwd, session_id):
     """세션 ID 가 일치할 때만 역할을 돌려준다. 아니면 None(미선언)."""
-    data = read_role_file(cwd)
+    data = read_role_file(cwd, session_id)
     if not data:
         return None
     if data.get("session_id") != session_id:
         return None
     role = data.get("role")
-    return role if role in ROLES else None
+    return role if role in cfg_roles(load_config(cwd)) else None
+
+
+def _prune_role_files(d, keep=MAX_ROLE_FILES):
+    """roles/ 가 계속 쌓이지 않게 오래된 것(수정 시각 기준)부터 지운다 (명세 3-4)."""
+    try:
+        paths = [os.path.join(d, n) for n in os.listdir(d) if n.endswith(".json")]
+    except OSError:
+        return
+    if len(paths) <= keep:
+        return
+    def _mtime(p):
+        try:
+            return os.path.getmtime(p)
+        except OSError:
+            return 0.0
+    paths.sort(key=lambda p: (_mtime(p), p))
+    for p in paths[:len(paths) - keep]:
+        try:
+            os.remove(p)
+        except OSError:
+            pass
 
 
 def write_role(cwd, role, session_id):
-    d = claude_dir(cwd)
+    d = roles_dir(cwd)
     os.makedirs(d, exist_ok=True)
     payload = {
         "role": role,
         "session_id": session_id,
         "declared_at": datetime.datetime.now().isoformat(timespec="seconds"),
     }
-    with open(os.path.join(d, ".role"), "w", encoding="utf-8") as f:
+    with open(role_path(cwd, session_id), "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False)
+    _prune_role_files(d)
     return payload
 
 
-def clear_role(cwd):
+def clear_role(cwd, session_id=None):
+    """자기 세션의 역할 파일만 지운다. 같은 세션의 옛 .role 이 남아 있으면 그것도 지운다 (명세 3-4)."""
+    sid = read_session(cwd) if session_id is None else session_id
+    removed = False
     try:
-        os.remove(_state_path(cwd, ".role"))
-        return True
+        os.remove(role_path(cwd, sid))
+        removed = True
     except OSError:
-        return False
+        pass
+    if _old_role_file(cwd, sid):
+        try:
+            os.remove(_state_path(cwd, OLD_ROLE_FILE))
+            removed = True
+        except OSError:
+            pass
+    return removed
 
 
 def read_session(cwd):
@@ -552,7 +680,10 @@ def _consume_pending(cwd):
 
 
 def _role_name(role):
-    return ROLE_LABEL.get(role, "미선언")
+    """역할 표시 이름. 판정 중이면 그 설정의 role_labels 를 쓴다 (명세 2-3)."""
+    if not role:
+        return "미선언"
+    return cfg_role_label(_CTX.get("cfg") or {}, role)
 
 
 def _block(rule, message):
@@ -575,7 +706,10 @@ def decide(role, action, target, cwd, env=None, session_id=None, shell="bash"):
     _CTX["session_cwd"] = cwd
     if str(env.get("HARNESS_DISABLE", "")).strip() == "1":
         return _allow(None, "HARNESS_DISABLE")
+    if not harness_enabled(cwd):
+        return _allow(None, "harness.json 없음")
     cfg = load_config(cwd)
+    _CTX["cfg"] = cfg
     if action == "edit":
         r = _decide_edit(role, target, cwd, cfg, env)
     elif action == "shell":
@@ -676,7 +810,7 @@ def _decide_edit(role, target, cwd, cfg, env):
         return _block("R0", (
             "차단(R0): 이 세션은 역할이 선언되지 않아 저장소 안 편집을 할 수 없다(`{rel}`). "
             "{hint} 해제: HARNESS_DISABLE=1."
-        ).format(rel=rel, hint=DECLARE_HINT))
+        ).format(rel=rel, hint=declare_hint(cfg)))
 
     roles_cfg = cfg.get("roles") or {}
     rcfg = roles_cfg.get(role) or {}
@@ -1591,22 +1725,22 @@ _PERM_TEXT = {
 }
 
 
-def _perm_block(rule, label, op, perm, branch, tree_root):
+def _perm_block(rule, role, op, perm, branch, tree_root):
     return _block(rule, (
         "차단({rule}): {label} 세션의 `{op}` 은 {perm} 가능하다. 현재 브랜치 `{branch}`, 대상 트리 `{tree}`. "
         "{advice} 해제: HARNESS_DISABLE=1."
-    ).format(rule=rule, label=label, op=op, perm=_PERM_TEXT.get(perm, perm), branch=branch or "?",
-             tree=tree_root, advice=_perm_advice(label, op)))
+    ).format(rule=rule, label=_role_name(role), op=op, perm=_PERM_TEXT.get(perm, perm), branch=branch or "?",
+             tree=tree_root, advice=_perm_advice(role)))
 
 
-def _perm_advice(label, op):
-    if label == "미선언":
-        return DECLARE_HINT
-    if label == "브레인":
+def _perm_advice(role):
+    if not role:
+        return declare_hint(_CTX.get("cfg") or {})
+    if role == "brain":
         return "브레인은 Docs/·CLAUDE.md 만 자기 docs 워크트리에서 커밋·PR 하고, 코드 브랜치의 커밋·병합·PR 은 통합 세션에 넘긴다(CLAUDE.md 6-6)."
-    if label == "S2":
+    if role == "s2":
         return "S2 는 결과를 워크트리에 두고 보고서를 남긴다. 푸시·PR·머지는 검증(S3) 뒤 통합 세션이 한다."
-    if label == "S3":
+    if role == "s3":
         return "S3 는 검증 전용이다. 결과는 Docs/Reviews 보고서로 남기고 git 쓰기는 통합 세션에 넘긴다."
     return "통합은 main 이 아닌 브랜치에서만 커밋·푸시하고 PR 로 올린다(CLAUDE.md 6-6)."
 
@@ -1663,7 +1797,6 @@ def _rule_git(role, args, state, cfg, env):
     c_path, sub, rest = _parse_git(args)
     if not sub:
         return _allow()
-    label = _role_name(role)
     tree_root = _tree_of(c_path, cwd)
     main_tree = is_main_tree(tree_root)
     in_project = is_project_tree(tree_root, env, cwd)
@@ -1701,7 +1834,7 @@ def _rule_git(role, args, state, cfg, env):
             return _block("G3", "차단(G3): main 에 직접 푸시하지 않는다(CLAUDE.md 6-6). 작업 브랜치(feat/*, fix/*, docs/*)로 푸시하고 PR 을 올린다. 해제 변수 없음.")
         perm = _role_git_perm(cfg, role, "push")
         if not _perm_ok(perm, branch, tree_root):
-            return _perm_block("G7", label, "git push", perm, branch, tree_root)
+            return _perm_block("G7", role, "git push", perm, branch, tree_root)
         return _allow()
 
     if sub == "commit":
@@ -1720,7 +1853,7 @@ def _rule_git(role, args, state, cfg, env):
             return r
         perm = _role_git_perm(cfg, role, "commit")
         if not _perm_ok(perm, branch, tree_root):
-            return _perm_block("G7", label, "git commit", perm, branch, tree_root)
+            return _perm_block("G7", role, "git commit", perm, branch, tree_root)
         if role == "integration":
             return _check_integration_spec(staged, branch, tree_root, env, cwd)
         return _allow()
@@ -1758,7 +1891,7 @@ def _rule_git(role, args, state, cfg, env):
         if branch == "main":
             return _block("G3", "차단(G3): main 브랜치에서 `git {0}` 을 실행하지 않는다. main 갱신은 PR 머지 뒤 `git pull --ff-only` 로만 한다(CLAUDE.md 6-6). 해제 변수 없음.".format(sub))
         if main_tree and _role_git_perm(cfg, role, "main_tree_branch_ops") != "allow":
-            return _perm_block("G7", label, "git " + sub + " (메인 트리)", "deny", branch, tree_root)
+            return _perm_block("G7", role, "git " + sub + " (메인 트리)", "deny", branch, tree_root)
         return _allow()
 
     if sub in ("checkout", "switch"):
@@ -1769,7 +1902,7 @@ def _rule_git(role, args, state, cfg, env):
                     return rw
             return _allow()
         if main_tree and _role_git_perm(cfg, role, "main_tree_branch_ops") != "allow":
-            return _perm_block("G7", label, "git " + sub + " (메인 트리)", "deny", current_branch(tree_root), tree_root)
+            return _perm_block("G7", role, "git " + sub + " (메인 트리)", "deny", current_branch(tree_root), tree_root)
         if main_tree:
             target = _branch_target(rest)
             if target == "main":
@@ -1933,7 +2066,7 @@ def _rule_ssh(role, prog, args, cfg):
         return _block("G11", (
             "차단(G11): `{prog}` 는 {roles} 역할만 쓴다(EC2 배포는 통합 세션, CLAUDE.md 6-6). {label} 세션은 배포·원격 명령을 "
             "보고서나 인계 요약에 적어 통합 세션에 넘긴다. 해제: HARNESS_DISABLE=1."
-        ).format(prog=prog, roles="·".join(ROLE_LABEL.get(r, r) for r in roles), label=_role_name(role)))
+        ).format(prog=prog, roles="·".join(cfg_role_label(cfg, r) for r in roles), label=_role_name(role)))
     bad = [h for h in hosts if h not in allowed_hosts]
     if bad or not hosts:
         return _block("G11", (
@@ -1959,7 +2092,6 @@ def _rule_gh(role, args, state, cfg, env):
         return _allow()
     op = args[1]
     rest = args[2:]
-    label = _role_name(role)
     tree_root = find_repo_root(cwd) or cwd
     if not is_project_tree(tree_root, env, cwd):
         return _allow()
@@ -1970,13 +2102,13 @@ def _rule_gh(role, args, state, cfg, env):
             return _git_fail_block("gh pr create", tree_root)
         perm = _role_git_perm(cfg, role, "pr_create")
         if not _perm_ok(perm, branch, tree_root):
-            return _perm_block("G7", label, "gh pr create", perm, branch, tree_root)
+            return _perm_block("G7", role, "gh pr create", perm, branch, tree_root)
         return _allow()
 
     if op == "merge":
         perm = _role_git_perm(cfg, role, "pr_merge")
         if perm == "deny":
-            return _perm_block("G7", label, "gh pr merge", perm, current_branch(tree_root), tree_root)
+            return _perm_block("G7", role, "gh pr merge", perm, current_branch(tree_root), tree_root)
         number = None
         for a in rest:
             m = re.match(r"^#?(\d+)$", a)

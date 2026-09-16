@@ -10,6 +10,13 @@
   "ssh_roles": ["integration"],
   "ssh_allowed_hosts": ["crimescene-ec2", "ubuntu@15.165.65.99"],
   "integration_lock": ".claude/.integration_lock",
+  "role_labels": { "brain": "브레인", "s2": "S2", "s3": "S3", "integration": "통합" },
+  "role_declare_hint": {
+    "brain": "역할: [브레인]",
+    "s2": "역할: [S2 <모듈>]",
+    "s3": "역할: [S3 검증]",
+    "integration": "역할: [통합]"
+  },
   "role_prefixes": {
     "brain": "^역할:\\s*\\[브레인\\]",
     "s2": "^역할:\\s*\\[S2[^\\]]*\\]",

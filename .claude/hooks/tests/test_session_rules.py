@@ -146,7 +146,7 @@ class HookTestBase(unittest.TestCase):
     # ---- 도우미 -----------------------------------------------------------
     def declare(self, tree, role, sid=SID):
         if role is None:
-            lib.clear_role(tree)
+            lib.clear_role(tree, sid)
         else:
             lib.write_role(tree, role, sid)
 
@@ -262,6 +262,7 @@ class TestEditRules(HookTestBase):
         self.assertBlocked(self.edit(self.wt_int, "Docs/Reviews/R.md", None), "R0", "role.py", "역할: [브레인]")
 
     def test_T18_session_mismatch_treated_as_undeclared(self):
+        lib.clear_role(self.wt_int, SID)
         lib.write_role(self.wt_int, "integration", "other-session-id")
         r = self.run_hook({"session_id": SID, "cwd": self.wt_int, "tool_name": "Edit",
                            "tool_input": {"file_path": os.path.join(self.wt_int, "Assets/Main/Foo.cs")}})
@@ -298,7 +299,7 @@ class TestEditRules(HookTestBase):
         self.assertAllowed(self.edit(self.wt_docs, "Docs/Specs/A.md.meta", "brain", {"HARNESS_ALLOW_SCENE_EDIT": "1"}))
 
     def test_F11_once_token_kept_when_blocked_by_other_rule(self):
-        lib.clear_role(self.wt_int)
+        lib.clear_role(self.wt_int, SID)
         lib._write_overrides(self.wt_int, [])
         lib.add_override(self.wt_int, "HARNESS_ALLOW_SCENE_EDIT")
         self.assertBlocked(self.edit(self.wt_int, "Assets/Main/Main_Scene.unity", None), "R0")
@@ -769,11 +770,12 @@ class TestRoleDeclaration(HookTestBase):
                              env=env, script=ROLE_PY, args=("prompt",))
 
     def test_T17_prompt_declaration_flow(self):
-        lib.clear_role(self.wt_s2)
+        lib.clear_role(self.wt_s2, SID)
+        lib.clear_role(self.wt_s2, "second-session")
         code, out, err = self.prompt(self.wt_s2, "역할: [S2 하네스A] 명세대로 구현한다.")
         self.assertEqual(code, 0, err)
         self.assertIn("역할 선언: s2", out)
-        data = lib.read_role_file(self.wt_s2)
+        data = lib.read_role_file(self.wt_s2, SID)
         self.assertEqual(data["role"], "s2")
         self.assertEqual(data["session_id"], SID)
         self.assertEqual(lib.read_role(self.wt_s2, SID), "s2")
@@ -786,16 +788,16 @@ class TestRoleDeclaration(HookTestBase):
         # 접두어 없는 프롬프트는 아무것도 하지 않는다
         code, out, err = self.prompt(self.wt_s2, "그냥 질문입니다")
         self.assertEqual((code, out.strip()), (0, ""))
-        # 다른 세션 ID 가 오면 덮어쓴다(의도된 동작)
+        # 다른 세션 ID 는 자기 역할 파일을 따로 갖는다(명세 3-1). 이 세션의 역할은 그대로다
         code, out, err = self.prompt(self.wt_s2, "역할: [통합] 적용", sid="second-session")
         self.assertEqual(code, 0)
         self.assertEqual(lib.read_role(self.wt_s2, "second-session"), "integration")
-        self.assertIsNone(lib.read_role(self.wt_s2, SID))
+        self.assertEqual(lib.read_role(self.wt_s2, SID), "s2")
 
     def test_prefix_variants(self):
         for text, role in (("역할:[브레인] x", "brain"), ("역할: [S3 검증] x", "s3"), ("역할: [통합 라운드6] x", "integration"),
                            ("  역할: [S2 채팅] x", "s2")):
-            lib.clear_role(self.wt_docs)
+            lib.clear_role(self.wt_docs, SID)
             code, out, err = self.prompt(self.wt_docs, text)
             self.assertEqual(code, 0, err)
             self.assertEqual(lib.read_role(self.wt_docs, SID), role, text)

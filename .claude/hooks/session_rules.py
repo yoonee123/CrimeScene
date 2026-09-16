@@ -56,6 +56,9 @@ def main():
     if not isinstance(tool_input, dict):
         tool_input = {}
     cwd = data.get("cwd") or os.getcwd()
+    # 대상 트리에 harness.json 이 없으면 아무 검사도 하지 않고 통과한다(로그도 남기지 않는다, 명세 4장).
+    if not lib.harness_enabled(cwd):
+        return 0
     session_id = data.get("session_id") or ""
     _LAST.update({"cwd": cwd, "session_id": session_id, "tool": tool})
 
