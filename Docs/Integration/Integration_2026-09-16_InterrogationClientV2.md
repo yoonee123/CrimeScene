@@ -16,7 +16,35 @@
 - `Docs/Reviews/2026-09-16_S3_InterrogationClientV2.md`
 - `Docs/Reviews/2026-09-16_Integration_InterrogationClientV2.md` (신규, 통합 보고서)
 
-## 1. 가져올 것
+## 0. 현재 상태 (2026-09-16 재개 시점)
+
+**앞선 통합 세션이 1장을 마치고 멈췄다.** 브랜치 `feat/interrogation-client-v2` 가 원격에 올라가 있다(`a8c2344`, 커밋 4건, 1,109줄).
+
+| 항목 | 상태 |
+|---|---|
+| S2 코드 회수 (`ChatManager`·`Inter_Manager`·`Inter_UI`) | **완료** |
+| S2·S3 보고서 회수 | **완료** — S3 보고서 342줄 포함 |
+| 원격 푸시 | **완료** |
+| **씬 작업 (4장 C1·C2)** | **미완** — `Main_Scene.unity` 변경 0 |
+| **Play Mode 검증 (4장 C3)** | **미완** |
+| **PR 생성** | **미완** |
+
+**따라서 1장은 건너뛴다.** `git fetch origin && git checkout feat/interrogation-client-v2` 로 시작해 **4장 C1 부터** 진행한다. 코드를 다시 cherry-pick 하지 않는다.
+
+`git log --oneline origin/main..feat/interrogation-client-v2` 가 아래 4건이면 맞다.
+
+```
+a8c2344 [Docs] S3 검증 보고서 회수: 심문 클라이언트 v2
+420e821 [Docs] 보고서 5-1 정정: chat_count 이중 기록 아님
+d859e44 [Docs] S2 보고서에 인계 정보 추가
+f779a68 [Feat] 심문 클라이언트 v2 세션 연동 (409 해결)
+```
+
+다르면 1장부터 확인한다.
+
+---
+
+## 1. 가져올 것 (2026-09-16 완료)
 
 ### 1-1. 코드 (커밋 3개)
 
