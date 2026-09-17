@@ -61,7 +61,7 @@ Claude 가 머지하는 PR 은 **`Assets/Jeong/`, `Server/`, `Docs/`, `CLAUDE.md
 | 발표(10/27)까지의 주차 계획·범위·담당 | `Docs/Planning/Plan_Presentation_2026-10-27.md` |
 | 하네스 사용법 (5분) | `Docs/Harness/Harness_Guide.md` |
 | 팀원이 다른 CLI 로 작업할 때 | `Docs/Harness/Teammate_CLI_Guide.md` |
-| 훅 규칙 명세 | `Docs/Harness/Harness_Session_Rules.md` |
+| 하네스 설계 정본 (원칙·deny·훅·구멍) | `Docs/Harness/Harness_Thin.md` |
 | 모듈 구현 명세 (S2 입력) | `Docs/Specs/` |
 | 통합 지시 (통합 세션 입력) | `Docs/Integration/` |
 | 검증·구현 보고 | `Docs/Reviews/` |
