@@ -46,17 +46,18 @@ CrimeScene/Docs/   ← 프로젝트 사실
 | `Docs/` | 프로젝트 문서 (아래 4절) |
 | `.claude/` | 하네스 실행 파일 (아래 3절) |
 
-### 3. `.claude/` — 하네스가 실제로 도는 곳
+### 3. `.claude/` — 이 프로젝트의 안전장치 값
+
+훅 코드는 여기 없다. 2026-09-17 얇은 하네스 전환으로 훅은 사용자 홈 `~/.claude/hooks/git_guard.py` 하나뿐이고, 저장소에는 **값**만 둔다 (`Harness/Harness_Thin.md`).
 
 | 경로 | 내용 | git |
 |---|---|---|
-| **`harness.json`** | **프로젝트를 옮길 때 갈아끼우는 파일.** 경로·역할 표, 역할별 편집 허용·git 권한 | 추적 |
-| `hooks/*.py` | 훅 코드 (Python 표준 라이브러리만) | 추적 |
-| `hooks/tests/` | 단위 테스트 | 추적 |
-| `settings.json` | 훅 등록, `permissions` allow·deny | 추적 |
-| `harness.log` | 차단·허용 기록. 라운드 회고용 | 무시 |
-| `.role` / `.session` | 현재 세션의 역할 상태 | 무시 |
+| **`settings.json`** | 프로젝트 `permissions.deny` — 팀원 폴더·`Assets/Main`·`Packages`·`ProjectSettings` 텍스트 편집 금지. `allow` 에 `gh pr merge`·EC2 ssh | 추적 |
+| **`guard.json`** | `git_guard.py` 가 읽는 값 — 기본 브랜치, Claude 가 머지하면 안 되는 경로 목록 | 추적 |
+| `settings.local.json` | 개인 덮어쓰기 (있다면) | 무시 |
 | `worktrees/` | 병렬 세션의 작업 사본 | 무시 |
+
+공통 deny(파괴적 git, `.env`·`.pem`, 씬·프리팹·meta 텍스트 편집)는 `~/.claude/settings.json` 에 있고 두 파일의 deny 는 합쳐진다.
 
 `worktrees/` 는 Claude Code 가 자동으로 만든다. 위치를 바꿀 수 없어서, 쌓이는 문제는 위치가 아니라 **정리 절차**로 푼다 — 워크플로 7단계에서 통합 세션이 치운다.
 
