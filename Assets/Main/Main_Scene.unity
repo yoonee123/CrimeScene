@@ -38200,15 +38200,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 1730986740642820646, guid: 1eca7b5d122928f4ea1b28535794dd42,
-        type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 3082179462776342650, guid: 1eca7b5d122928f4ea1b28535794dd42,
         type: 3}
       propertyPath: m_Name
-      value: 'Office Room '
+      value: Office Room
       objectReference: {fileID: 0}
     - target: {fileID: 3082179462776342650, guid: 1eca7b5d122928f4ea1b28535794dd42,
         type: 3}
