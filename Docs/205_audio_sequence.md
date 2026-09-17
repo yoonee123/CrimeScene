@@ -31,7 +31,9 @@ Scene 시작 → OpeningSequence.Start: 플레이어 조작 OFF, 페이드 패�
 
 - **`Main_Scene` 상태 (2026-09-17, PR #168).** 정본 프리팹은 `Assets/Main/Office Room.prefab`(파일명 끝 공백 제거, guid 유지)이다. 씬의 인스턴스 `Office Room` 과 `Player (Office)` 는 **루트만 비활성**으로 저장돼 있고 그 안(`INTERACTION` 포함)은 활성이다 — **루트와 `Player (Office)` 를 켜고 `Player (Interrogation)` 을 끄면 오프닝이 돈다**(독백 타자기 → 약 40초 뒤 조작 복귀 → 전화기 접근 감지 → 안내 패널. 콘솔 에러 0). 켜고 끄는 일은 게임 흐름 관리자가 맡는다(`Specs/Game_Flow_Manager.md`). 오프닝은 발표 시연에 포함한다(2026-09-17 확정)
 - **카메라.** 플레이어를 한쪽만 켜면 카메라는 1대다. **둘을 동시에 켜면** `MainCamera` 태그 카메라 2대·`AudioListener` 2개가 되고 `Camera.main` 이 어느 쪽을 잡을지 보장되지 않는다(실측에서는 `Player (Office)`). 그래서 흐름 관리자는 이전 플레이어를 끈 뒤에 다음 플레이어를 켠다
-- **⚠ 음원 3종 무음 (UNITY-218).** 타자기·전화벨·수신음의 AudioClip 참조가 끊겨 있다. 2026-08-31 음원 폴더 구조화(`a3e6900`) 때 `.meta` 가 따라가지 않아 guid 가 새로 발급됐다. 연결할 파일은 `Audio/4_UI/Typewriter.mp3`, `Audio/3_SFX/Ringtone_Audio.wav`, `Audio/3_SFX/Accept_Audio.wav`. 정본 프리팹의 수리는 `Integration/Integration_2026-09-17_OpeningAudioRelink.md`, `Assets/Yeonju/Office Room.prefab` 사본은 같은 상태로 남아 있다(연주 몫)
+- **음원 3종 재연결 완료 (UNITY-218, PR #174, 2026-09-17).** 2026-08-31 음원 폴더 구조화(`a3e6900`) 때 `.meta` 가 따라가지 않아 정본 프리팹의 AudioClip 참조 3곳이 끊겨 있었다. 다시 연결한 곳: `INTERACTION/Opening_Canvas` 의 `OpeningSequence.typewriterClip` ← `Audio/4_UI/Typewriter.mp3`, `INTERACTION/Phone_System/Ringtone_Audio` 의 `AudioSource.clip` ← `Audio/3_SFX/Ringtone_Audio.wav`, `INTERACTION/Phone_System/Accept_Audio` 의 `AudioSource.clip` ← `Audio/3_SFX/Accept_Audio.wav`. Play Mode 에서 타자기(독백 중 재생, 줄 끝에서 멈춤)와 전화벨(독백 직후 약 38초)을 확인했다. `Assets/Yeonju/Office Room.prefab` 사본은 끊긴 채로 남아 있다(연주 몫)
+- **⚠ 수신음은 재생 경로가 없다.** `Accept_Audio` 는 `playOnAwake = false` 이고, 이 AudioSource 를 참조하는 컴포넌트가 없으며, `PhoneTrigger.cs` 에 수신음을 재생하는 코드가 없다. clip 을 연결해도 소리가 나지 않는다 → `Assets/Yeonju/` 쪽 수정이 필요하다(연주)
+- **⚠ 전화벨은 `loop = false`, 길이 23초다.** 위 흐름도의 "벨 루프"와 다르다. 시연에서 전화기까지 늦게 가면 벨이 이미 끝나 있다(연주 — 루프로 바꿀지 판단)
 - **⚠ 전화 수신 뒤의 연출이 프리팹에 없다.** 위 흐름도의 "조력자 대사 → 문 → 심문실"은 이 프리팹에 들어 있지 않다(붙어 있는 스크립트는 `OpeningSequence`·`PhoneTrigger`·`ShowTextOnInput` 3개, `PhoneSequence` 미부착). 시연에 넣으려면 연결이 필요하다(계획서 3주차 "오프닝 연결", 연주)
 - ⚠ 확인 필요: 오프닝 독백의 실제 대사(스토리 공개 범위). 인스펙터에만 있음
 

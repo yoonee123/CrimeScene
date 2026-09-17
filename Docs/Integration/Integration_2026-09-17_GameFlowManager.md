@@ -5,7 +5,7 @@
 - 입력: 명세 `Docs/Specs/Game_Flow_Manager.md`, S2 보고 `Docs/Reviews/2026-09-17_S2_GameFlowManager.md`(PR #169 브랜치 안 — 3장 인스펙터 연결 메모), S3 보고 `Docs/Reviews/2026-09-17_S3_GameFlowManager.md`(7장 Play Mode 확인 목록)
 - Jira: **UNITY-206**(흐름 관리자), **UNITY-208**(빌드 씬 목록). 작업 보드: UNITY-206 `VERIFIED`
 - **브레인 판정: S3 "조건부 통과" 채택.** 검증된 코드(`2ae9a7f`)는 고치지 않는다. 조건 F1·F2 는 이번에는 **씬·인스펙터 설정으로 피한다**(3장). 코드로 닫는 일은 "다시 하기"(N) 명세와 함께 후속 작업으로 낸다
-- **선행 조건: 메인 트리가 비어 있어야 한다.** 오프닝 음원 재연결 통합(`fix/opening-audio-relink`, UNITY-218)의 PR 이 머지되고 메인 트리가 `main` 으로 돌아온 뒤에 시작한다. 같은 씬·프리팹 주변을 만지므로 겹치면 안 된다
+- **선행 조건: 메인 트리가 비어 있어야 한다.** 오프닝 음원 재연결(UNITY-218)은 PR #174 로 머지됐다(2026-09-17). 메인 트리가 `main` 으로 돌아와 있는지 확인하고 시작한다
 - **머지는 사용자가 한다**(`Assets/Main/`·`Assets/Jiho/`·`ProjectSettings/` 변경 → `merge_deny`)
 
 ## 편집 허용 파일
@@ -19,6 +19,17 @@
 **`.cs` 3개는 고치지 않는다.** 그 밖의 `ProjectSettings/`·`Packages/` 변경이 생기면 커밋에 넣지 않는다.
 
 ---
+
+## 0. 개정 (2026-09-17 밤) — PR #169 가 먼저 머지됐다
+
+사용자가 GitHub 에서 코드 PR #169 를 직접 머지했다(`a2e4989`, 2026-09-17T13:32Z). 그래서 **`main` 에 `.meta` 없는 `.cs` 3개가 올라가 있다.** 1장이 피하려던 상황이 이미 일어났으므로 아래처럼 바꾼다.
+
+- **서두른다.** 팀원이 이 상태의 `main` 을 받아 에디터를 열면 제각기 다른 guid 의 `.meta` 가 생기고, 나중에 정본 `.meta` 를 받을 때 "추적 안 된 파일을 덮어쓴다"며 pull 이 막힌다. 이 통합의 PR 이 머지되기 전까지 사용자가 팀에 "main 을 받았다면 `Assets/Jeong/Scripts/` 의 새 `.meta` 3개를 커밋하지 말고, 이 PR 이 머지되면 지우고 다시 받아 달라"고 알린다
+- **1장 2·3번 대신**: `git switch -c feat/unity-206-game-flow-integration origin/main` 에서 시작한다(검증된 커밋은 이미 `main` 안에 있다)
+- **1장 4번은 그대로**: `git diff 2ae9a7f HEAD -- <.cs 3개>` 가 비어 있어야 한다
+- **1장 5번은 없앤다**: PR #169 는 이미 머지돼 닫혔다. 원격 `feat/unity-206-game-flow-manager` 와 S2 워크트리 `wizardly-cerf-15d841` 은 5장 정리 대상이다
+- **`.meta` 의 정본**: 메인 트리 에디터가 pull 직후 만든 미추적 `.meta` 3개가 이미 있을 수 있다(앞 통합 세션이 그대로 두도록 지시받았다). 그것을 정본으로 커밋한다. 없으면 에디터가 새로 만든다. 워크트리들(`wizardly-cerf-15d841` 등)에 남은 배치모드 `.meta` 는 정본이 아니다
+- 작업 보드는 `VERIFIED` 그대로다. `INTEGRATION_READY` → (사용자 머지 뒤) `INTEGRATED` 순서는 같다
 
 ## 1. 브랜치를 만드는 방법 (검증된 커밋을 그대로 품는다)
 
