@@ -126,8 +126,10 @@ python ~/.claude/hooks/task_guard.py reset UNITY-220 --role brain   # 불채택�
 - 상태를 바꾸는 것은 **보고서를 쓴 다음**이다. 보고서 없이 상태만 올리지 않는다.
 - `DENY` 가 나오면 이유에 기대 상태가 적혀 있다. 우회하지 말고 그 상태를 만드는 역할에 넘긴다.
 - `gh pr merge` 는 PR 제목·브랜치에 작업 id 가 있으면 VERIFIED 이상이어야 통과한다. 막히면 S3 검증이 빠진 것이다.
-- 명세에 front matter 를 쓴 뒤에는 **`status` 로 `depends_on` 이 그대로 보이는지 확인**한다. 문법 밖 입력(`-ID` 처럼 하이픈 뒤 공백 없음, 들여쓴 키)은 의존이 조용히 사라져 READY 가 된다.
-- **머지는 `gh pr merge <번호> …` 형태로만** 한다(번호가 플래그보다 앞, `gh` 는 이름 그대로). `gh.exe`·전체 경로·번호 생략은 G-task 와 G-merge 가 보지 못한다(보강은 UNITY-216). 통합 PR **제목에 작업 id 를 대문자로** 적어야 G-task 가 그 작업을 찾는다.
-- 상태 파일이 깨지면(CLI 가 전부 exit 1) `.git/task_state.json` 을 지우고 `Docs/Reviews/` 의 보고서를 근거로 각 역할이 다시 올린다. 동시에 여러 세션이 같은 순간 전이할 때만 생기는 드문 경우다.
+- 명세에 front matter 를 쓴 뒤에는 **`status` 로 `depends_on` 이 그대로 보이는지 확인**한다. 문법 밖 입력(`-ID` 처럼 하이픈 뒤 공백 없음, 들여쓴 키)은 의존이 사라져 READY 가 된다. 이제 `status` 끝과 프롬프트에 `WARN <파일>:<줄> unparsed front matter line` 이 나오지만 판정은 그대로 READY 이므로 눈으로 확인하는 절차는 유지한다. front matter 안에 주석 줄(`# …`)을 쓰지 않는다 — 그것도 WARN 이 되어 모든 프롬프트에 붙는다.
+- 머지 명령은 두 훅(G-task, G-merge)이 `gh`·`gh.exe`·따옴표로 감싼 전체 경로·플래그가 번호 앞·번호 생략 형태까지 본다(UNITY-216, 2026-09-17 실측). 작업 id 는 PR 제목이나 브랜치에 있으면 되고 소문자(`feat/unity-220`)도 잡는다. **여전히 못 보는 것**: `sh -c '…'`, 괄호로 감싼 호출, PR 번호를 셸 변수로 감춘 것(`$N`), 번호를 생략하면서 리다이렉트를 띄어 쓴 것(`> out.txt` 의 파일 이름을 PR 지정자로 읽는다). 그래서 머지는 계속 `gh pr merge <숫자> --merge --delete-branch --admin` 처럼 **숫자를 직접 적은 한 줄**로 한다.
+- 상태 파일이 깨지면 CLI 가 `DENY` + `state file is corrupt: <경로>` + 복구 안내를 내고 exit 2 로 멈춘다(자동으로 지우거나 덮지 않는다. 그동안 훅은 열리고 프롬프트 보드도 나오지 않는다). `.git/task_state.json` 을 지우고 `Docs/Reviews/` 의 보고서를 근거로 각 역할이 다시 올린다. 동시 쓰기로 파일이 깨지는 경로는 UNITY-216 에서 없앴다(16개 동시 2,848 프로세스 손상 0).
+- **여러 세션이 같은 순간에 전이하면 한쪽 기록이 조용히 사라질 수 있다**(잠금이 없다. 2개 동시에서는 0, 16개 동시에서 8%). 세션은 RUNNING 이라 믿는데 보드는 READY 인 경우이고, 다음 `set IMPLEMENTED` 가 `still READY` 로 거부되면서 드러난다. 그때는 `start` 를 다시 한다.
+- **훅 파일은 Claude 가 고칠 수 없다.** 등록된 훅(`~/.claude/hooks/*.py`)을 쓰려 하면 분류기(Self-Modification)가 막는다. 훅을 고치는 라운드는 S2 가 스크래치패드 사본에서 구현·테스트 → S3 가 사본을 지문으로 확인해 검증 → **사용자가 복사해 설치** → 통합 세션이 홈 파일 지문과 실측을 확인하는 순서로 한다.
 - `gh pr close <번호> --delete-branch` 는 지운 브랜치가 현재 브랜치면 워크트리를 로컬 `main` 으로 옮긴다. 워크트리가 `main` 을 잡으면 사용자가 메인 트리를 `main` 으로 되돌릴 수 없으니, **닫기 전에 다른 브랜치로 옮겨 둔다.**
 - 칩 첫 줄 문구: "[S2 <모듈>] … 시작 전에 `task_guard.py start <id> --role S2` 를 실행하고 BLOCKED 면 멈춘다. 끝나면 보고서 뒤 `set <id> IMPLEMENTED`."
