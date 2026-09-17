@@ -126,4 +126,7 @@ python ~/.claude/hooks/task_guard.py reset UNITY-220 --role brain   # 불채택�
 - 상태를 바꾸는 것은 **보고서를 쓴 다음**이다. 보고서 없이 상태만 올리지 않는다.
 - `DENY` 가 나오면 이유에 기대 상태가 적혀 있다. 우회하지 말고 그 상태를 만드는 역할에 넘긴다.
 - `gh pr merge` 는 PR 제목·브랜치에 작업 id 가 있으면 VERIFIED 이상이어야 통과한다. 막히면 S3 검증이 빠진 것이다.
+- 명세에 front matter 를 쓴 뒤에는 **`status` 로 `depends_on` 이 그대로 보이는지 확인**한다. 문법 밖 입력(`-ID` 처럼 하이픈 뒤 공백 없음, 들여쓴 키)은 의존이 조용히 사라져 READY 가 된다.
+- **머지는 `gh pr merge <번호> …` 형태로만** 한다(번호가 플래그보다 앞, `gh` 는 이름 그대로). `gh.exe`·전체 경로·번호 생략은 G-task 와 G-merge 가 보지 못한다(보강은 UNITY-216). 통합 PR **제목에 작업 id 를 대문자로** 적어야 G-task 가 그 작업을 찾는다.
+- 상태 파일이 깨지면(CLI 가 전부 exit 1) `.git/task_state.json` 을 지우고 `Docs/Reviews/` 의 보고서를 근거로 각 역할이 다시 올린다. 동시에 여러 세션이 같은 순간 전이할 때만 생기는 드문 경우다.
 - 칩 첫 줄 문구: "[S2 <모듈>] … 시작 전에 `task_guard.py start <id> --role S2` 를 실행하고 BLOCKED 면 멈춘다. 끝나면 보고서 뒤 `set <id> IMPLEMENTED`."
