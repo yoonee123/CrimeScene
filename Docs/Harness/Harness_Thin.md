@@ -158,8 +158,8 @@
 | 3 | `~/.claude/CLAUDE.md` 7장 재작성 | 브레인 | 2026-09-17 완료 |
 | 4 | CrimeScene: `.claude/settings.json` 을 3-2 로 교체, `.claude/hooks/`·`harness.json` 삭제, `.gitignore` 하네스 줄 정리, `.claude/guard.json` 추가 | **통합** → 사용자 머지 | 명세 `Integration/Integration_2026-09-17_HarnessThin.md` |
 | 5 | CrimeScene **새 세션**에서 확인: `.unity` Edit 차단, `Assets/Jiho` Edit 차단, `main` 에서 `git commit` 차단, docs PR 머지 허용, 씬 PR 머지 차단 | S3 | 2026-09-17 완료 — 6/7 차단, 항목 7(`cd <임시> && git commit`)은 시험 설계상 재현 불가·훅 시뮬레이션은 차단. **브레인 판정: 조건부 채택**(5장에 우회 추가, 메인 트리 cwd 세션에서 `git commit --allow-empty -m x` 1회 실측은 다음 통합 세션 첫 작업). 보고 `Reviews/2026-09-17_S3_HarnessThinCheck.md`(PR #126) |
-| 6 | Portfolio: 같은 절차. **단 `guard.json` 은 두지 않는다** — 그 저장소는 로컬 `main` 직접 커밋 방식이라 G-main 이 모든 커밋을 막는다. 홈 deny + 저장소 deny(게임 저장소 Edit 차단)만 | Portfolio 세션 | 명세 `Integration/Integration_2026-09-17_PortfolioHarnessThin.md` |
-| 7 | 옛 워크트리 `zen-gates-1f61aa`·`elated-almeida-20a791`, 브랜치 `claude/zen-gates-1f61aa`·`claude/elated-almeida-20a791`·`refactor/harness-core-portable`, 옛 훅 호환 스텁 `Docs/Specs/Integration_2026-09-17_HarnessThin.md` 정리 | 통합·브레인 | 명세 `Integration/Integration_2026-09-17_HarnessThinCleanup.md` (메인 트리 상태 파일·워크트리 7개·브랜치 정리 포함) |
+| 6 | Portfolio: 같은 절차. **단 `guard.json` 은 두지 않는다** — 그 저장소는 로컬 `main` 직접 커밋 방식이라 G-main 이 모든 커밋을 막는다. 홈 deny + 저장소 deny(게임 저장소 Edit 차단)만 | Portfolio 세션 | **2026-09-17 완료.** Portfolio main `6b8f96b`(설정)·`63b63f6`(검증 보고서 회수). deny 실측 통과(게임 저장소 Edit 1~3 거부, `.env` 거부, 규약 영역·`main` 커밋 허용). 글롭 `//**/Workspace/<이름>/**` 형식 유효. 옛 훅 로그 92건 중 게임 저장소 쓰기 차단 0건이라 deny 4줄은 예방 근거 없음(유지). 명세 `Integration/Integration_2026-09-17_PortfolioHarnessThin.md` |
+| 7 | 옛 워크트리 `zen-gates-1f61aa`·`elated-almeida-20a791`, 브랜치 `claude/zen-gates-1f61aa`·`claude/elated-almeida-20a791`·`refactor/harness-core-portable`, 옛 훅 호환 스텁 `Docs/Specs/Integration_2026-09-17_HarnessThin.md` 정리 | 통합·브레인 | **2026-09-17 완료**(PR #129, `Reviews/2026-09-17_Integration_HarnessThinCleanup.md`). 상태 파일 4건·워크트리 6개·로컬 브랜치 16개 정리, `Reviews/2026-09-16_S3_HarnessCorePortable.md` 회수. 잔여: PR #126 머지 뒤 `silly-kepler-5e9b6e`·`claude/elegant-poitras-04e6f7`, 정리 세션 자신의 `eager-burnell-0c3c66`·`docs/cleanup-2026-09-17`·`claude/trusting-bouman-6ec657`, 빈 폴더 2개(사용자 수동). G-main 실측은 다음 메인 트리 통합 세션 첫 작업 |
 | 8 | 문서: `README` 3절 `.claude/` 표, `Harness_Guide.md`, 저장소 `CLAUDE.md` 3절에 "강제/규약" 구분 | 브레인 | 2026-09-17 완료(PR #123). 규약 적용 조건 `harness.json` → `guard.json` 정정은 S3 관찰 O1 로 같은 날 후속(저장소 `CLAUDE.md`·`Docs/README.md`·홈 `CLAUDE.md`) |
 
 **겹치는 구간의 동작**: 4번 머지 전까지 CrimeScene 에서는 옛 저장소 훅과 새 홈 훅이 **둘 다** 돈다. 둘 다 차단 방향으로만 겹치므로(더 막힐 뿐 열리지 않는다) 안전하다. 4번이 머지되는 커밋에서 옛 훅이 사라지고 홈 훅만 남는다 — 공백 없음.
@@ -173,6 +173,6 @@
 | `Docs/Harness/Harness_Session_Rules.md` | 역할 훅 명세. 역사 기록 |
 | `Docs/Harness/Harness_Core_Portable.md` | 1단계. 9장의 발견(D-3 등)은 이 문서 3-3 에 반영 |
 | `Docs/Harness/Harness_UserScope_Hooks.md` | 4단계. 이 문서가 대체 |
-| PR #121 (닫음), 브랜치 `refactor/harness-core-portable`·`claude/zen-gates-1f61aa`·`claude/elated-almeida-20a791` | 코드 참고용으로 7번까지 보존 |
+| PR #121 (닫음), 브랜치 `refactor/harness-core-portable`·`claude/zen-gates-1f61aa`·`claude/elated-almeida-20a791` | 7번 정리(2026-09-17, PR #129)에서 로컬 삭제. `refactor/harness-core-portable` 은 원격에 남아 있어 복구 가능, `zen-gates` 는 미푸시라 reflog 만료 전까지만 `277567c` 로 복구 가능 |
 | `.claude/hooks/*.py`, `harness.json`, `harness.log`, `.role`, `.session`, `roles/` | 4번에서 삭제 |
 | 규약 7장의 R0~R5·C1~C4·G1~G11 번호 체계 | 새 구성은 규칙이 몇 개 안 돼 번호가 필요 없다 |
