@@ -129,4 +129,5 @@ python ~/.claude/hooks/task_guard.py reset UNITY-220 --role brain   # 불채택�
 - 명세에 front matter 를 쓴 뒤에는 **`status` 로 `depends_on` 이 그대로 보이는지 확인**한다. 문법 밖 입력(`-ID` 처럼 하이픈 뒤 공백 없음, 들여쓴 키)은 의존이 조용히 사라져 READY 가 된다.
 - **머지는 `gh pr merge <번호> …` 형태로만** 한다(번호가 플래그보다 앞, `gh` 는 이름 그대로). `gh.exe`·전체 경로·번호 생략은 G-task 와 G-merge 가 보지 못한다(보강은 UNITY-216). 통합 PR **제목에 작업 id 를 대문자로** 적어야 G-task 가 그 작업을 찾는다.
 - 상태 파일이 깨지면(CLI 가 전부 exit 1) `.git/task_state.json` 을 지우고 `Docs/Reviews/` 의 보고서를 근거로 각 역할이 다시 올린다. 동시에 여러 세션이 같은 순간 전이할 때만 생기는 드문 경우다.
+- `gh pr close <번호> --delete-branch` 는 지운 브랜치가 현재 브랜치면 워크트리를 로컬 `main` 으로 옮긴다. 워크트리가 `main` 을 잡으면 사용자가 메인 트리를 `main` 으로 되돌릴 수 없으니, **닫기 전에 다른 브랜치로 옮겨 둔다.**
 - 칩 첫 줄 문구: "[S2 <모듈>] … 시작 전에 `task_guard.py start <id> --role S2` 를 실행하고 BLOCKED 면 멈춘다. 끝나면 보고서 뒤 `set <id> IMPLEMENTED`."

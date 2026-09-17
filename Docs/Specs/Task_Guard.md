@@ -4,7 +4,7 @@ role: S2
 ---
 # 명세: 작업 그래프·상태 머신 훅 `task_guard.py` (Task_Guard)
 
-- 작성: `[브레인] CrimeScene`, 2026-09-17. 상태: **확정**. Jira UNITY-215
+- 작성: `[브레인] CrimeScene`, 2026-09-17. 상태: **완료 (2026-09-17, 작업 상태 DONE)**. Jira UNITY-215. 보고: `Reviews/2026-09-17_S2_TaskGuard.md`·`_S3_TaskGuard.md`·`_Integration_TaskGuard.md`. 후속 보강은 `Task_Guard_Hardening.md`(UNITY-216)
 - 설계 정본: `Docs/Harness/Harness_Thin.md` 8장 (이 명세는 그 구현 규격이다. 설계와 다르면 설계가 이긴다)
 - 사용법 문서: `Docs/Harness/Harness_Guide.md` 9장
 - 이 명세 자체가 첫 작업이다. front matter 의 `task: UNITY-215` 를 S2 가 자기 구현으로 `start`·`IMPLEMENTED` 해 본다(9장)
@@ -234,5 +234,5 @@ python ~/.claude/hooks/task_guard.py set UNITY-215 IMPLEMENTED --role S2 --note 
 | F5 객체가 아닌 JSON 상태 파일 | 후속(UNITY-216) |
 | F6 명세 4장 예시 경로·테스트 docstring | 명세는 이 PR 에서 정정. docstring 은 UNITY-216 |
 
-실제 `gh` 로 G-task 가 차단하는 경로는 통합 세션이 초안 PR 로 실측한다(`Docs/Integration/Integration_2026-09-17_TaskGuard.md`).
+실제 `gh` 로 G-task 가 차단하는 경로는 통합 세션이 초안 PR #142 로 **실측해 통과**했다(PreToolUse 훅이 `차단(G-task)` 로 거부, 머지 없음, PR 닫음 — `Docs/Reviews/2026-09-17_Integration_TaskGuard.md` 3장). 같은 날 브레인이 `set UNITY-215 DONE` 으로 마감했고 UNITY-216 이 READY 로 풀렸다.
 
