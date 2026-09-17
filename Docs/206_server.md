@@ -26,7 +26,9 @@
 |---|---|---|
 | `QUESTIONS_PER_SESSION` | 8 | 세션당 질문 수 |
 | `SESSIONS_PER_SUSPECT` | 2 | 용의자당 세션 수 |
-| `EVIDENCE_PER_SUSPECT` | 2 | 증거 제출 총 횟수 (⚠ **세션당 1회로 변경 예정** — UNITY-211, `Specs/Evidence_Per_Session.md`) |
+| `EVIDENCE_PER_SESSION` | 1 | **세션당** 증거 제출 횟수 (2026-09-17 배포, PR #162 · UNITY-211 · `Specs/Evidence_Per_Session.md`). 용의자당 세션이 2회라 한 용의자에게 낼 수 있는 증거는 최대 2개이고 한 세션에 몰아 낼 수 없다 |
+
+**`evidence_left` 는 세션에 묶인 값이다.** 세션을 시작할 때 1 로 채우고(이어 가기 `resumed: true` 는 채우지 않는다), 세션이 끝나면 — 종료 호출이든 질문 소진 자동 종료든 초기화든 — 0 으로 되돌린다. 세션이 활성이 아닐 때의 값은 항상 0 이다. 같은 증거를 같은 용의자에게 다시 낼 수 없다는 금지(`used_item_ids`)는 세션을 넘어 유지된다. 거절 사유는 같은 증거 반복이면 `ITEM_ALREADY_USED` 가 우선하고, 다른 증거인데 횟수가 없으면 `NO_EVIDENCE_LEFT` 다.
 
 **세션을 열지 않으면 채팅이 거부된다.** `/api/chat` 은 `session_active == false` 이거나 `questions_left <= 0` 이면 409 `NO_QUESTIONS_LEFT` 를 돌려준다 (`index.js:189`).
 
@@ -49,7 +51,7 @@
 
 ```json
 { "suspect_id": "beautiful", "sessions_used": 1, "sessions_left": 1, "session_active": true,
-  "questions_left": 8, "evidence_left": 2, "tension": 10, "bpm": 72 }
+  "questions_left": 8, "evidence_left": 1, "tension": 10, "bpm": 72 }
 ```
 
 ### 2-2. 심문 `POST /api/chat`
@@ -66,7 +68,7 @@
 { "success": true, "suspect_id": "beautiful", "response": "…", "emotion": "nervous",
   "tension": 35, "tensionDelta": 15, "bpm": 85, "evidenceValid": false, "deceptive": true,
   "caseResolved": false, "isRetried": false,
-  "questions_left": 7, "evidence_left": 2, "session_active": true,
+  "questions_left": 7, "evidence_left": 1, "session_active": true,
   "leaked": false, "pressure": 12, "evidenceDelta": 0, "evidenceRejected": false }
 ```
 
@@ -174,6 +176,9 @@ npm start        # node server.js, PORT 기본 3000
 | D | `items.item_id` 의 `fire extinguisher` 공백 (UNITY-195) |
 | E | `EVIDENCE_TIERS` 가 서버 상수 — DB 이관 시 이중 소스 주의 |
 | F | HTTP 평문. 로그인 토큰이 평문으로 오간다 (발표 후 과제) |
+| G | 같은 세션에 증거 요청이 **동시에** 오면 둘 다 수락될 수 있다(횟수 검사와 갱신 사이에 LLM 대기가 낀다. 질문 횟수·긴장도에도 같은 경합). 클라이언트는 `ChatManager` 의 `isProcessing` 가드로 응답 대기 중 재전송을 막고 있어 우리 클라이언트 경로로는 나지 않는다. 서버 직렬화는 발표 범위 밖 (`Reviews/2026-09-17_S3_EvidencePerSession.md` F1) |
+| H | 증거 거절 응답의 대사(`rejectReply`)가 사유와 무관하게 "이미 본 증거" 투다. `NO_EVIDENCE_LEFT` 에서는 어색하다. 클라이언트는 거절 시 말풍선 없이 안내 문구만 띄우므로 화면에는 드러나지 않는다 |
+| I | **EC2 디스크 98% 사용 (2026-09-17 배포 때 181MB 남음).** `npm ci`·로그·상태 파일 쓰기가 실패할 수 있다. 정리 필요 (pm2 로그, 옛 `node_modules`, apt 캐시) |
 
 ---
 **관련 문서**: `100_game_design.md` · `202_interrogation.md` · `203_suspect_items.md` · `204_rooms_notebook.md` · `201_common.md` · `207_suspect_prompt_rules.md` · `Specs/Interrogation_Engine_v2.md` · `Specs/Interrogation_Client_v2.md` · `Specs/Evidence_Per_Session.md`

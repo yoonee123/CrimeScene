@@ -205,7 +205,7 @@ git push -u origin feat/내작업이름
 |---|---|
 | 증거 연관도 표가 이미 서버 상수로 존재 | `Server/data/suspects.js:179` `EVIDENCE_TIERS` |
 | `sessions_used` 가 기존 `interrogation_log.chat_count` 와 중복 | `Server/index.js:104`, `:139` |
-| `evidence_left` 기본값이 규칙과 다름 | `Server/lib/tension.js` `EVIDENCE_PER_SUSPECT` |
+| `evidence_left` 가 기대와 다름 | `Server/lib/tension.js` `EVIDENCE_PER_SESSION`(1). 세션 시작 때 1, 세션 밖에서는 0 이 정상이다 (`Docs/206_server.md` 1장) |
 | `items.item_id` 의 `fire extinguisher` 공백 때문에 외래키가 깨짐 | `Docs/Planning/Briefing_2026-09-15.md` 4장 2번 |
 
 게다가 생성된 `.md` 파일 자체가 **22행에서 잘려** 있었습니다. 토큰이 떨어진 것입니다.
