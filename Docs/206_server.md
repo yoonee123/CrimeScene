@@ -178,7 +178,7 @@ npm start        # node server.js, PORT 기본 3000
 | F | HTTP 평문. 로그인 토큰이 평문으로 오간다 (발표 후 과제) |
 | G | 같은 세션에 증거 요청이 **동시에** 오면 둘 다 수락될 수 있다(횟수 검사와 갱신 사이에 LLM 대기가 낀다. 질문 횟수·긴장도에도 같은 경합). 클라이언트는 `ChatManager` 의 `isProcessing` 가드로 응답 대기 중 재전송을 막고 있어 우리 클라이언트 경로로는 나지 않는다. 서버 직렬화는 발표 범위 밖 (`Reviews/2026-09-17_S3_EvidencePerSession.md` F1) |
 | H | 증거 거절 응답의 대사(`rejectReply`)가 사유와 무관하게 "이미 본 증거" 투다. `NO_EVIDENCE_LEFT` 에서는 어색하다. 클라이언트는 거절 시 말풍선 없이 안내 문구만 띄우므로 화면에는 드러나지 않는다 |
-| I | **EC2 디스크 98% 사용 (2026-09-17 배포 때 181MB 남음).** `npm ci`·로그·상태 파일 쓰기가 실패할 수 있다. 정리 필요 (pm2 로그, 옛 `node_modules`, apt 캐시) |
+| I | **EC2 디스크 96% 사용 (2026-09-17, apt 캐시 정리 뒤 여유 301MB).** 원인은 로그가 아니라 서버에 받아 둔 저장소 사본이다 — `Assets/` 1.9G + `.git` 1.3G 가 6.8G 볼륨의 절반. `npm ci`·큰 `git pull`·상태 파일 쓰기가 실패할 수 있다. 후속: 서버 클론을 `Server/` 만 꺼내 놓게 바꾼다(`Integration/Integration_2026-09-17_EC2SparseCheckout.md`, UNITY-219). 배포 전에 `df -h /` 를 먼저 본다 |
 
 ---
 **관련 문서**: `100_game_design.md` · `202_interrogation.md` · `203_suspect_items.md` · `204_rooms_notebook.md` · `201_common.md` · `207_suspect_prompt_rules.md` · `Specs/Interrogation_Engine_v2.md` · `Specs/Interrogation_Client_v2.md` · `Specs/Evidence_Per_Session.md`
