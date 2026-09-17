@@ -262,3 +262,15 @@ READY 를 저장하지 않는 이유: 의존 상태에서 계산되므로 저장
 ### 8-6. 바뀌지 않는 것
 
 역할 4종, 결정 경계, 7단계, Git·PR·머지 규칙, deny 두 층, `git_guard.py`, 문서 위치. 추가되는 파일은 `~/.claude/hooks/task_guard.py`(+tests), `.git/task_state.json`(git 밖), 홈 `settings.json` 훅 등록 두 줄뿐이다. 저장소에 추적 파일은 하나도 늘지 않는다.
+
+### 8-7. 첫 실행 기록 (2026-09-17, UNITY-215 = 이 기능 자체)
+
+| 시각 | 상태 | 역할 | 근거 |
+|---|---|---|---|
+| 17:04 | RUNNING → IMPLEMENTED | S2 | `Reviews/2026-09-17_S2_TaskGuard.md` (379줄, 테스트 27건. C1 재작업 뒤 다시 시작한 것) |
+| 17:17 | VERIFIED | S3 | `Reviews/2026-09-17_S3_TaskGuard.md` (조건부 통과, 결함 F1~F6) |
+| 17:24 · 17:28 | INTEGRATION_READY · INTEGRATED | 통합 | `Reviews/2026-09-17_Integration_TaskGuard.md` (훅 활성, 초안 PR #142 로 G-task 차단 실측) |
+| 17:30 | DONE | 브레인 | UNITY-216 이 WAITING → READY 로 풀림 |
+
+돌려 보고 바꾼 것은 하나다 — 상태 파일 위치(8-1). 남긴 구멍은 5장의 원칙대로 규약으로 먼저 막고(`Harness_Guide.md` 9장) 코드는 UNITY-216 에서 메운다: 동시 쓰기 손상, 문법 밖 front matter, `gh.exe`·전체 경로·플래그 선행 형태의 머지 명령(이것은 `git_guard.py` G-merge 도 같다).
+
