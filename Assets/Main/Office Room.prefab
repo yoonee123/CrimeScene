@@ -287,7 +287,7 @@ MonoBehaviour:
   fadePanel: {fileID: 0}
   monologueText: {fileID: 1225993488266127311}
   audioSource: {fileID: 2494121256914191274}
-  typewriterClip: {fileID: 8300000, guid: 2aa3f4c1c25d311428d61527e7a100a1, type: 3}
+  typewriterClip: {fileID: 8300000, guid: 518360c12f9b3064da5c0260d5968569, type: 3}
   trimStartTime: 12
   typingSpeed: 0.1
   fadeDuration: 1.5
@@ -449,7 +449,7 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: ed6abfc705a0d0d41bf967c11b98a204, type: 3}
+  m_audioClip: {fileID: 8300000, guid: 7130afdc489b472448a4c308d22fb27b, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
@@ -610,7 +610,7 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: 0329c83c894bfe14c83dde23d0d0673b, type: 3}
+  m_audioClip: {fileID: 8300000, guid: dc27f2a25d835ed4bb87564d3288e151, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
