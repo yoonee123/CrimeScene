@@ -26,14 +26,16 @@
 
 ## 3. 역할별 편집 허용 경로
 
-| 역할 | 편집 가능 |
-|---|---|
-| 브레인 | `Docs/`, `CLAUDE.md` |
-| S2 | `Assets/Jeong/`, `Server/`, `Docs/Reviews/` |
-| S3 | `Docs/Reviews/` |
-| 통합 | 통합 명세의 `## 편집 허용 파일` 목록 |
+| 역할 | 편집 가능 | 강제 |
+|---|---|---|
+| 브레인 | `Docs/`, `CLAUDE.md` | 규약 |
+| S2 | `Assets/Jeong/`, `Server/`, `Docs/Reviews/` | 규약 |
+| S3 | `Docs/Reviews/` | 규약 |
+| 통합 | 통합 명세의 `## 편집 허용 파일` 목록 | 규약 |
 
-**누구도 건드리지 않는 것**: 팀원 폴더, `Packages/`, `ProjectSettings/`, `.env`, `.pem`, `.unity`·`.prefab`·`.meta` 의 텍스트 편집.
+**역할 경계는 규약이다.** 기계가 막지 않는다(2026-09-17, `Docs/Harness/Harness_Thin.md`). 칩 첫 줄에 역할과 금지가 적히고, 세션은 그것을 지킨다.
+
+**기계가 막는 것** (`permissions.deny`, 역할과 무관): 팀원 폴더(`Assets/Jiho/`·`Assets/Sleepyeon/`·`Assets/Yeonju/`), `Assets/Main/`, `Packages/`, `ProjectSettings/`, `UserSettings/` 의 텍스트 편집 — 이 저장소 `.claude/settings.json`. `.unity`·`.prefab`·`.meta` 텍스트 편집과 `.env`·`.pem` 읽기, 파괴적 git — `~/.claude/settings.json`. 기본 브랜치 커밋·푸시와 `.claude/guard.json` 의 `merge_deny` 경로가 섞인 PR 머지 — 훅 `git_guard.py`.
 
 ## 4. Claude 머지 허용 범위 (`~/.claude/CLAUDE.md` 6장 보충)
 

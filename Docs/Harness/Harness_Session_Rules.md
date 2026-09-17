@@ -1,5 +1,7 @@
 # 명세: 세션 규율 훅 (Harness_Session_Rules, 하네스 A 단계)
 
+> **폐기 (2026-09-17).** 이 문서가 기술하는 역할 추적 훅은 제거됐다. 현행 하네스 정본은 `Harness_Thin.md`. 이 파일은 역사 기록으로만 남긴다.
+
 - 작성: `[브레인] CrimeScene`, 2026-09-11. 상태: **확정 (2026-09-11)**. Jira UNITY-198 의 앞부분. 확정 사항: 통합 명세는 브랜치 매칭(4-3), `gh pr merge` 범위 검사(G6)와 허용 목록, S2 는 자기 `claude/*` 브랜치 커밋 허용, Unity MCP 호출 검사는 제외, PowerShell 은 문서 안내만, `CLAUDE.md` 결정 경계 문구는 이 명세와 같은 PR 에서 반영.
 - 범위: **사용자(정서윤) 본인의 Claude Code 세션**에만 적용되는 훅. 팀 공용 하네스(AGENTS.md, Gemini CLI 설정)는 B 단계로 미룬다. 단, 판정 로직은 도구 중립 Python 으로 두어 B 에서 그대로 재사용한다.
 - 입력 근거: `CLAUDE.md` 2장·6-2·6-6, 2026-09-11 라운드 5 에서 발생한 역할 침범 3건(통합 세션의 `CLAUDE.md` 규칙 개정 PR #69, S3 재검증 생략 결정, 통합 명세 없이 통합), Claude Code hooks 레퍼런스(`code.claude.com/docs/en/hooks`), 참고 저장소 `XeldarAlz/everything-claude-unity`(Unity 안전 훅 발상)·`donchitos/claude-code-game-studios`(`permissions.deny` 목록).
