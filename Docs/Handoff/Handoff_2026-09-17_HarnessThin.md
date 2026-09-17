@@ -25,6 +25,8 @@
 
 ## 3. 정리 — 남은 것 (새 세션이 처리)
 
+> **2026-09-17 후속 (새 브레인).** 2장 S3 는 조건부 채택(`Harness_Thin.md` 6장 5번), 4장 1·2번은 완료(Portfolio main `63b63f6`, UNITY-196 완료 전이). 아래 3장 목록은 통합 세션이 PR #129 로 처리했다(`Reviews/2026-09-17_Integration_HarnessThinCleanup.md`). **아직 남은 것:** PR #126 머지 뒤 `silly-kepler-5e9b6e` 워크트리·`claude/elegant-poitras-04e6f7`, 정리 세션 자신의 `eager-burnell-0c3c66`·`docs/cleanup-2026-09-17`·`claude/trusting-bouman-6ec657`, 빈 폴더 `elated-almeida-20a791`·`sweet-turing-08362e`(다른 프로세스가 cwd 로 잡아 사용자 수동), 원격 잔여 `docs/cleanup-2026-09-16`·`refactor/harness-core-portable`(사용자 판단), G-main 실측(메인 트리 통합 세션 첫 작업). 5장 판정 완화는 정리 명세 3-1 에 반영했고, 추가 교훈: `git worktree remove` 는 미추적 파일만 있어도 거부하므로 폐기 판정 파일을 먼저 지운다. 훅 G-main 은 세션 cwd 가 메인 트리(`main`)면 워크트리 브랜치로의 push 도 막으므로, 브레인은 문서 워크트리로 `cd` 한 다음 호출에서 push 한다.
+
 옛 훅이 없는 새 세션에서 평범한 git 으로 치운다.
 
 **메인 트리 상태 파일** (옛 훅 잔재, origin/main 엔 없음):
