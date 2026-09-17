@@ -5,8 +5,10 @@
 export const QUESTIONS_PER_SESSION = 8;
 // R1: 용의자당 심문 세션 수
 export const SESSIONS_PER_SUSPECT = 2;
-// R5: 용의자당 증거 제출 총 횟수 (세션 합산)
-export const EVIDENCE_PER_SUSPECT = 2;
+// R5: 세션당 증거 제출 횟수 (2026-09-15 변경: 용의자당 공용 풀 -> 세션 단위)
+// 세션은 용의자당 SESSIONS_PER_SUSPECT 회이므로 한 용의자에게 낼 수 있는 증거는 최대 2개이고,
+// 한 세션에 몰아서 낼 수는 없다.
+export const EVIDENCE_PER_SESSION = 1;
 
 // 긴장도 범위
 export const TENSION_MIN = 0;

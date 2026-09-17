@@ -7,7 +7,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { SUSPECTS, getSuspect } from "../data/suspects.js";
-import { EVIDENCE_PER_SUSPECT, TENSION_MIN, TENSION_MAX, clamp } from "./tension.js";
+import { TENSION_MIN, TENSION_MAX, clamp } from "./tension.js";
 
 export const STATE_VERSION = 2;
 
@@ -20,7 +20,8 @@ export function createInitialSuspectState(suspect) {
         session_active: false,
         questions_left: 0,
         session_start_tension: suspect.startTension,
-        evidence_left: EVIDENCE_PER_SUSPECT,
+        // 세션 밖에서는 0 (questions_left 와 같은 이유). 세션 시작 때 EVIDENCE_PER_SESSION 으로 채운다 (index.js)
+        evidence_left: 0,
         used_item_ids: [],
         leaked_secrets: [],
         history: []
@@ -59,7 +60,7 @@ function normalizeRoot(loaded, suspects) {
             TENSION_MIN, TENSION_MAX);
         merged.sessions_used = Number.isFinite(merged.sessions_used) ? merged.sessions_used : 0;
         merged.questions_left = Number.isFinite(merged.questions_left) ? merged.questions_left : 0;
-        merged.evidence_left = Number.isFinite(merged.evidence_left) ? merged.evidence_left : EVIDENCE_PER_SUSPECT;
+        merged.evidence_left = Number.isFinite(merged.evidence_left) ? merged.evidence_left : 0;
         merged.session_active = Boolean(merged.session_active);
         merged.used_item_ids = Array.isArray(merged.used_item_ids) ? merged.used_item_ids : [];
         merged.leaked_secrets = Array.isArray(merged.leaked_secrets) ? merged.leaked_secrets : [];
