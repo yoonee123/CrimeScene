@@ -1,6 +1,6 @@
 # CLAUDE.md — CrimeScene 프로젝트 바인딩
 
-**세션 운영 규칙(역할·워크플로·Git·훅)의 정본은 사용자 홈 `~/.claude/CLAUDE.md` 에 있다.** 그 규약은 `.claude/guard.json` 이 있는 저장소에 자동으로 적용되며, 이 저장소가 거기 해당한다(2026-09-17, 옛 `harness.json` 은 폐기).
+**세션 운영 규칙(역할·워크플로·Git·훅)의 정본은 사용자 홈 `~/.claude/CLAUDE.md` 에 있다**(정본은 하네스 저장소 `home/CLAUDE.md`, 홈은 설치본 — 하네스 저장소는 `github.com/yoonee123/claude-harness`, 로컬 `C:/Unity/Workspace/claude-harness`). 그 규약은 `.claude/guard.json` 이 있는 저장소에 자동으로 적용되며, 이 저장소가 거기 해당한다(2026-09-17, 옛 `harness.json` 은 폐기).
 
 이 파일에는 **그 규약이 이 프로젝트에서 가리키는 값**만 적는다. 규칙을 고치려면 사용자 홈 쪽을, 경로·이름·담당을 고치려면 이 파일을 고친다.
 
@@ -33,7 +33,7 @@
 | S3 | `Docs/Reviews/` | 규약 |
 | 통합 | 통합 명세의 `## 편집 허용 파일` 목록 | 규약 |
 
-**역할 경계는 규약이다.** 기계가 막지 않는다(2026-09-17, `Docs/Harness/Harness_Thin.md`). 칩 첫 줄에 역할과 금지가 적히고, 세션은 그것을 지킨다.
+**역할 경계는 규약이다.** 기계가 막지 않는다(2026-09-17, 하네스 저장소의 `Docs/Harness/Harness_Thin.md`). 칩 첫 줄에 역할과 금지가 적히고, 세션은 그것을 지킨다.
 
 **기계가 막는 것** (`permissions.deny`, 역할과 무관): 팀원 폴더(`Assets/Jiho/`·`Assets/Sleepyeon/`·`Assets/Yeonju/`), `Assets/Main/`, `Packages/`, `ProjectSettings/`, `UserSettings/` 의 텍스트 편집 — 이 저장소 `.claude/settings.json`. `.unity`·`.prefab`·`.meta` 텍스트 편집과 `.env`·`.pem` 읽기, 파괴적 git — `~/.claude/settings.json`. 기본 브랜치 커밋·푸시와 `.claude/guard.json` 의 `merge_deny` 경로가 섞인 PR 머지 — 훅 `git_guard.py`.
 
@@ -45,7 +45,7 @@ Claude 가 머지하는 PR 은 **`Assets/Jeong/`, `Server/`, `Docs/`, `CLAUDE.md
 
 ## 5. 문서 어디를 읽나
 
-`Docs/` 는 수명으로 나뉜다 — 루트 번호 문서와 `Specs/` 는 **정본**(사실이 바뀌면 고친다), `Integration/`·`Reviews/` 는 **시점 기록**(고치지 않는다), `Harness/` 는 **프로젝트와 무관한 이식 대상**이다. 상세는 `Docs/README.md`.
+`Docs/` 는 수명으로 나뉜다 — 루트 번호 문서와 `Specs/` 는 **정본**(사실이 바뀌면 고친다), `Integration/`·`Reviews/` 는 **시점 기록**(고치지 않는다), 하네스 문서는 2026-09-17 에 하네스 저장소로 옮겼고 `Harness/` 에는 **안내문(`README.md`)과 팀원 CLI 가이드만** 남는다. 상세는 `Docs/README.md`.
 
 | 알고 싶은 것 | 문서 |
 |---|---|
@@ -59,10 +59,10 @@ Claude 가 머지하는 PR 은 **`Assets/Jeong/`, `Server/`, `Docs/`, `CLAUDE.md
 | **서버 API·세션 규칙·상태·에러 코드** | **`Docs/206_server.md`** |
 | 용의자 AI 프롬프트 규칙 | `Docs/207_suspect_prompt_rules.md` |
 | 발표(10/27)까지의 주차 계획·범위·담당 | `Docs/Planning/Plan_Presentation_2026-10-27.md` |
-| 하네스 사용 설명서 — 사용자가 무엇을 하면 되나 (PDF) | `Docs/Harness/Harness_HowTo_2026-09-17.pdf` |
-| 하네스 사용법 (5분, 세션용 요약·명령 치트시트) | `Docs/Harness/Harness_Guide.md` |
+| 하네스 사용 설명서 — 사용자가 무엇을 하면 되나 (PDF) | 하네스 저장소의 `Docs/Harness/Harness_HowTo_2026-09-17.pdf` |
+| 하네스 사용법 (5분, 세션용 요약·명령 치트시트) | 하네스 저장소의 `Docs/Harness/Harness_Guide.md` |
 | 팀원이 다른 CLI 로 작업할 때 | `Docs/Harness/Teammate_CLI_Guide.md` |
-| 하네스 설계 정본 (원칙·deny·훅·구멍) | `Docs/Harness/Harness_Thin.md` |
+| 하네스 설계 정본 (원칙·deny·훅·구멍) | 하네스 저장소의 `Docs/Harness/Harness_Thin.md` |
 | 모듈 구현 명세 (S2 입력) | `Docs/Specs/` |
 | 통합 지시 (통합 세션 입력) | `Docs/Integration/` |
 | 검증·구현 보고 | `Docs/Reviews/` |

@@ -77,5 +77,5 @@
 - 기술: `201_common.md` / `202_interrogation.md` / `203_suspect_items.md` / `204_rooms_notebook.md` / `205_audio_sequence.md` / `206_server.md` / `207_suspect_prompt_rules.md`
 - 일정·범위: `Planning/`
 - 세션: `Specs/`(모듈 명세) · `Integration/`(통합 지시) · `Reviews/`(검증 보고) · `Handoff/`(인계)
-- 하네스: `Harness/` — 세션 운영 도구. 프로젝트와 무관하며 규약 정본은 `~/.claude/CLAUDE.md`
+- 하네스: 정본은 하네스 저장소(`github.com/yoonee123/claude-harness`, 로컬 `C:/Unity/Workspace/claude-harness` — 규약 `home/CLAUDE.md`, 훅 `home/hooks/`, 문서 `Docs/Harness/`). `~/.claude/` 는 그 설치본이다. 이 저장소에는 값(`CLAUDE.md`·`.claude/`)과 팀원 CLI 가이드(`Harness/Teammate_CLI_Guide.md`), 안내문 `Harness/README.md` 만 있다
 - 폴더 구조 설명: `README.md`
