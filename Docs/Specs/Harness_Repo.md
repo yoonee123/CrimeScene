@@ -4,7 +4,8 @@ role: S2
 ---
 # 명세: 하네스 전용 저장소 `claude-harness` 로 승격 (Harness_Repo)
 
-- 작성: `[브레인] CrimeScene`, 2026-09-17. 상태: **확정**. Jira UNITY-217
+- 작성: `[브레인] CrimeScene`, 2026-09-17. 상태: **완료 (2026-09-17, 작업 상태 DONE)**. Jira UNITY-217. 보고: 하네스 저장소 `Docs/Reviews/2026-09-17_S2_HarnessRepo.md`·`_S3_HarnessRepo.md`, 이 저장소 `Docs/Reviews/2026-09-17_Integration_HarnessRepo.md`. 인계: `Docs/Handoff/Handoff_2026-09-17_HarnessRepoDone.md`
+- **읽는 법**: 본문의 `Docs/Harness/Harness_*`·PDF·생성기 경로는 이전 **대상**을 기술한 것이라 그대로 둔다. 그 파일들은 2026-09-17 에 이 저장소에서 지워졌고(PR #155) 하네스 저장소(`github.com/yoonee123/claude-harness`, 로컬 `C:/Unity/Workspace/claude-harness`)의 같은 상대 경로에 있다. 7장 끝의 Portfolio 항목은 사용자 결정으로 폐기됐다(11장)
 - 근거: `Docs/Handoff/Handoff_2026-09-17_HarnessRepo.md`(사용자 결정과 앞 브레인 권고안), 2026-09-17 채팅에서 사용자가 네 가지를 확정(1장)
 - 지킬 절차: `Docs/Handoff/Handoff_2026-09-17_HarnessDone.md` 2장(8가지), `Docs/Harness/Harness_Thin.md` 8-8, `Docs/Harness/Harness_Guide.md` 9장
 - 이 작업은 **두 저장소에 걸친다.** 작업 상태는 CrimeScene 의 `.git/task_state.json` 하나로 추적한다(2-3)
@@ -269,3 +270,10 @@ Portfolio `CLAUDE.md` 47행(CrimeScene 경로를 가리키는 하네스 참조)�
 - **F1**(개요 생성기·개요 PDF 의 옛 훅 수정 절차 문구)·**F2**(`HISTORY.md`·`README.md` 가 재작업 뒤 갱신되지 않음)는 **별도 문서 PR**(`docs/harness-repo-s3-fixes`, PR #1 위에 쌓음)로 처리한다. S3 보고서 원문도 그 PR 에 바이트 그대로 들인다(7장 1번의 "S3 보고서를 PR 브랜치에 커밋"을 이것으로 바꾼다). 이 PR 은 `home/`·`install.ps1`·`verify.ps1`·`.gitattributes`·`.claude/`·`.gitignore` 를 건드리지 않는 문서 PR 이므로 재검증 없이 통합이 범위를 기계적으로 확인하고 머지한다
 - S3 관찰 O1~O5 는 이번에 손대지 않는다. 후속 후보: O1 `verify.ps1` 이 hooks 의 `matcher` 를 보지 않는다 / O2 PDF 메타데이터 Author 가 `CrimeScene 브레인 세션` / O3·O4 가이드·개요 본문이 CrimeScene 기준으로 읽힌다 / O5 `install.ps1` 이 소스 트리의 브랜치·깨끗함·줄 끝을 확인하지 않는다
 - 통합 지시: `Docs/Integration/Integration_2026-09-17_HarnessRepo.md`
+
+## 11. 마감 (브레인, 2026-09-17 밤)
+
+- 머지: 하네스 저장소 PR #1 `b9879d3`(검증 커밋 `9152dff` 그대로)·#2 `bcc976e`, 이 저장소 #155 `6473023`(문서 9개 삭제·안내문·참조 수정)·#156·#157(통합 보고). 사용자가 `install.ps1` 을 실행했고 `verify.ps1` 은 `RESULT: OK`(exit 0), 홈 `CLAUDE.md` 는 `97e3de31f5d5`. 8장 완료 조건 네 가지 충족. 작업 상태 DONE, Jira 완료
+- **사용자 결정 — Portfolio 는 범위 밖이다.** Portfolio 는 별개의 폴더이고 자체 규약으로만 돌린다. 7장 끝의 "Portfolio `CLAUDE.md` … Portfolio 브레인 세션 몫"은 **하지 않는다**(통합 시점에 그 파일에는 하네스 참조가 실제로 없었다). 하네스 저장소 `Docs/Harness/Harness_Thin.md` 6장 표의 Portfolio 행은 2026-09-17 오전의 시점 기록으로 남아 있다 — 다음 하네스 라운드에서 "적용 대상이 아님"을 덧붙일지 그쪽 브레인이 판단한다
+- 4-7 의 ⚠(분류기가 저장소 사본 `home/hooks/*.py` 편집도 막는지)은 **미확인으로 닫는다** — 다음 훅 라운드에서 드러난다
+- 후속 후보와 다음 브레인이 알아야 할 것은 인계서에 있다
