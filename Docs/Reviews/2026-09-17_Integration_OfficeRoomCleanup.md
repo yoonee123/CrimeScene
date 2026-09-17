@@ -76,17 +76,33 @@
 | 단계 | 결과 |
 |---|---|
 | 독백 타자기 | **화면 연출은 돈다.** 8줄이 한 글자씩 출력되고 약 40초에 끝남. 그동안 `PlayerController.enabled = False` |
-| 타자기 소리 | **나지 않는다.** `OpeningSequence.typewriterClip` 이 프리팹에서 비어 있다(null) |
+| 타자기 소리 | **나지 않는다.** `OpeningSequence.typewriterClip` 이 에디터에서 null 로 읽힌다(끊어진 참조 — 아래 "재확인과 원인") |
 | 독백 종료 후 | `PlayerController.enabled = True` 로 조작 복귀. 프리팹에 `fadePanel` 연결이 없어 페이드는 건너뜀(코드상 정상 분기) |
-| 전화벨 | **울리지 않는다.** `PhoneTrigger.StartPhoneRinging()` 은 호출되지만 `Ringtone_Audio` AudioSource 의 clip 이 비어 있다(null). `Accept_Audio` 도 clip 없음. clip 을 코드로 넣어 주는 `PhoneSequence` 컴포넌트는 프리팹에 **0개** |
+| 전화벨 | **울리지 않는다.** `PhoneTrigger.StartPhoneRinging()` 은 호출되지만 `Ringtone_Audio` AudioSource 의 clip 이 null 로 읽힌다(끊어진 참조). `Accept_Audio` 도 clip 없음. clip 을 코드로 넣어 주는 `PhoneSequence` 컴포넌트는 프리팹에 **0개** |
 | 전화기 접근 | 플레이어를 트리거 영역으로 옮기자 `PhoneTrigger.isPlayerNear = True`(OnTriggerEnter 동작) |
 | `M` 수신 | 키 입력은 `Update` 안의 `Input.GetKeyDown(KeyCode.M)` 인라인이라 메서드 경로가 없다. 안내 패널 경로만 확인: `ShowMessage` 호출 시 `PhoneUI_Panel` 활성, 문구 표시됨. **실제 키 조작은 사용자 확인 항목** |
 | 조력자 대사 → 문 안내 | **이 프리팹에 없다.** `Office Room` 안의 사용자 스크립트는 `PhoneTrigger`·`OpeningSequence`·`ShowTextOnInput` 3개뿐이다. `Docs/205_audio_sequence.md` 2장은 이 구간을 "(Sleepyeon) 조력자 대사 → 문 → 심문실" 로 적고 있다 |
 | 콘솔 | 에러 0 · 경고 4 · 로그 1 (베이스라인과 동일) |
 
-Yeonju 사본(`Assets/Yeonju/Office Room.prefab`)도 읽기 전용으로 비교했다: AudioSource 3개의 clip 이 **똑같이 비어 있고** `PhoneSequence` 도 없다. 즉 소리가 안 나는 것은 정본과 사본의 차이가 아니라 프리팹 내용 자체의 상태다. 지시서 3-3 에 따라 **프리팹은 고치지 않았다.**
+Yeonju 사본(`Assets/Yeonju/Office Room.prefab`)도 읽기 전용으로 비교했다: AudioSource 3개의 clip 이 **똑같이 null 로 읽히고** `PhoneSequence` 도 없다. 즉 소리가 안 나는 것은 정본과 사본의 차이가 아니라 프리팹 내용 자체의 상태다. 지시서 3-3 에 따라 **프리팹은 고치지 않았다.**
 
-**판정은 브레인 몫이다.** 통합 세션이 본 사실: 루트만 켜면 독백 → 조작 복귀 → 전화기 접근 감지 → 안내 패널까지는 돈다. 소리 3종(타자기·벨·수신음)과 조력자 대사·문 안내는 현재 프리팹에 없다.
+#### 재확인과 원인 (사용자 요청으로 같은 조작을 한 번 더 실행)
+
+사용자가 "메인 씬의 `Player (Office)`·`Office Room`(안의 `INTERACTION` 까지)이 의도한 오프닝이고 정상 동작한다"고 알려 와 같은 셋을 켜고 다시 돌렸다. 씬 전체를 훑어도 오프닝 구성은 이 한 벌뿐이며 1차와 같은 대상이다. 결과도 같다: 독백 8줄 → 약 40초 뒤 조작 복귀 → 전화기 접근 감지, 콘솔 에러 0 · 경고 4. **화면 흐름은 정상이다.** 추가로 확인한 것: 사무실 환경음(`@AudioSystem/Ambience_Source`, `사무실환경음335715`)은 재생된다. 타자기·벨·수신음은 이번에도 clip 이 null 이라 나지 않았다.
+
+소리가 빠진 **원인은 끊어진 guid 참조**다(프리팹이 비어 있던 것이 아니다):
+
+| 필드 | 프리팹이 가리키는 guid | 원래 파일 | 지금 파일 · guid |
+|---|---|---|---|
+| `OpeningSequence.typewriterClip` | `2aa3f4c1c25d311428d61527e7a100a1` | `Assets/Yeonju/Typewriter.mp3` | `Assets/Yeonju/Audio/4_UI/Typewriter.mp3` · `518360c12f9b3064da5c0260d5968569` |
+| `Ringtone_Audio` 의 clip | `ed6abfc705a0d0d41bf967c11b98a204` | `Assets/Yeonju/Ringtone_Audio.wav` | `Assets/Yeonju/Audio/3_SFX/Ringtone_Audio.wav` · `7130afdc489b472448a4c308d22fb27b` |
+| `Accept_Audio` 의 clip | `0329c83c894bfe14c83dde23d0d0673b` | `Assets/Yeonju/Accept_Audio.wav` | `Assets/Yeonju/Audio/3_SFX/Accept_Audio.wav` (새 guid) |
+
+- 커밋 `a3e6900`(2026-08-31, yeondu, "AudioSystem 세팅 및 음원 에셋 폴더 구조화")가 음원을 `Audio/` 하위로 옮기면서 `.meta` 가 따라가지 않아 **guid 가 새로 발급**됐다. 프리팹(정본·Yeonju 사본 둘 다)은 옛 guid 를 그대로 들고 있어 에디터에서 null 로 읽힌다
+- 즉 8/31 이전에는 소리까지 났고, 그 뒤로는 화면만 돈다. 이번 PR 의 변경(이름 변경·덮어쓰기 Revert)과 무관하다 — `typewriterClip`·`m_audioClip` 줄은 `c4c27c1`·`0f5f10b`·이번 커밋에서 글자 하나 다르지 않다
+- **고치는 방법(이 세션은 하지 않았다):** 정본 프리팹에서 세 clip 을 새 위치의 파일로 다시 연결(에디터). 프리팹 내용 변경이라 지시서 3-3("바꿔야 오프닝이 돈다면 바꾸지 말고 보고")에 따라 브레인 판단으로 넘긴다. Yeonju 사본도 같은 수리가 필요하다(채연주 몫)
+
+**판정은 브레인 몫이다.** 통합 세션이 본 사실: 루트만 켜면 독백 → 조작 복귀 → 전화기 접근 감지 → 안내 패널까지는 돈다. 소리 3종(타자기·벨·수신음)은 clip 참조가 끊어져 무음이고, 조력자 대사·문 안내는 현재 프리팹에 없다.
 
 ### MainCamera 태그 카메라 관찰 (고치지 않음)
 
@@ -121,13 +137,13 @@ Yeonju 사본(`Assets/Yeonju/Office Room.prefab`)도 읽기 전용으로 비교�
 
 1. **심문실 동선** — 그대로 Play 해서 착석 → 용의자 선택 → 채팅이 이전과 같은지
 2. **오프닝 키 조작** — 루트 `Office Room`·`Player (Office)` 를 켜고 `Player (Interrogation)` 을 끈 뒤 Play(저장하지 않는다): 독백이 끝나면 WASD 로 전화기까지 가서 안내 문구가 뜨는지, `M` 을 누르면 "전화를 받았습니다" 가 뜨고 3초 뒤 닫히는지
-3. 위 2번에서 **소리가 나지 않는 것은 이번 변경 탓이 아니다**(프리팹에 clip 이 비어 있음, 3장 4-2)
+3. 위 2번에서 **소리가 나지 않는 것은 이번 변경 탓이 아니다**(8/31 음원 폴더 이동으로 프리팹의 clip 참조가 끊어짐, 3장 4-2 "재확인과 원인")
 4. Project 창에서 `Assets/Main/Office Room` 프리팹이 하나만 보이는지, Hierarchy 의 `Office Room` 이 Missing(빨간색)이 아닌지
 
 ## 6. 남은 것 · 브레인 전달
 
 - **Yeonju 사본이 남아 있다:** `Assets/Yeonju/Office Room.prefab`(guid `d59dd7a1…`, `YJ_Test_Scene.unity` 가 참조). 지시서대로 건드리지 않았다. 채연주 전달은 브레인 몫
-- **오프닝 소리·후속 구간 부재**(4-2): 타자기·벨·수신음 clip 미연결, `PhoneSequence` 미부착, 조력자 대사·문 안내 없음. 담당 폴더(`Assets/Yeonju`, `Assets/Sleepyeon`) 밖이라 수정하지 않고 사실만 적는다. UNITY-214 를 "완료"로 볼지 "진행 중"으로 둘지는 브레인 판단
+- **오프닝 소리·후속 구간 부재**(4-2): 타자기·벨·수신음 clip 참조 끊어짐(`a3e6900` 의 음원 폴더 이동으로 guid 변경, 정본 프리팹에서 다시 연결하면 복구), `PhoneSequence` 미부착, 조력자 대사·문 안내 없음. 담당 폴더(`Assets/Yeonju`, `Assets/Sleepyeon`) 밖이라 수정하지 않고 사실만 적는다. UNITY-214 를 "완료"로 볼지 "진행 중"으로 둘지는 브레인 판단
 - **MCP `manage_asset rename` 의 거짓 실패 응답** — 다음 통합에서 같은 응답을 보면 재시도하지 말고 디스크부터 확인할 것(재시도하면 "Asset to move is not in asset database")
 - **메인 트리가 통합 브랜치에 있는 동안** `[통합] 증거 제출 세션당 1회 머지·배포 (UNITY-211)` 세션이 워크트리 `focused-hodgkin-ebdc0e` 에서 돌고 있다. 그 세션이 메인 트리의 git 을 만지면 이 브랜치와 부딪힌다. 이 PR 이 머지되고 메인 트리가 `main` 으로 돌아온 뒤에 메인 트리 작업을 하도록 조율이 필요하다
 
@@ -142,8 +158,8 @@ Jira 세션이 열려 있지 않아 여기에 적는다(브레인이 전달):
 ## 문서 영향
 
 - `Docs/201_common.md` 3장 표 — `Office Room ` 프리팹 행: 이름이 `Office Room`(끝 공백 없음), 경로 `Assets/Main/Office Room.prefab`. 인스턴스 상태는 "루트만 비활성, `INTERACTION` 은 활성(덮어쓰기 없음)". `Assets/Main/Prefabs/Office Room.prefab` 언급이 있으면 삭제
-- `Docs/205_audio_sequence.md` 2장 — "`Office Room ` 프리팹 인스턴스와 `Player (Office)` 가 비활성" 문장의 이름 수정, 그리고 상태를 "루트와 `Player (Office)` 만 켜면 독백·전화기 안내가 돈다"로. `MainCamera` 문장은 관찰 결과로 교체: 한쪽 플레이어만 켜면 문제없고, 둘을 동시에 켜면 카메라 2대(depth 동일)·AudioListener 2개. 추가 사실: 타자기·벨·수신음 clip 이 프리팹에 연결돼 있지 않고 `PhoneSequence` 는 붙어 있지 않다. 조력자 대사·문 안내는 이 프리팹에 없다
-- `Docs/SUMMARY.md` 오프닝 행 — 위와 같은 현재 상태(화면 연출만 동작, 소리·후속 구간 미연결)
+- `Docs/205_audio_sequence.md` 2장 — "`Office Room ` 프리팹 인스턴스와 `Player (Office)` 가 비활성" 문장의 이름 수정, 그리고 상태를 "루트와 `Player (Office)` 만 켜면 독백·전화기 안내가 돈다"로. `MainCamera` 문장은 관찰 결과로 교체: 한쪽 플레이어만 켜면 문제없고, 둘을 동시에 켜면 카메라 2대(depth 동일)·AudioListener 2개. 추가 사실: 타자기·벨·수신음 clip 참조가 끊어져 있고(8/31 음원 폴더 이동 때 guid 변경) `PhoneSequence` 는 붙어 있지 않다. 조력자 대사·문 안내는 이 프리팹에 없다
+- `Docs/SUMMARY.md` 오프닝 행 — 위와 같은 현재 상태(화면 연출과 환경음만 동작, 타자기·벨·수신음은 clip 참조가 끊어져 무음, 후속 구간 없음)
 - `Docs/Planning/Plan_Presentation_2026-10-27.md` 1-1 — 사본은 3개였고 정본 경로는 `Assets/Main/Office Room.prefab`, `Assets/Main/Prefabs/` 사본은 삭제됨, Yeonju 사본은 남음
 - `Docs/Specs/` 의 흐름 관리자(Q, UNITY-206) 명세 — 오브젝트 이름을 문자열로 적었다면 `Office Room`(공백 없음)으로. 두 플레이어를 번갈아 켜야 한다는 카메라 관찰 결과 반영
 
