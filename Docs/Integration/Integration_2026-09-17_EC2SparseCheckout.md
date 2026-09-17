@@ -1,5 +1,9 @@
 # 통합 지시: EC2 서버 클론을 `Server/` 만 꺼내 놓게 바꾼다 (디스크 96% 후속)
 
+> **⚠ 이 지시서의 3장 명령에는 결함이 있었다 (2026-09-17 사고). 3장의 두 단계 명령을 다시 쓰지 말 것.**
+> `git sparse-checkout init --cone` 을 먼저 실행하면 콘이 "루트 파일만"이 되어 `Server/` 가 잠깐 콘 밖으로 나간다. git(2.34 이후)의 cone 모드는 콘 밖으로 나간 추적 디렉터리에 **ignore 된 파일만 남아 있으면 그 디렉터리를 통째로 지운다.** 그 결과 서버의 `Server/.env`, `Server/data/interrogation_state.json`, `Server/node_modules` 가 사라졌다(추적 파일은 다음 `set Server` 가 되살렸다). 1장 2번의 "셋 다 `Server/` 안이라 이 작업의 대상이 아니다"라는 브레인의 판단이 틀렸다.
+> **올바른 절차**: ① 먼저 `.env` 와 `Server/data` 를 저장소 밖(`~/backup-<날짜>/`)에 복사한다 ② `git sparse-checkout set --cone Server` **한 줄**로 한다(`init` 을 따로 먼저 하지 않는다). 디스크 목표(여유 2.2G·68%)는 달성됐고 복구는 같은 통합 세션이 진행한다. 경과는 통합 보고서 참조.
+
 - 대상 브랜치: `docs/ec2-sparse-checkout-report` (저장소에 남는 것은 보고서뿐이다)
 - 작성: `[브레인] CrimeScene` 세션, 2026-09-17
 - 근거: `Docs/Reviews/2026-09-17_Integration_EC2DiskCleanup.md` — apt 캐시 정리 뒤에도 여유 301MB·사용률 96%. 원인은 로그가 아니라 서버 클론의 `Assets/` 1.9G + `.git` 1.3G (볼륨 6.8G 의 절반)
