@@ -5,7 +5,7 @@ depends_on: [UNITY-215]
 ---
 # 명세: `task_guard.py`·`git_guard.py` 보강 (Task_Guard_Hardening)
 
-- 작성: `[브레인] CrimeScene`, 2026-09-17. 상태: **확정, 대기**(UNITY-215 가 DONE 이 되면 시작 가능). Jira UNITY-216
+- 작성: `[브레인] CrimeScene`, 2026-09-17. 상태: **완료 (2026-09-17, 작업 상태 DONE)**. Jira UNITY-216. 보고: `Reviews/2026-09-17_S2_TaskGuardHardening.md`·`_S3_TaskGuardHardening.md`·`_Integration_TaskGuardHardening.md`
 - 근거: `Docs/Reviews/2026-09-17_S3_TaskGuard.md` 결함 F1~F6, 판정 `Docs/Specs/Task_Guard.md` 12장
 - 설계 정본은 그대로 `Docs/Harness/Harness_Thin.md` 8장. 이 작업은 동작 규칙을 바꾸지 않고 구멍만 메운다
 
@@ -45,3 +45,12 @@ python ~/.claude/hooks/task_guard.py set UNITY-216 IMPLEMENTED --role S2 --note 
 ```
 
 보고서: 결함별 고친 줄, 테스트 결과 원문, H1 재현 수치(손상·유실·오류 건수), `git_guard.py` 변경 diff 전문, 설계와 다르게 한 곳.
+
+## 4. 브레인 판정 (2026-09-17)
+
+- **S2 편차 8건 채택.** `--json` 의 오류 감싸기, `--notice` 경고 줄의 `[task] ` 접두어, 순환·중복 뒤에도 경고 출력, `warnings` 키, `-R/--repo` 전달과 `number` 필드 — 모두 명세의 빈칸을 선례에 맞춰 채운 것이다. 줄 수는 453줄(`task_guard.py`)·187줄(`git_guard.py`).
+- **S3 통과 권고 채택**(결함 없음). 낮은 관찰 셋은 수용하고 가이드 9장에 적었다: N1 번호 생략 + 띄어 쓴 리다이렉트는 열림, N2 읽기 쪽 `PermissionError` 는 재시도하지 않음(16 동시에서 3/2,848, 시끄러운 실패), N3 front matter 의 주석 줄도 WARN.
+- **H1 의 한계는 남는다.** 파일 손상은 0 이 됐지만 조용한 유실은 잠금 없이는 없앨 수 없다(2 동시 0, 4 동시 3%, 16 동시 8%). 세션들은 분·시간 간격으로 전이하므로 수용한다.
+- **설치 순서가 어긋났다.** 등록된 훅 파일은 분류기(Self-Modification)가 Claude 의 쓰기를 막아 S2 가 설치하지 못했고, 브레인이 "S3 검증 뒤 설치"로 순서를 바꾸는 사이 사용자가 먼저 설치했다. 브레인이 지문 일치·36건 통과를 확인해 되돌리지 않았고 S3 는 설치본을 검증했다. 앞으로의 절차는 `Harness_Thin.md` 8-8.
+- 통합 실측(초안 PR #147, 실측 브랜치 안의 가짜 작업 PROBE-1): G-task 네 형태(`gh.exe`, 전체 경로, 플래그 선행, 번호 생략)와 소문자 id, G-merge 두 형태(PR #118) 모두 PreToolUse 훅이 차단. 머지된 것 없음.
+

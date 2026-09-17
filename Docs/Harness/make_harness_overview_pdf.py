@@ -19,11 +19,11 @@ NAVY = colors.HexColor('#1F3A5F'); GRAY = colors.HexColor('#F2F4F7'); LINE = col
 BLUE = colors.HexColor('#DCE8F5'); GREEN = colors.HexColor('#E3F1E4'); AMBER = colors.HexColor('#FBEFD9'); RED = colors.HexColor('#F9E0E0')
 
 base = ParagraphStyle('base', fontName='Malgun', fontSize=8.6, leading=12)
-small = ParagraphStyle('small', parent=base, fontSize=7.8, leading=10.5)
+small = ParagraphStyle('small', parent=base, fontSize=7.4, leading=9.8)
 h1 = ParagraphStyle('h1', parent=base, fontName='MalgunB', fontSize=17, leading=22, textColor=NAVY, spaceAfter=2)
 h2 = ParagraphStyle('h2', parent=base, fontName='MalgunB', fontSize=11, leading=14, textColor=NAVY, spaceBefore=7, spaceAfter=3, keepWithNext=1)
 sub = ParagraphStyle('sub', parent=base, textColor=colors.HexColor('#555555'), fontSize=8.4)
-cell = ParagraphStyle('cell', parent=base, fontSize=7.9, leading=10.4)
+cell = ParagraphStyle('cell', parent=base, fontSize=7.5, leading=9.7)
 cellb = ParagraphStyle('cellb', parent=cell, fontName='MalgunB')
 note = ParagraphStyle('note', parent=small, textColor=colors.HexColor('#444444'), leftIndent=4, spaceBefore=3)
 
@@ -143,6 +143,7 @@ s.append(table([
     ['6 문서 반영', '통합 → 브레인', '보고서 끝 "## 문서 영향": 사실이 달라진 문서를 한 줄씩. 브레인이 갱신', '갱신된 정본 문서'],
     ['7 정리', '통합', '그 라운드의 워크트리·머지된 브랜치 삭제. 미커밋 파일이 있으면 지우지 않고 보고', '정리 결과 (보고서 끝)'],
 ], [22 * mm, 26 * mm, 90 * mm, 37 * mm]))
+s.append(Paragraph('<b>작업 상태:</b> 1 → READY(의존에서 파생) · 2 시작 → RUNNING · 2 완료 → IMPLEMENTED · 3 통과 → VERIFIED · 4 착수 → INTEGRATION_READY · 4 머지 → INTEGRATED · 5~7 뒤 → DONE. S2 는 IMPLEMENTED 까지, S3 는 VERIFIED 만, 통합은 INTEGRATED 까지, <b>DONE 은 브레인만</b>. 시작 조건은 명세 front matter 의 depends_on 전원 DONE, 통합 착수는 같은 integration_group 전원 VERIFIED. 상태 정본은 저장소 .git/task_state.json, 명령은 task_guard.py 의 status · start · set · reset.', note))
 
 s.append(Paragraph('4. Git · PR 규칙', h2))
 s.append(table([
@@ -162,9 +163,10 @@ s.append(table([
     ['<b>permissions.deny (홈)</b>', 'push --force · reset --hard · clean -f · rm -rf, 맨 git stash, .env·.pem·.ppk 읽기, .unity·.prefab·.meta 텍스트 편집(&gt; 리다이렉트 포함)', '~/.claude/settings.json — 모든 프로젝트'],
     ['<b>permissions.deny (저장소)</b>', '팀원 폴더(Jiho·Sleepyeon·Yeonju), Assets/Main, Packages, ProjectSettings, UserSettings 텍스트 편집', '&lt;저장소&gt;/.claude/settings.json'],
     ['<b>훅 git_guard.py</b>', 'G-main: 기본 브랜치에서 git commit·push, push … main / G-merge: gh pr merge 대상 PR 이 merge_deny 경로를 바꾸면 / N-tree: 메인 트리가 다른 브랜치면 안내만', '~/.claude/hooks/ + &lt;저장소&gt;/.claude/guard.json 이 있을 때만'],
+    ['<b>훅 task_guard.py</b>', '의존 미충족 작업의 시작, 역할 밖 상태 전이(S2 의 DONE 등), 순환 의존, RUNNING 중복 시작 / G-task: 검증(VERIFIED) 전 작업의 PR 머지 / 프롬프트마다 작업 보드 한 줄', '~/.claude/hooks/ + 명세 front matter + .git/task_state.json'],
     ['<b>규약 (칩 첫 줄 · 결정 경계)</b>', '역할 밖 편집, 브레인의 코드 편집, S3 의 커밋, 명세 없는 통합, 검증 생략, 브레인 외 칩 배포, 승인 없는 머지', '~/.claude/CLAUDE.md 2·5장, 칩 프롬프트 첫 줄'],
-], [36 * mm, 94 * mm, 45 * mm], fills=[(1, 0, RED), (2, 0, RED), (3, 0, AMBER), (4, 0, GREEN)]))
-s.append(Paragraph('<b>알고 받아들이는 구멍:</b> Bash 규칙은 명령 문자열 매칭이라 sh -c · git -C · cd &lt;다른 저장소&gt; &amp;&amp; git 은 못 막는다(실수 방지선이지 보안 경계가 아니다). sed -i · cp 로 씬 덮어쓰기도 못 막는다. 훅이 고장 나면 열린다(python 없는 PC 는 훅 항목 동작 안 함). 설정은 <b>새 세션부터</b> 적용된다. 워크트리 칩 세션은 셸 cwd 를 못 바꾸고, 메인 트리 main 세션은 워크트리 브랜치로의 push 도 막히므로 브레인은 문서 워크트리로 cd 한 다음 호출에서 push 한다.', note))
+], [36 * mm, 94 * mm, 45 * mm], fills=[(1, 0, RED), (2, 0, RED), (3, 0, AMBER), (4, 0, AMBER), (5, 0, GREEN)]))
+s.append(Paragraph('<b>알고 받아들이는 구멍:</b> Bash 규칙은 명령 문자열 매칭이라 sh -c · git -C · cd &lt;다른 저장소&gt; &amp;&amp; git 은 못 막는다(실수 방지선이지 보안 경계가 아니다). sed -i · cp 로 씬 덮어쓰기도 못 막는다. 훅이 고장 나면 열린다(python 없는 PC 는 훅 항목 동작 안 함). 설정은 <b>새 세션부터</b> 적용된다. 등록된 훅 파일은 Claude 가 고칠 수 없어 훅 수정은 사본 구현 → S3 검증 → 사용자 설치 → 통합 확인 순서로 한다. 워크트리 칩 세션은 셸 cwd 를 못 바꾸고, 메인 트리 main 세션은 워크트리 브랜치로의 push 도 막히므로 브레인은 문서 워크트리로 cd 한 다음 호출에서 push 한다.', note))
 
 s.append(Paragraph('6. 세션이 지켜야 할 행동과 자주 하는 실수', h2))
 s.append(table([

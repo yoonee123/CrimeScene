@@ -236,3 +236,5 @@ python ~/.claude/hooks/task_guard.py set UNITY-215 IMPLEMENTED --role S2 --note 
 
 실제 `gh` 로 G-task 가 차단하는 경로는 통합 세션이 초안 PR #142 로 **실측해 통과**했다(PreToolUse 훅이 `차단(G-task)` 로 거부, 머지 없음, PR 닫음 — `Docs/Reviews/2026-09-17_Integration_TaskGuard.md` 3장). 같은 날 브레인이 `set UNITY-215 DONE` 으로 마감했고 UNITY-216 이 READY 로 풀렸다.
 
+**후속 완료 (2026-09-17 18:35).** 위 표의 "후속" 항목(F1~F6)은 UNITY-216 으로 같은 날 코드 보강까지 끝났다(`Task_Guard_Hardening.md` 4장). 이 명세 1·2·5장이 말하는 동작 중 달라진 것: 깨진 상태 파일은 `DENY` 로 거부, 문법 밖 front matter 줄은 `WARN`, G-task 가 보는 머지 명령 형태가 넓어짐, 임시 파일 이름은 `task_state.json.<pid>.tmp`.
+
