@@ -124,7 +124,7 @@ Waiting for:
 - `status` 출력(사람용, 고정 순서):
 
 ```
-TASKS (Docs/Specs, state: C:/…/.claude/task_state.json)
+TASKS (Docs/Specs, state: C:/…/.git/task_state.json)
   UNITY-218  DONE
   UNITY-219  VERIFIED     (S3, 2026-09-17T13:10)
   UNITY-220  WAITING      depends_on: UNITY-219(VERIFIED)
@@ -220,4 +220,19 @@ python ~/.claude/hooks/task_guard.py set UNITY-215 IMPLEMENTED --role S2 --note 
 - **D1~D12 전부 채택.** D1(379줄): 함수 최대 34줄로 잘게 나뉘어 있고 250 은 브레인의 추정치였다 — 줄이지 않는다. D2(명세는 현재 트리에서 읽음): 채택, 부작용(트리마다 그래프가 다르게 보일 수 있음)은 D9 의 `(no spec)` 표시로 드러난다. D3~D12: 명세의 빈칸을 같은 틀로 채운 것이라 그대로 명세로 삼는다. D11 의 논리(READY 끼리는 서로 의존일 수 없다)는 옳다.
 - **C1 (변경 요청, 재작업).** 상태 파일 위치를 메인 트리 `.claude/task_state.json` 에서 **git 공용 폴더 `task_state.json`** 으로 옮긴다. 근거: 첫 실행 뒤 몇 시간 만에 사용자의 GitHub Desktop 브랜치 전환으로 상태 파일이 사라져 UNITY-215 가 READY 로 되돌아갔다(설계 8-1). 바꿀 곳은 `state_path()` 와 `status` 머리줄, 테스트 19 의 경로 기대값, 새 테스트 21. `.gitignore` 작업은 없어진다.
 - 재작업 절차: 상태가 사라졌으므로 S2 가 같은 워크트리에서 `start UNITY-215 --role S2` 부터 다시 한다(정상 경로). 끝나면 보고서에 "## 7. 재작업 C1" 절을 덧붙이고 `set … IMPLEMENTED`.
+
+## 12. 브레인 판정 2 (2026-09-17, S3 보고 `Docs/Reviews/2026-09-17_S3_TaskGuard.md` 에 대해)
+
+**조건부 채택. 훅 등록 진행(같은 날 홈 `settings.json` 에 두 줄 반영).** 테스트 27건 통과, 명세 3·4·5장 형식·8장 1~21·C1 충족. S3 가 UNITY-215 를 VERIFIED 로 올렸다.
+
+| 결함 | 판정 |
+|---|---|
+| F1 동시 쓰기 손상 | **수용 + 후속.** 16개 동시 `start` 폭주에서만 재현됐고(2개 동시 60라운드 손상 0), 훅은 고장 시 열리며, 복구는 파일 삭제다. 복구 절차를 가이드 9장에 적는다. 코드 보강(pid 임시 파일·`os.replace` 재시도·깨진 파일 안내)은 UNITY-216 |
+| F2 파서가 열리는 쪽으로 틀림(`-ID`, 들여쓴 키) | **수용 + 후속.** 브레인이 명세를 쓴 뒤 `status` 로 `depends_on` 표시를 눈으로 확인한다(가이드 9장). 경고 출력은 UNITY-216 |
+| F3 G-task 가 못 보는 명령 형태 | **규약으로 먼저 막고 후속.** 머지는 `gh pr merge <번호> …` 형태로만 한다(가이드 9장, 통합 명세). `git_guard.py` G-merge 도 같은 구멍이라 두 훅을 함께 고친다 — UNITY-216 |
+| F4 브랜치명 소문자 id | 수용. 통합 PR **제목에 작업 id 를 대문자로** 적는 것을 규약으로 한다. 코드는 UNITY-216 |
+| F5 객체가 아닌 JSON 상태 파일 | 후속(UNITY-216) |
+| F6 명세 4장 예시 경로·테스트 docstring | 명세는 이 PR 에서 정정. docstring 은 UNITY-216 |
+
+실제 `gh` 로 G-task 가 차단하는 경로는 통합 세션이 초안 PR 로 실측한다(`Docs/Integration/Integration_2026-09-17_TaskGuard.md`).
 
