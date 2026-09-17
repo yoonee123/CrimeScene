@@ -87,6 +87,7 @@ gh pr merge <번호> --merge --delete-branch --admin
 # 안전장치가 있는 곳
 ~/.claude/settings.json          permissions.deny (공통) + 훅 등록
 ~/.claude/hooks/git_guard.py     훅 본체 (상태 없음)
+~/.claude/hooks/task_guard.py    작업 그래프·상태 (상태 파일: 메인 트리 .claude/task_state.json)
 <저장소>/.claude/settings.json   permissions.deny (프로젝트)
 <저장소>/.claude/guard.json      기본 브랜치, Claude 가 머지하면 안 되는 경로
 ```
@@ -94,3 +95,35 @@ gh pr merge <번호> --merge --delete-branch --admin
 브레인이 문서 PR 을 만들 때: `git worktree add` → 그 안에서 편집·커밋·푸시·`gh pr create` → `gh pr merge <번호>`. 머지 대상에 `.claude/`·씬·팀원 폴더가 섞여 있으면 `git_guard.py` 가 막는다 — 그 PR 은 사용자 몫이다.
 
 새 브레인 세션은 언제나 `Docs/Handoff/Brain_Handoff_<날짜>.md` 3절의 첫 메시지를 붙여 넣어 시작한다.
+
+## 9. 작업 그래프·상태 쓰는 법 (2026-09-17, 설계는 `Harness_Thin.md` 8장)
+
+```
+# 브레인: 명세 머리에 front matter (id 는 Jira 키)
+---
+task: UNITY-220
+role: S2
+depends_on: [UNITY-218]        # 전부 DONE 이어야 시작 가능. 없으면 생략
+integration_group: round8      # 같은 그룹 전원 VERIFIED 뒤에 통합. 없으면 생략
+---
+
+# 누구나: 보드 보기 (실행 가능 / RUNNING / 대기 / 순환)
+python ~/.claude/hooks/task_guard.py status
+
+# S2 첫 일: 시작 선언. BLOCKED 면 멈추고 브레인에 보고
+python ~/.claude/hooks/task_guard.py start UNITY-220 --role S2
+# S2 마지막 일: 구현 보고를 쓴 뒤
+python ~/.claude/hooks/task_guard.py set UNITY-220 IMPLEMENTED --role S2
+
+# S3 통과 판정 뒤 / 통합 착수·머지 뒤 / 브레인 최종
+python ~/.claude/hooks/task_guard.py set UNITY-220 VERIFIED --role S3
+python ~/.claude/hooks/task_guard.py set UNITY-220 INTEGRATION_READY --role integration
+python ~/.claude/hooks/task_guard.py set UNITY-220 INTEGRATED --role integration
+python ~/.claude/hooks/task_guard.py set UNITY-220 DONE --role brain
+python ~/.claude/hooks/task_guard.py reset UNITY-220 --role brain   # 불채택·재시작
+```
+
+- 상태를 바꾸는 것은 **보고서를 쓴 다음**이다. 보고서 없이 상태만 올리지 않는다.
+- `DENY` 가 나오면 이유에 기대 상태가 적혀 있다. 우회하지 말고 그 상태를 만드는 역할에 넘긴다.
+- `gh pr merge` 는 PR 제목·브랜치에 작업 id 가 있으면 VERIFIED 이상이어야 통과한다. 막히면 S3 검증이 빠진 것이다.
+- 칩 첫 줄 문구: "[S2 <모듈>] … 시작 전에 `task_guard.py start <id> --role S2` 를 실행하고 BLOCKED 면 멈춘다. 끝나면 보고서 뒤 `set <id> IMPLEMENTED`."

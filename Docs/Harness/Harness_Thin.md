@@ -177,3 +177,87 @@
 | PR #121 (닫음), 브랜치 `refactor/harness-core-portable`·`claude/zen-gates-1f61aa`·`claude/elated-almeida-20a791` | 7번 정리(2026-09-17, PR #129)에서 로컬 삭제. `refactor/harness-core-portable` 은 원격에 남아 있어 복구 가능, `zen-gates` 는 미푸시라 reflog 만료 전까지만 `277567c` 로 복구 가능 |
 | `.claude/hooks/*.py`, `harness.json`, `harness.log`, `.role`, `.session`, `roles/` | 4번에서 삭제 |
 | 규약 7장의 R0~R5·C1~C4·G1~G11 번호 체계 | 새 구성은 규칙이 몇 개 안 돼 번호가 필요 없다 |
+
+## 8. 작업 그래프와 상태 머신 (2026-09-17 추가)
+
+얇은 하네스 위에 두 기능만 얹는다. 역할·7단계·Git·deny·`git_guard.py` 는 그대로다. 하네스가 답해야 할 질문은 둘이다 — **"이 작업을 지금 시작해도 되는가"**(그래프), **"이 작업은 실제로 어디까지 됐는가"**(상태). 에이전트가 "완료했다"고 말하는 것과 하네스상의 완료를 분리한다.
+
+### 8-1. 정본은 두 곳, 같은 사실은 한 곳
+
+| 정보 | 어디 | 누가 쓰나 | git |
+|---|---|---|---|
+| **정적** — 작업 id, 역할, 의존(`depends_on`), 통합 묶음(`integration_group`) | 그 작업의 명세 `Docs/Specs/<모듈>.md` **front matter** | 브레인 (명세를 쓸 때) | 추적 |
+| **동적** — 현재 상태, 누가·어느 워크트리에서·언제, 이력 | **메인 트리** `.claude/task_state.json` | 각 역할이 `task_guard.py` 로 | 미추적(`.gitignore`) |
+
+- 편집 허용 범위는 명세 본문의 "편집 허용 파일"과 저장소 `CLAUDE.md` 3절이 이미 갖고 있으므로 front matter 에 다시 적지 않는다.
+- 작업 id 는 `[A-Z]+-\d+`. **Jira 키가 있으면 그것을 쓴다**(`UNITY-220`). 두 번째 번호 체계를 만들지 않는다.
+- 상태 파일은 워크트리마다 따로 두지 않는다. 훅이 `git rev-parse --git-common-dir` 로 메인 트리를 찾아 **모든 워크트리가 같은 파일**을 읽고 쓴다(`git_guard.py` 의 `main_tree()` 와 같은 방법). 추적하지 않으므로 브랜치·PR 과 충돌하지 않는다.
+- front matter 는 YAML 부분집합만 쓴다(`key: value`, `key: [a, b]`, `key:` 아래 `- a`). 파서는 표준 라이브러리로 30줄이다.
+
+```
+---
+task: UNITY-220
+role: S2
+depends_on: [UNITY-218, UNITY-219]
+integration_group: round8
+---
+# 명세: …
+```
+
+### 8-2. 상태와 전이
+
+| 상태 | 뜻 | 저장 |
+|---|---|---|
+| WAITING | 의존이 아직 DONE 이 아니다 | **파생**(파일에 없음) |
+| READY | 의존이 전부 DONE, 세션 미시작 | **파생**(파일에 없음) |
+| RUNNING | S2 세션이 작업 중. 시작한 워크트리·시각을 기록 | 저장 |
+| IMPLEMENTED | S2 구현·커밋·구현 보고 완료. 검증 전 | 저장 |
+| VERIFIED | S3 통과. 미통합 | 저장 |
+| INTEGRATION_READY | 통합 세션이 맡음. 같은 `integration_group` 전원이 VERIFIED 이상 | 저장 |
+| INTEGRATED | 메인 트리 적용·PR 머지 완료. 5~7단계 전 | 저장 |
+| DONE | 브레인 최종 판정 | 저장 |
+
+READY 를 저장하지 않는 이유: 의존 상태에서 계산되므로 저장하면 어긋난다. 브레인의 "READY 설정"은 명세에 front matter 를 쓰는 일 그 자체다.
+
+| 역할 | 허용 전이 | 그 외 |
+|---|---|---|
+| S2 | READY→RUNNING, RUNNING→IMPLEMENTED, IMPLEMENTED→RUNNING(재작업, VERIFIED 전) | 전부 거부. **S2 는 VERIFIED·DONE 을 만들 수 없다** |
+| S3 | IMPLEMENTED→VERIFIED | 전부 거부. RUNNING 을 VERIFIED 로 못 한다 |
+| 통합 | VERIFIED→INTEGRATION_READY, INTEGRATION_READY→INTEGRATED | IMPLEMENTED 를 바로 INTEGRATED 로 못 한다 |
+| 브레인 | INTEGRATED→DONE, `reset`(DONE 이 아닌 작업을 파생 상태로 되돌림 — 불채택·재시작) | DONE 은 되돌리지 않는다 |
+
+**DONE 은 브레인.** 7단계에서 5(Jira)·7(정리)은 통합, 6(문서 영향)은 브레인이 맡아 **마지막 행위자가 브레인**이다. 기존 흐름과 충돌하지 않고, "S2 가 DONE 을 만들 수 없다"는 핵심도 지킨다.
+
+7단계 대응: 1 스펙 확정 → (파생) READY · 2 S2 시작 → RUNNING · 2 S2 완료 → IMPLEMENTED · 3 S3 통과 → VERIFIED · 4 통합 착수 → INTEGRATION_READY · 4 머지 → INTEGRATED · 5~7 뒤 브레인 → DONE.
+
+### 8-3. 의존 규칙
+
+- **구현 시작**(`start`): `depends_on` 전원이 **DONE** 이어야 한다. 하나라도 아니면 `BLOCKED` 와 기다리는 작업·그 상태를 출력한다.
+- **통합 착수**(`INTEGRATION_READY`): 같은 `integration_group` 전원이 **VERIFIED 이상**이어야 한다. `depends_on` 과 섞지 않는다 — 구현 의존은 DONE, 통합 묶음은 VERIFIED. 묶음이 없으면 자기만 VERIFIED 이면 된다. 서로 함께 통합할 작업을 목록으로 서로 적으면 같은 사실을 두 곳에 적게 되므로 **그룹 이름 하나**로 표현한다.
+- **병렬**: `depends_on` 이 서로 없고 둘 다 READY 면 병렬 가능. `status` 가 실행 가능·대기·병렬 가능 목록을 낸다.
+- **순환**: `depends_on` 그래프에 순환이 있으면 `DEPENDENCY_CYCLE` 과 경로를 출력하고 **어떤 작업도 시작·전이하지 않는다**(exit 2).
+
+### 8-4. 중복 실행 방지 (최소)
+
+- `start` 는 이미 RUNNING 이면 거부하고 소유 워크트리·시작 시각을 보여 준다.
+- `IMPLEMENTED` 는 **시작한 워크트리에서만** 만들 수 있다(cwd 의 저장소 루트 비교). 다른 워크트리의 결과는 거부 → 브레인 `reset` 뒤 다시 시작.
+- 세션 id·잠금 데몬은 두지 않는다. 워크트리 경로가 소유자다.
+
+### 8-5. 도구와 훅
+
+`~/.claude/hooks/task_guard.py` 하나. 표준 라이브러리만, 상태는 8-1 의 파일뿐, 저장소에 `.claude/guard.json` 이 있을 때만 동작한다. `git_guard.py`(되돌릴 수 없는 git 사고)와 파일을 나눈다 — 검사 대상이 다르고, 한쪽이 고장 나도 다른 쪽이 산다.
+
+| 형태 | 무엇 |
+|---|---|
+| CLI `status` | 순환 검사 → 작업별 상태(저장/파생), 실행 가능·대기·병렬 가능 목록 |
+| CLI `start <id> --role S2` | 8-3·8-4 검사 뒤 RUNNING 기록. 거부는 `BLOCKED`/`DENY` + 이유 |
+| CLI `set <id> <상태> --role <역할>` | 8-2 전이 표 검사. 거부는 `DENY` + 이유 + 기대 상태 |
+| CLI `reset <id> --role brain` | 저장 항목 삭제(DONE 제외) |
+| 훅 UserPromptSubmit `--notice` | 순환이 있거나 저장된 작업이 있으면 한 줄 보드(실행 가능/RUNNING/대기)를 프롬프트에 붙인다 |
+| 훅 PreToolUse Bash **G-task** | `gh pr merge <N>` 의 제목·브랜치에 작업 id 가 있으면 그 작업이 **VERIFIED 이상**일 때만 통과. "검증 없이 통합 금지"를 기계가 막는 유일한 지점 |
+
+역할은 `--role` 로 **자기 선언**한다. 얇은 하네스는 역할을 추적하지 않으므로 거짓 선언은 못 막는다 — 5장의 원칙 그대로 실수 방지선이다. 칩 첫 줄에 "시작 전 `task_guard.py start <id> --role S2`, BLOCKED 면 멈춘다" 를 적는 것이 장치다. 훅 실패는 통과(3-3 과 같다).
+
+### 8-6. 바뀌지 않는 것
+
+역할 4종, 결정 경계, 7단계, Git·PR·머지 규칙, deny 두 층, `git_guard.py`, 문서 위치. 추가되는 파일은 `~/.claude/hooks/task_guard.py`(+tests), 메인 트리 `.claude/task_state.json`(미추적), `.gitignore` 한 줄, 홈 `settings.json` 훅 등록 두 줄뿐이다.
