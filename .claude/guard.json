@@ -1,0 +1,8 @@
+{
+  "main": "main",
+  "merge_deny": [
+    "Assets/Jiho/", "Assets/Sleepyeon/", "Assets/Yeonju/", "Assets/Main/",
+    "Packages/", "ProjectSettings/",
+    ".claude/", ".gitignore", "GEMINI.md", ".geminiignore"
+  ]
+}
