@@ -29,7 +29,10 @@ Scene 시작 → OpeningSequence.Start: 플레이어 조작 OFF, 페이드 패�
   → (Sleepyeon) 조력자 대사 → 문 → 심문실
 ```
 
-- `Main_Scene` 에서는 `Office Room ` 프리팹 인스턴스와 `Player (Office)` 가 **비활성**이라 오프닝이 돌지 않는다. 활성화하려면 `MainCamera` 태그 카메라 2개 문제를 먼저 정리 (`201_common.md` 3장)
+- **`Main_Scene` 상태 (2026-09-17, PR #168).** 정본 프리팹은 `Assets/Main/Office Room.prefab`(파일명 끝 공백 제거, guid 유지)이다. 씬의 인스턴스 `Office Room` 과 `Player (Office)` 는 **루트만 비활성**으로 저장돼 있고 그 안(`INTERACTION` 포함)은 활성이다 — **루트와 `Player (Office)` 를 켜고 `Player (Interrogation)` 을 끄면 오프닝이 돈다**(독백 타자기 → 약 40초 뒤 조작 복귀 → 전화기 접근 감지 → 안내 패널. 콘솔 에러 0). 켜고 끄는 일은 게임 흐름 관리자가 맡는다(`Specs/Game_Flow_Manager.md`). 오프닝은 발표 시연에 포함한다(2026-09-17 확정)
+- **카메라.** 플레이어를 한쪽만 켜면 카메라는 1대다. **둘을 동시에 켜면** `MainCamera` 태그 카메라 2대·`AudioListener` 2개가 되고 `Camera.main` 이 어느 쪽을 잡을지 보장되지 않는다(실측에서는 `Player (Office)`). 그래서 흐름 관리자는 이전 플레이어를 끈 뒤에 다음 플레이어를 켠다
+- **⚠ 음원 3종 무음 (UNITY-218).** 타자기·전화벨·수신음의 AudioClip 참조가 끊겨 있다. 2026-08-31 음원 폴더 구조화(`a3e6900`) 때 `.meta` 가 따라가지 않아 guid 가 새로 발급됐다. 연결할 파일은 `Audio/4_UI/Typewriter.mp3`, `Audio/3_SFX/Ringtone_Audio.wav`, `Audio/3_SFX/Accept_Audio.wav`. 정본 프리팹의 수리는 `Integration/Integration_2026-09-17_OpeningAudioRelink.md`, `Assets/Yeonju/Office Room.prefab` 사본은 같은 상태로 남아 있다(연주 몫)
+- **⚠ 전화 수신 뒤의 연출이 프리팹에 없다.** 위 흐름도의 "조력자 대사 → 문 → 심문실"은 이 프리팹에 들어 있지 않다(붙어 있는 스크립트는 `OpeningSequence`·`PhoneTrigger`·`ShowTextOnInput` 3개, `PhoneSequence` 미부착). 시연에 넣으려면 연결이 필요하다(계획서 3주차 "오프닝 연결", 연주)
 - ⚠ 확인 필요: 오프닝 독백의 실제 대사(스토리 공개 범위). 인스펙터에만 있음
 
 ## 3. 사운드 목록

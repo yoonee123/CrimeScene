@@ -55,7 +55,7 @@
 | `Player (Interrogation)` (활성) | `PlayerController`, `PlayerFootsteps` | 자식 `Main Camera` |
 | `Player (Office)` (**비활성**) | `PlayerController`, `PlayerFootsteps` | `CanvasMouseController` 2개가 이쪽을 가리킴 (⚠ 재연결 필요, S3 H2) |
 | `InterragationRoom` 프리팹 | `Inter_Trigger`, `SuspectEntrance` ×5, 의자 | Jeong/Prefabs |
-| `Office Room ` 프리팹 (**비활성**) | `OpeningSequence`, `PhoneTrigger`, `ShowTextOnInput` | 활성화 시 오프닝이 돈다 |
+| `Office Room` 프리팹 (**루트만 비활성**) | `OpeningSequence`, `PhoneTrigger`, `ShowTextOnInput` | 정본 `Assets/Main/Office Room.prefab`(2026-09-17 PR #168, 끝 공백 제거·guid 유지). 자식 `INTERACTION` 은 활성으로 저장. 루트와 `Player (Office)` 를 켜면 오프닝이 돈다. `OpeningSequence.playerObject`·`playerCamera` 는 씬에서 `Player (Office)` 로 덮어써 연결돼 있다. 음원 3종 참조 끊김(UNITY-218, `205_audio_sequence.md` 2장) |
 | `'@AudioSystem'` | `AudioManager` | `ambienceSource` 미연결 |
 | `InterUI/InterPanel/SessionInfoText` | (`Inter_UI.sessionInfoText`) | **2026-09-16 신설 (PR #118).** 남은 질문·증거 수 표시 |
 | `InterUI/InterPanel/SessionNoticeText` | (`Inter_UI.noticeText`) | **2026-09-16 신설.** 질문 소진·세션 소진·증거 거절 안내. 기본 비활성. **`InterPanel/NoticeBox` 와 다른 오브젝트다** — `NoticeBox` 는 `ItemInventoryManager` 전용이라 재사용하면 `HideNotice()` 가 잠금 사유까지 지운다 |
