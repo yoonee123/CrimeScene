@@ -4,6 +4,7 @@ role: S2
 ---
 # 명세: 심문 증거 제출 제한을 세션당 1회로 변경 (서버)
 
+- **상태: 완료 (2026-09-17, 작업 상태 DONE).** PR #162 머지 `3d48d53`, EC2 배포와 용의자 5명 초기화 완료. 보고: `Reviews/2026-09-17_S2_EvidencePerSession.md`·`_S3_EvidencePerSession.md`·`_Integration_EvidencePerSession.md`, 통합 지시 `Integration/Integration_2026-09-17_EvidencePerSession.md`
 - 작성: `[브레인] CrimeScene` 세션, 2026-09-15. **개정 2026-09-17**: front matter 추가, 현재 코드(`origin/main` `648303a`)와 대조해 3장(`api.test.js` 추가)·4-3(거절 문구)·7장(초기화 절차)·9장(보고서 이름)을 고쳤다
 - 계획 항목 **T** (`Docs/Planning/Plan_Presentation_2026-10-27.md` 1-2, 2-1), Jira **UNITY-211**
 - 담당: 정서윤 / 1주차(~9/21)
