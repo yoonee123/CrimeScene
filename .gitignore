@@ -110,15 +110,9 @@ Server/data/*.json
 Server/data/*.json.*
 
 # Claude Code 세션 규율 훅 상태·개인 설정 (Docs/Specs/Harness_Session_Rules.md 6장)
-.claude/.role
-.claude/.session
-.claude/.override
-.claude/harness.log
-.claude/harness.local.json
 .claude/settings.local.json
 .claude/worktrees/
 __pycache__/
-.claude/.integration_lock
 
 # EC2 배포 키 (Harness_Session_Rules.md 12-4 G10)
 *.pem
