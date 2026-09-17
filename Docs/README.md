@@ -11,14 +11,14 @@
 **규칙은 사용자 홈에, 이 프로젝트의 값은 저장소 루트에, 프로젝트 사실은 `Docs/` 에 둔다.** 같은 사실을 두 곳에 적으면 한쪽이 반드시 낡기 때문이다.
 
 ```
-~/.claude/         ← 규칙   (모든 프로젝트 공통, 이식 가능)
+~/.claude/         ← 규칙   (모든 프로젝트 공통. 설치본 — 정본은 하네스 저장소)
 CrimeScene/        ← 값과 코드
 CrimeScene/Docs/   ← 프로젝트 사실
 ```
 
 | 층 | 무엇이 있나 | 바뀌는 이유 |
 |---|---|---|
-| **`~/.claude/`** | 세션 하네스 규약, 훅 설정 | 일하는 방식이 바뀔 때 |
+| **`~/.claude/`** | 세션 하네스 규약, 훅 설정 (설치본 — 정본은 하네스 저장소 `github.com/yoonee123/claude-harness`, 로컬 `C:/Unity/Workspace/claude-harness`) | 일하는 방식이 바뀔 때 |
 | **저장소 루트** | 담당 폴더·편집 경로·머지 범위 같은 **값** | 팀·경로가 바뀔 때 |
 | **`Docs/`** | 기획·기술·명세·보고 | 코드가 바뀔 때 |
 
@@ -28,11 +28,11 @@ CrimeScene/Docs/   ← 프로젝트 사실
 
 | 경로 | 내용 |
 |---|---|
-| **`~/.claude/CLAUDE.md`** | 세션 하네스 **정본**. 7장 — 원칙 / 역할 / 병렬 / 워크플로 7단계 / 행동 / Git·PR / 훅. 프로젝트 이름도 경로도 나오지 않는다 |
+| **`~/.claude/CLAUDE.md`** | 세션 하네스 규약(**설치본** — 정본은 하네스 저장소 `home/CLAUDE.md`). 7장 — 원칙 / 역할 / 병렬 / 워크플로 7단계 / 행동 / Git·PR / 훅. 프로젝트 이름도 경로도 나오지 않는다 |
 | `~/.claude/settings.json` | 테마·자동 업데이트 등 개인 설정 |
 | `~/.claude/skills/` | 사용자 스킬 |
 
-버전 관리에서는 빠져 있다. 발표 후 하네스 전용 저장소로 승격할 때 이력을 붙인다.
+홈은 **설치본**이다. 2026-09-17 에 하네스 전용 저장소로 승격을 마쳤다 — 정본은 하네스 저장소의 `home/`(규약 `home/CLAUDE.md`, 훅 `home/hooks/`)이고, 그 저장소의 `install.ps1` 이 홈에 설치한다. 안내는 `Harness/README.md`.
 
 ### 2. 저장소 루트
 
@@ -48,7 +48,7 @@ CrimeScene/Docs/   ← 프로젝트 사실
 
 ### 3. `.claude/` — 이 프로젝트의 안전장치 값
 
-훅 코드는 여기 없다. 2026-09-17 얇은 하네스 전환으로 훅은 사용자 홈 `~/.claude/hooks/git_guard.py` 하나뿐이고, 저장소에는 **값**만 둔다 (`Harness/Harness_Thin.md`).
+훅 코드는 여기 없다. 2026-09-17 얇은 하네스 전환으로 훅은 사용자 홈 `~/.claude/hooks/` 의 `git_guard.py`·`task_guard.py` 둘이고(정본은 하네스 저장소 `home/hooks/`), 이 저장소에는 **값**만 둔다 (하네스 저장소의 `Docs/Harness/Harness_Thin.md`).
 
 | 경로 | 내용 | git |
 |---|---|---|
@@ -57,7 +57,7 @@ CrimeScene/Docs/   ← 프로젝트 사실
 | `settings.local.json` | 개인 덮어쓰기 (있다면) | 무시 |
 | `worktrees/` | 병렬 세션의 작업 사본 | 무시 |
 
-작업 상태 정본은 `.claude/` 가 아니라 **`.git/task_state.json`** 에 있다(`task_guard.py` 만 쓴다. 작업 트리는 stash·discard 대상이라 거기 두지 않는다 — `Harness/Harness_Thin.md` 8-1).
+작업 상태 정본은 `.claude/` 가 아니라 **`.git/task_state.json`** 에 있다(`task_guard.py` 만 쓴다. 작업 트리는 stash·discard 대상이라 거기 두지 않는다 — 하네스 저장소의 `Docs/Harness/Harness_Thin.md` 8-1).
 
 공통 deny(파괴적 git, `.env`·`.pem`, 씬·프리팹·meta 텍스트 편집)는 `~/.claude/settings.json` 에 있고 두 파일의 deny 는 합쳐진다.
 
@@ -74,7 +74,7 @@ Docs/
   201~207_*.md                  기술 정본
   Specs/                        모듈 명세 · S2 입력
   Planning/                     일정 · 범위 · 미팅
-  Harness/                      세션 하네스 · 이식 대상
+  Harness/                      안내문 + 팀원 CLI 가이드 (하네스 문서는 하네스 저장소로 이전)
   Integration/                  통합 지시 · 1회용
   Handoff/                      브레인 인계
   Reviews/                      검증 · 구현 보고 · 1회용
@@ -85,7 +85,7 @@ Docs/
 | **`100` / `201`~`207`** | 정본 | 사건·룰(100), 환경·소유권·통합 씬·데이터 계약·코딩 규약·MCP(201), 폴더별 기술(202~205), 서버 API(206), 프롬프트 규칙(207) | **O** |
 | **`Specs/`** | 정본 | 모듈 구현 명세. **S2 세션이 이것만 입력으로 받는다** | **O** |
 | **`Planning/`** | 날짜 문서 | 발표 계획, 미팅 브리핑, Jira 초안 | **O** |
-| **`Harness/`** | 이식 대상 | 하네스 가이드, 훅 규칙 명세, 코어 이식 명세(1단계), 사용자 홈 훅 명세(4단계), 팀원 CLI 가이드 | **O** |
+| **`Harness/`** | 안내문 + 팀원 CLI 가이드 | `README.md`(하네스 문서를 하네스 저장소로 옮겼다는 안내), 팀원 CLI 가이드. 하네스 가이드·설계·명세·PDF 는 2026-09-17 하네스 저장소로 승격 완료 | **O** |
 | **`Integration/`** | 시점 기록 | 통합 지시. **통합 세션이 이것만 입력으로 받는다** | X |
 | **`Handoff/`** | 시점 기록 | 브레인 세션 교체 시 인계 요약 | X |
 | **`Reviews/`** | 시점 기록 | S2 구현 보고, S3 검증, 통합 보고 | X |
@@ -106,7 +106,7 @@ Docs/
 | 내 코드를 고친다 | **`Assets/Jeong/`** · **`Server/`** | S2 |
 | 씬을 연결한다 | **`Assets/Main/Main_Scene.unity`** (에디터) | **통합만** |
 
-역할별로 손댈 수 있는 경로와 git 권한은 `CLAUDE.md` 3절, 강제하는 훅은 `Harness/Harness_Session_Rules.md`.
+역할별로 손댈 수 있는 경로와 git 권한은 `CLAUDE.md` 3절, 기계가 막는 것과 훅은 하네스 저장소의 `Docs/Harness/Harness_Thin.md`.
 
 **누구도 건드리지 않는 것** — 팀원 폴더, `Packages/`, `ProjectSettings/`, `.env`, `.pem`, 그리고 `.unity`·`.prefab`·`.meta` 의 텍스트 편집.
 
@@ -116,9 +116,7 @@ Docs/
 |---|---|---|
 | `SUMMARY.md` | 프로젝트 한 장 요약 | 전원 |
 | `Harness/Teammate_CLI_Guide.md` | **팀원용 CLI 가이드**(Gemini CLI 기준): 왜 1메시지에 토큰이 끝나는지(실측), `.geminiignore`·`GEMINI.md` 내용 전문, 지시 예시, 폴더·금지 사항, 브랜치·PR, 담당자별 첫 지시 템플릿, 체크리스트 | 전원 |
-| `Harness/Harness_Guide.md` | **하네스 가이드(5분)**: 세션 4종·첫 메시지 접두어, 무엇을 어느 세션에 말하나, 7단계 흐름, 메인 트리·워크트리, 훅이 막는 것·못 막는 것, 실제 실수 7건, 치트시트 | 정서윤 |
-| `Harness/Harness_Overview_2026-09-17.pdf` | **규약 한눈에 보기(A4 2쪽)**: 세 층, 세션 4종, 라운드 흐름도와 7단계, Git·PR, 안전장치, 자주 하는 실수, 문서 지도. 생성기 `make_harness_overview_pdf.py` 로 다시 뽑는다 | 정서윤 |
-| `Harness/Harness_HowTo_2026-09-17.pdf` | **사용 설명서(A4 3쪽, 사용자용)**: 라운드 하나를 돌리는 법(내가 하는 일 / Claude 가 하는 일), 프롬프트에 붙는 `[task]`·`[guard]` 줄 읽는 법, 자주 쓰는 말, 내가 직접 해야 하는 것, 막혔을 때, 새 PC·새 프로젝트 적용. 생성기 `make_harness_howto_pdf.py` | 정서윤 |
+| `Harness/README.md` | **하네스 문서는 하네스 저장소로 옮겼다**(2026-09-17): 가이드·설계 정본·설명서 PDF 두 개와 생성기·옛 명세 세 개의 새 위치, 이 폴더에 남는 것, 팀원이 읽을 문서 | 정서윤 |
 | `Planning/Plan_Presentation_2026-10-27.md` | **발표(10/27) 6주 개발 계획** (v6, 2026-09-16): 1주차를 팀 합의 범위 10건으로 축소: 씬 2개 고정(Login + Main_Scene, 구역은 프리팹 루트 토글), 증거 규칙(현장 획득 무제한·심문은 세션당 제출 1회), 엔딩 영상 2편, 시연 6분, 주차별 담당·완료 기준, 마일스톤 5개(9/21 심문 완결·10/5 관통 빌드·10/20 프리즈), 리스크 9건, 미팅 결정 기록과 남은 미결 4건 | 브레인 세션 |
 | `Planning/Briefing_2026-09-15.md` | 팀 미팅 브리핑: 인물명 불일치 전수(DB 15건·클라이언트 8건), 프로필 대조표, 방 구분 5종 vs 4종과 코드 인용, 즉시 수정 6건, 합의 일정 | 브레인 세션 |
 | `100_game_design.md` | 사건·용의자·증거·긴장도 룰 — 게임의 정답 정의 | 전원 (⚠ 다수) |
@@ -152,7 +150,6 @@ Docs/
 | `Reviews/2026-09-11_Integration_round4.md` | 라운드 4 통합 보고 (씬 버튼 3건, Play Mode 시나리오 1~4, PR #65) | 통합 |
 | `Reviews/2026-09-11_DB_Requests.md` | DB 담당 협의 사항: 증거 연관도 표·심문 상태 테이블 DDL 초안, 실데이터 불일치 8건(`fire extinguisher` 공백, room_id 5종 vs 4종, 인물명, `is_takeable` 부재 등), schema.sql 요청 | 브레인 세션 |
 | `Specs/Interrogation_Engine_v2.md` | **심문 엔진 v2 명세**: 세션 2회·질문 N회, 압박 포인트 기반 점수(−10~+20), 증거 배율 공식, 비밀 사다리·주사위, 전체 대화 기록, LLM 1회 호출, 세션·지목 API, 라운드 분할(5-A/5-B/5-C/6/7) | 브레인 세션 |
-| `Harness/Harness_Session_Rules.md` | **하네스 A 단계 명세 (확정 2026-09-11)**: 세션 역할 선언(첫 메시지 접두어 → `.claude/.role`), 역할별 편집·git 경계 훅, 통합 명세 강제, 결정 경계 규칙, 검증 시나리오 T1~T35, 12장 후속 확정(S3 F1~F12·R3~R5·G10, 2026-09-14) | 브레인 세션 |
 | `Integration/Integration_2026-09-13_LoginPR75.md` | 지호 PR #75(로그인 씬) main 병합 충돌 해결 통합 지시: index.js v2 에 auth 라우터 이식, bcryptjs·jsonwebtoken 추가, Main_Scene 은 main 채택(잡음 확인 후), Logs 메타 제거, 머지는 사용자 | 브레인 세션 |
 | `Specs/Round6a_NotebookToggle.md` | 라운드 6a 명세: 슬립연 수첩 UI 를 Main_Scene 에 넣고 Tab 으로 토글. `NotebookToggle.cs`(Jeong) 인터페이스, UIFocus 연동, 입력창 보호, ESC 임시 조치, 씬 작업, 검증 V1~V9, 슬립연 전달 사항 | 브레인 세션 |
 | `Integration/Integration_2026-09-14_LoginRecoveryDeploy.md` | 고아 커밋 1ca7691(로그인 씬 UI 크기) 복구 PR + PR #75 EC2 배포 통합 지시. 편집 허용 파일 절 첫 적용 | 브레인 세션 |
@@ -185,6 +182,7 @@ Docs/
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-09-17 | **하네스 문서를 하네스 저장소(`github.com/yoonee123/claude-harness`)로 이전** (UNITY-217). `Harness/` 의 9개 파일 삭제, 안내문 `Harness/README.md` 신설, `CLAUDE.md`·이 문서·`SUMMARY.md`·`Specs/Task_Guard*.md` 의 참조 수정. 보고 `Reviews/2026-09-17_Integration_HarnessRepo.md` |
 | 2026-09-11 | **심문 규칙 v2 확정** (`100_game_design.md` 5장): 세션 2회·질문 N회·압박 포인트·증거 배율·비밀 사다리·100 이벤트 없음·지목 1회. 서버 재작성 명세 `Specs/Interrogation_Engine_v2.md`. 라운드 5 초안(질문 상한 60·증거 고정 +20)은 폐기 |
 | 2026-09-11 | 서버 심문 로직 분석(질문 6번이면 100, keyItems 불일치로 장심사는 유효 증거 0, 같은 증거 반복 +20, 100 이후 상태 없음, 무상태 대화). 서버는 정서윤 담당으로 확인 |
 | 2026-09-11 | **라운드 4 통합 완료, PR #65 머지 대기** (`Reviews/2026-09-11_Integration_round4.md`). 긴장도 초기화 디버그 버튼 동작 확인(BPM 157 → 72, 이후 tension 25). 버튼 폭 300px 로 확장(라벨 길이) — 폭 통일 원하면 라벨 축약은 사용자 판단. 다음 주제: 하네스 |

@@ -7,7 +7,7 @@ depends_on: [UNITY-215]
 
 - 작성: `[브레인] CrimeScene`, 2026-09-17. 상태: **완료 (2026-09-17, 작업 상태 DONE)**. Jira UNITY-216. 보고: `Reviews/2026-09-17_S2_TaskGuardHardening.md`·`_S3_TaskGuardHardening.md`·`_Integration_TaskGuardHardening.md`
 - 근거: `Docs/Reviews/2026-09-17_S3_TaskGuard.md` 결함 F1~F6, 판정 `Docs/Specs/Task_Guard.md` 12장
-- 설계 정본은 그대로 `Docs/Harness/Harness_Thin.md` 8장. 이 작업은 동작 규칙을 바꾸지 않고 구멍만 메운다
+- 설계 정본은 그대로 하네스 저장소(`github.com/yoonee123/claude-harness`, 로컬 `C:/Unity/Workspace/claude-harness`)의 `Docs/Harness/Harness_Thin.md` 8장. 이 작업은 동작 규칙을 바꾸지 않고 구멍만 메운다
 
 ## 편집 허용 파일
 
