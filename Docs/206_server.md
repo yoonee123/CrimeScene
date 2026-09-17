@@ -178,7 +178,7 @@ npm start        # node server.js, PORT 기본 3000
 | F | HTTP 평문. 로그인 토큰이 평문으로 오간다 (발표 후 과제) |
 | G | 같은 세션에 증거 요청이 **동시에** 오면 둘 다 수락될 수 있다(횟수 검사와 갱신 사이에 LLM 대기가 낀다. 질문 횟수·긴장도에도 같은 경합). 클라이언트는 `ChatManager` 의 `isProcessing` 가드로 응답 대기 중 재전송을 막고 있어 우리 클라이언트 경로로는 나지 않는다. 서버 직렬화는 발표 범위 밖 (`Reviews/2026-09-17_S3_EvidencePerSession.md` F1) |
 | H | 증거 거절 응답의 대사(`rejectReply`)가 사유와 무관하게 "이미 본 증거" 투다. `NO_EVIDENCE_LEFT` 에서는 어색하다. 클라이언트는 거절 시 말풍선 없이 안내 문구만 띄우므로 화면에는 드러나지 않는다 |
-| I | **EC2 디스크 96% 사용 (2026-09-17, apt 캐시 정리 뒤 여유 301MB).** 원인은 로그가 아니라 서버에 받아 둔 저장소 사본이다 — `Assets/` 1.9G + `.git` 1.3G 가 6.8G 볼륨의 절반. `npm ci`·큰 `git pull`·상태 파일 쓰기가 실패할 수 있다. 후속: 서버 클론을 `Server/` 만 꺼내 놓게 바꾼다(`Integration/Integration_2026-09-17_EC2SparseCheckout.md`, UNITY-219). 배포 전에 `df -h /` 를 먼저 본다 |
+| I | **EC2 디스크**: 2026-09-17 서버 클론을 sparse-checkout(`Server/` 만)으로 바꿔 여유 2.2G·68% 가 됐다(원인은 `Assets/` 1.9G 였다). **그 과정에서 사고가 났다** — `Server/.env`·`Server/data/interrogation_state.json`·`Server/node_modules` 가 지워졌다(`git sparse-checkout init --cone` 을 따로 먼저 실행한 탓. cone 모드는 콘 밖으로 나간 디렉터리의 ignore 파일을 지운다). 복구 진행 중이며 **복구가 끝나기 전에는 `pm2 restart`·재부팅·배포를 하지 않는다**(실행 중인 프로세스만 메모리로 버티고 있다). 서버에서 git 작업 트리를 바꾸는 작업 전에는 `.env` 와 `Server/data` 를 저장소 밖에 먼저 복사한다 (UNITY-219) |
 
 ---
 **관련 문서**: `100_game_design.md` · `202_interrogation.md` · `203_suspect_items.md` · `204_rooms_notebook.md` · `201_common.md` · `207_suspect_prompt_rules.md` · `Specs/Interrogation_Engine_v2.md` · `Specs/Interrogation_Client_v2.md` · `Specs/Evidence_Per_Session.md`
