@@ -11,7 +11,7 @@ using System.Linq;
 public class ItemData
 {
     public string item_id;
-    public string room_id;
+    public string room_id;      // DB 방 식별자 (room_stay, room_lodging, room_panel, room_keep, room_press)
     public string item_name;
     public string desc_after;
     public string item_icon;
@@ -56,7 +56,7 @@ public class RoomInventoryManager : MonoBehaviour
     [Header("사운드 설정")]
     public AudioSource audioSource;        
     public AudioClip tabSwitchClip;        
-    public AudioClip detailPopupOpenClip; // 상세보기 팝업 열릴 때 소리 추가
+    public AudioClip detailPopupOpenClip;
 
     [System.Serializable]
     public struct RoomContentMapping
@@ -289,48 +289,6 @@ public class RoomInventoryManager : MonoBehaviour
                t == "room_" + m;
     }
 
-    private string GetRoomIdFromItemId(string itemId)
-    {
-        if (string.IsNullOrEmpty(itemId)) return "";
-
-        switch (itemId.Trim().ToLower())
-        {
-            case "energy_drink":
-            case "makeup_bag":
-            case "park_diary":
-            case "park_sp":
-            case "yearbook":
-                return "room_waiting";
-
-            case "dress":
-            case "fire extinguisher":
-            case "glass_chop":
-            case "name_card":
-            case "shoulder_girdle":
-            case "victim_sp":
-                return "room_keep";
-
-            case "credit_card":
-            case "deposit":
-            case "insulin":
-            case "loan_contract":
-            case "training":
-                return "room_room";
-
-            case "alimony":
-            case "endorphin":
-            case "engagement":
-            case "hong_notebook":
-            case "paparazzi":
-            case "park_tb":
-            case "stocking":
-                return "room_press";
-
-            default:
-                return "room_waiting";
-        }
-    }
-
     private void PopulateRoomContent(RoomContentMapping mapping)
     {
         Transform targetContent = mapping.contentTransform;
@@ -342,19 +300,19 @@ public class RoomInventoryManager : MonoBehaviour
         }
 
         string targetRoomId = mapping.roomId;
-        var roomItems = cachedAllItems.Where(item => {
-            if (item == null) return false;
-            
-            string dbRoom = !string.IsNullOrEmpty(item.room_id) ? item.room_id.Trim().ToLower() : GetRoomIdFromItemId(item.item_id).Trim().ToLower();
-            return IsRoomMatch(dbRoom, targetRoomId);
-        }).ToList();
+
+        // 1. 플레이어가 아이템을 주운 순서(acquiredItemIds)대로 아이템 객체를 추출합니다.
+        var acquiredRoomItems = acquiredItemIds
+            .Select(id => cachedAllItems.FirstOrDefault(x => x.item_id == id))
+            .Where(item => item != null && !string.IsNullOrEmpty(item.room_id) && IsRoomMatch(item.room_id, targetRoomId))
+            .ToList();
 
         int spawnedCount = 0;
 
-        foreach (var acquiredId in acquiredItemIds)
+        // 2. 획득한 순서대로 슬롯을 차곡차곡 생성합니다.
+        foreach (var currentItem in acquiredRoomItems)
         {
-            var currentItem = roomItems.FirstOrDefault(x => x.item_id == acquiredId);
-            if (currentItem != null && itemSlotPrefab != null)
+            if (itemSlotPrefab != null)
             {
                 GameObject newSlot = Instantiate(itemSlotPrefab);
                 newSlot.transform.SetParent(targetContent, false);
@@ -400,37 +358,37 @@ public class RoomInventoryManager : MonoBehaviour
 
                     if (!string.IsNullOrEmpty(fullDesc))
                     {
+                        // 아이템 ID별 원하는 끊기 문구 지정
                         switch (currentItem.item_id)
                         {
                             case "alimony": summaryDesc = "채원장의 위자료 문서..."; break;
-                            case "credit_card": summaryDesc = "박미녀가 사용하던 지갑 속..."; break;
-                            case "deposit": summaryDesc = "장심사의 사무실 금고에서..."; break;
+                            case "credit_card": summaryDesc = "한미녀가 사용하던 지갑 속 카드들..."; break;
+                            case "deposit": summaryDesc = "장심사의 사무실 금고에서 나온..."; break;
                             case "dress": summaryDesc = "바닥에 흩어져 있거나 걸려 있던..."; break;
                             case "endorphin": summaryDesc = "노트북 내에 숨겨진 비밀 폴더..."; break;
-                            case "energy_drink": summaryDesc = "하백조의 메이크업 박스 속에..."; break;
-                            case "engagement": summaryDesc = "재벌가 딸과의 결혼 발표 기사..."; break;
-                            case "fire extinguisher": summaryDesc = "범행 현장에 배치되어 있던..."; break;
+                            case "energy_drink": summaryDesc = "김백조의 메이크업 박스 속에..."; break;
+                            case "engagement": summaryDesc = "서열 3위 재벌가 딸과의..."; break;
+                            case "fire_extinguisher": summaryDesc = "범행 현장에 배치되어 있던..."; break;
                             case "glass_chop": summaryDesc = "짐 보관소 바닥에 어지럽게 널린..."; break;
-                            case "hong_notebook": summaryDesc = "프레스룸에 있던 홍기자의 노트북..."; break;
-                            case "insulin": summaryDesc = "박미녀의 숙소 서랍장에서..."; break;
+                            case "hong_notebook": summaryDesc = "프레스룸에 있던 정기자의 노트북..."; break;
+                            case "insulin": summaryDesc = "한미녀의 숙소 서랍장에서 발견된..."; break;
                             case "loan_contract": summaryDesc = "채원장의 대출 계약서..."; break;
-                            case "makeup_bag": summaryDesc = "박혜리의 분장 책상 아래에서..."; break;
+                            case "makeup_bag": summaryDesc = "피해자의 분장 책상 아래에서..."; break;
                             case "name_card": summaryDesc = "살인 현장인 짐 보관소 바닥에서..."; break;
                             case "paparazzi": summaryDesc = "장심사 사무실 금고에서 나온 사진..."; break;
-                            case "park_diary": summaryDesc = "완벽하게 아름다운 여자가..."; break;
-                            case "park_sp": summaryDesc = "박미녀의 휴대폰 속 저장 목록..."; break;
+                            case "park_diary": summaryDesc = "완벽하게 아름다운 여자가 되고..."; break;
+                            case "park_sp": summaryDesc = "한미녀의 휴대폰 속 저장 목록..."; break;
                             case "park_tb": summaryDesc = "피해자가 인터넷 카페에 올린..."; break;
-                            case "shoulder_girdle": summaryDesc = "피해자 목에 걸려 있던 어깨띠..."; break;
-                            case "stocking": summaryDesc = "홍기자의 장비 가방에서 발견된..."; break;
-                            case "training": summaryDesc = "오원장의 차량 다이어리에서..."; break;
+                            case "shoulder_girdle": summaryDesc = "피해자의 목에 걸려 있던 어깨띠..."; break;
+                            case "stocking": summaryDesc = "정기자의 장비 가방에서 발견된..."; break;
+                            case "training": summaryDesc = "채원장의 차량 다이어리에서..."; break;
                             case "victim_sp": summaryDesc = "바닥에 배터리가 분리된 채 떨어진..."; break;
-                            case "yearbook": summaryDesc = "박미녀가 소지하고 있던..."; break;
+                            case "yearbook": summaryDesc = "한미녀가 소지하고 있던..."; break;
 
                             default:
-                                int firstDotIndex = fullDesc.IndexOf('.');
-                                if (firstDotIndex != -1)
+                                if (fullDesc.Length > 13)
                                 {
-                                    summaryDesc = fullDesc.Substring(0, firstDotIndex + 1) + "..";
+                                    summaryDesc = fullDesc.Substring(0, 13) + "...";
                                 }
                                 break;
                         }
@@ -468,6 +426,7 @@ public class RoomInventoryManager : MonoBehaviour
             }
         }
 
+        // 3. 남은 빈 슬롯 채우기 (총 6개 슬롯 유지)
         int targetTotalSlots = 6; 
         while (spawnedCount < targetTotalSlots)
         {
@@ -480,9 +439,10 @@ public class RoomInventoryManager : MonoBehaviour
             spawnedCount++;
         }
 
-        if (roomItems.Count > 0 && acquiredItemIds.Contains(roomItems[0].item_id))
+        // 4. 탭 진입 시 가장 먼저 획득했던 첫 번째 아이템의 상세 정보를 자동으로 띄웁니다.
+        if (acquiredRoomItems.Count > 0)
         {
-            var firstItem = roomItems[0];
+            var firstItem = acquiredRoomItems[0];
             Sprite firstSprite = null;
             foreach (var map in iconMappings)
             {
@@ -546,7 +506,6 @@ public class RoomInventoryManager : MonoBehaviour
         {
             if (IsRoomMatch(mapping.roomId, targetRoomId))
             {
-                // 상세보기 팝업 열릴 때 효과음 재생 (지정된 클립이 없으면 tabSwitchClip 사용)
                 if (audioSource != null)
                 {
                     AudioClip clipToPlay = detailPopupOpenClip != null ? detailPopupOpenClip : tabSwitchClip;
