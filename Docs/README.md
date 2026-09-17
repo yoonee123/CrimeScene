@@ -56,6 +56,7 @@ CrimeScene/Docs/   ← 프로젝트 사실
 | **`guard.json`** | `git_guard.py` 가 읽는 값 — 기본 브랜치, Claude 가 머지하면 안 되는 경로 목록 | 추적 |
 | `settings.local.json` | 개인 덮어쓰기 (있다면) | 무시 |
 | `worktrees/` | 병렬 세션의 작업 사본 | 무시 |
+| `task_state.json` | 작업 상태 정본(RUNNING…DONE, 누가·어느 워크트리·언제). `task_guard.py` 만 쓴다. 정적 의존은 명세 front matter | 무시 |
 
 공통 deny(파괴적 git, `.env`·`.pem`, 씬·프리팹·meta 텍스트 편집)는 `~/.claude/settings.json` 에 있고 두 파일의 deny 는 합쳐진다.
 
