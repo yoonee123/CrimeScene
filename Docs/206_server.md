@@ -170,7 +170,10 @@ npm start        # node server.js, PORT 기본 3000
   - 기존 클론을 바꿀 때: **먼저 `.env` 와 `Server/data` 를 저장소 밖(`~/backup-<날짜>/`)에 복사**하고 `git sparse-checkout set --cone Server` **한 줄**로 한다. `git sparse-checkout init --cone` 을 따로 먼저 실행하면 `Server/` 가 잠깐 콘 밖으로 나가고, cone 모드가 그 안의 ignore 파일(`.env`·상태 파일·`node_modules`)을 디렉터리째 지운다(2026-09-17 실제 사고, `Reviews/2026-09-17_Integration_EC2SparseCheckout.md`)
   - 되돌리기: `git sparse-checkout disable` (약 1.9G 가 다시 필요하다. 같은 백업을 먼저 한다)
 - **`.env`·`Server/data/interrogation_state.json` 은 서버에만 있는 파일이다.** git 이 작업 트리를 바꾸는 작업(sparse-checkout, 재클론, `clean`) 전에는 저장소 밖에 먼저 복사한다. `.env` 의 사본은 서버 밖(저장소 소유자의 안전한 곳)에도 한 부 둔다
-- `.env` 가 읽는 변수: 필수 `DB_HOST`·`DB_USER`·`DB_PASSWORD`·`DB_NAME`·`GEMINI_API_KEY`, 권장 `JWT_SECRET`(없으면 저장소에 공개된 기본값 `your_jwt_secret_key` 로 토큰을 서명한다), 선택 `PORT`(기본 3000)·`INTERROGATION_STATE_FILE`(기본 `Server/data/interrogation_state.json`). DB 는 AWS RDS `unity-crime-db`(MySQL 8.4, 서울 리전)이다
+- `.env` 변수 7개: `PORT`·`DB_HOST`·`DB_USER`·`DB_PASSWORD`·`DB_NAME`·`GEMINI_API_KEY`·`JWT_SECRET`. `PORT`(기본 3000)와 `INTERROGATION_STATE_FILE`(기본 `Server/data/interrogation_state.json`)은 없어도 되고, `JWT_SECRET` 이 없으면 저장소에 공개된 기본값 `your_jwt_secret_key` 로 토큰을 서명한다(`routes/auth.js` 의 폴백은 코드에 남아 있다)
+- **DB 는 AWS RDS `unity-crime-db`**(MySQL 8.4, 서울 리전, 저장소 소유자의 AWS 계정). `DB_HOST` 는 RDS 엔드포인트 `unity-crime-db.c16skaawqq5b.ap-northeast-2.rds.amazonaws.com` — **서버에 로컬 MySQL 은 없다**(`localhost` 를 넣으면 안 된다). `DB_USER` 는 `root`. **`DB_NAME` 은 `unity_crime_db`**(밑줄, 소문자. RDS 는 대소문자를 구분한다). 헷갈리기 쉬운 이름 둘: `Crime_Scene_DB` 는 RDS 를 만들 때 생긴 DB 로 접속은 되지만 테이블이 없고, `crime_scene` 은 로컬 개발 가이드(Jira UNITY-59)의 이름으로 RDS 에 없다
+- 값이 틀렸을 때의 증상: `Unknown database` → `DB_NAME`, `Table '…' doesn't exist` → 다른 DB 를 가리킴, `Access denied` → 계정·비밀번호, `ENOTFOUND`·`ETIMEDOUT` → `DB_HOST`·보안 그룹. `GET /api/test-db` 는 접속만 확인하므로 200 이어도 `DB_NAME` 이 틀릴 수 있다 — `GET /api/suspects` 까지 본다
+- 서버 안 백업: `~/backup-2026-09-18/data/`(`Server/data` 사본). `.env` 의 사본은 서버 밖, 저장소 소유자의 안전한 곳에 둔다
 - 로컬 서버로 Unity 를 붙일 때는 각 스크립트의 주소를 `http://localhost:3000` 으로 바꾸되 커밋하지 않는다 (`201_common.md` 4.3)
 
 ## 7. 알려진 문제
@@ -185,7 +188,8 @@ npm start        # node server.js, PORT 기본 3000
 | F | HTTP 평문. 로그인 토큰이 평문으로 오간다 (발표 후 과제) |
 | G | 같은 세션에 증거 요청이 **동시에** 오면 둘 다 수락될 수 있다(횟수 검사와 갱신 사이에 LLM 대기가 낀다. 질문 횟수·긴장도에도 같은 경합). 클라이언트는 `ChatManager` 의 `isProcessing` 가드로 응답 대기 중 재전송을 막고 있어 우리 클라이언트 경로로는 나지 않는다. 서버 직렬화는 발표 범위 밖 (`Reviews/2026-09-17_S3_EvidencePerSession.md` F1) |
 | H | 증거 거절 응답의 대사(`rejectReply`)가 사유와 무관하게 "이미 본 증거" 투다. `NO_EVIDENCE_LEFT` 에서는 어색하다. 클라이언트는 거절 시 말풍선 없이 안내 문구만 띄우므로 화면에는 드러나지 않는다 |
-| I | **EC2 디스크 — 해소**: 여유 2.2G·69% (2026-09-17, apt 캐시 정리 + sparse-checkout). `.git` 1.3G 는 남아 있다. **남은 위험**: 그 과정에서 `.env` 가 지워져 2026-09-17~18 에 다시 작성했고 **재시작 검증 전이다** — 실행 중인 프로세스는 옛 값으로 돌고 있어, 새 `.env` 가 틀렸으면 다음 재시작·배포 때 서비스가 내려간다. **검증이 끝날 때까지 배포하지 않는다**(UNITY-219). 검증은 팀원이 쓰지 않는 시간에 상태 파일을 백업한 뒤 한다 |
+| ~~I~~ | ~~EC2 디스크 98%~~ — **해소** (2026-09-17~18, UNITY-219): 여유 2.2G·69% (apt 캐시 정리 + sparse-checkout). 그 과정에서 지워진 `.env`·상태 파일·`node_modules` 는 복구했고 **재시작 검증도 통과**했다(2026-09-18: DB API·Gemini·심문 상태 보존 확인). `.git` 1.3G 는 남아 있다. 경과는 `Reviews/2026-09-17_Integration_EC2SparseCheckout.md` |
+| J | **서버 코드가 `main` 보다 20여 커밋 뒤다**(2026-09-18). sparse-checkout 상태의 `git pull` 은 아직 실측하지 않았다 — 다음 배포는 백업을 먼저 하고 확인하며 진행한다. `JWT_SECRET` 을 2026-09-18 에 새 값으로 넣었으므로 그 전에 발급된 로그인 토큰은 재시작 뒤 무효다(지금은 토큰을 검증하는 API 가 없어 영향 없음) |
 
 ---
 **관련 문서**: `100_game_design.md` · `202_interrogation.md` · `203_suspect_items.md` · `204_rooms_notebook.md` · `201_common.md` · `207_suspect_prompt_rules.md` · `Specs/Interrogation_Engine_v2.md` · `Specs/Interrogation_Client_v2.md` · `Specs/Evidence_Per_Session.md`
