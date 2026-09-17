@@ -1,6 +1,10 @@
+---
+task: UNITY-211
+role: S2
+---
 # 명세: 심문 증거 제출 제한을 세션당 1회로 변경 (서버)
 
-- 작성: `[브레인] CrimeScene` 세션, 2026-09-15
+- 작성: `[브레인] CrimeScene` 세션, 2026-09-15. **개정 2026-09-17**: front matter 추가, 현재 코드(`origin/main` `648303a`)와 대조해 3장(`api.test.js` 추가)·4-3(거절 문구)·7장(초기화 절차)·9장(보고서 이름)을 고쳤다
 - 계획 항목 **T** (`Docs/Planning/Plan_Presentation_2026-10-27.md` 1-2, 2-1), Jira **UNITY-211**
 - 담당: 정서윤 / 1주차(~9/21)
 - 범위: **`Server/` 만.** 클라이언트는 이 명세에 포함하지 않는다 (8장 참조)
@@ -40,6 +44,7 @@
 | `Server/lib/state.js` | 초기 상태, 병합 기본값 |
 | `Server/index.js` | 세션 시작 시 초기화, 거절 메시지 문구 |
 | `Server/test/state.test.js` | 상수 import 갱신 |
+| `Server/test/api.test.js` | 상수 import 갱신(7행)과 기대값 3곳(69·161·446행 근처). 세션 시작 직후는 `EVIDENCE_PER_SESSION`, 세션 밖은 0 |
 | `Server/test/` (신규 또는 기존 파일에 추가) | 세션 경계 회귀 테스트 |
 
 이 목록 밖의 파일은 고치지 않는다. 특히 `Assets/` 아래는 건드리지 않는다.
@@ -86,9 +91,9 @@ const updated = await store.update(id, s => {
 
 **세션 종료 핸들러**(`createEndHandler`)에서 `s.questions_left = 0` 옆에 `s.evidence_left = 0` 을 추가한다. 5장 규칙대로 비활성 세션의 표시값을 0 으로 맞춘다.
 
-**거절 메시지**: 199~220행의 거절 분기에서 `rejectReason: "NO_EVIDENCE_LEFT"` 일 때의 문구를 "이번 세션에는 증거를 더 제출할 수 없습니다." 로 바꾼다. `rejectReason` 값 자체는 바꾸지 않는다(클라이언트가 볼 수 있다).
+**거절 분기**(199~220행): 응답 본문은 용의자 대사 `suspect.rejectReply` 이고 서버에 별도 안내 문구가 없다(2026-09-17 확인). **응답 모양과 `rejectReason` 값은 바꾸지 않는다** — 안내 문구는 클라이언트가 `rejectReason` 으로 띄운다(PR #118). 고칠 것은 200행 로그의 "횟수 소진" 을 "세션 횟수 소진" 으로 바꾸는 것뿐이다.
 
-**import** 를 `EVIDENCE_PER_SESSION` 으로 바꾼다.
+**import**: `index.js` 는 현재 이 상수를 import 하지 않는다. `QUESTIONS_PER_SESSION` 을 가져오는 import 에 `EVIDENCE_PER_SESSION` 을 추가한다.
 
 ### 4-4. 응답 필드
 
@@ -128,7 +133,7 @@ const updated = await store.update(id, s => {
 
 1. `cd Server && npm test` — 전 테스트 통과, 실패 0
 2. 로컬 기동 후 수동 확인 (배포 서버가 아니라 로컬에서)
-   - `POST /api/reset-tension` (본문 없이) → 전체 초기화
+   - `POST /api/reset-tension {"suspect_id":"beautiful"}` → 그 용의자 초기화 (본문이 비면 400 이다. 4-2 참조)
    - `POST /api/interrogation/start {"suspect_id":"beautiful"}` → `evidence_left: 1`
    - `POST /api/chat {"suspect_id":"beautiful","is_item":true,"item_id":"yearbook","message":"이건 뭐죠"}` → 정상 응답, `evidence_left: 0`
    - 같은 호출 반복 → `evidenceRejected: true`, `questions_left` 변화 없음
@@ -151,7 +156,7 @@ const updated = await store.update(id, s => {
 
 ## 9. 보고
 
-`Docs/Reviews/2026-09-15_S2_EvidencePerSession.md` 로 남긴다. 포함할 것:
+`Docs/Reviews/<작업한 날짜>_S2_EvidencePerSession.md` 로 남긴다. 포함할 것:
 
 - 변경 파일 목록과 `git diff --stat`
 - `npm test` 결과 (통과 수)
