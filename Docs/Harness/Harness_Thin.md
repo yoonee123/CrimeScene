@@ -187,11 +187,12 @@
 | 정보 | 어디 | 누가 쓰나 | git |
 |---|---|---|---|
 | **정적** — 작업 id, 역할, 의존(`depends_on`), 통합 묶음(`integration_group`) | 그 작업의 명세 `Docs/Specs/<모듈>.md` **front matter** | 브레인 (명세를 쓸 때) | 추적 |
-| **동적** — 현재 상태, 누가·어느 워크트리에서·언제, 이력 | **메인 트리** `.claude/task_state.json` | 각 역할이 `task_guard.py` 로 | 미추적(`.gitignore`) |
+| **동적** — 현재 상태, 누가·어느 워크트리에서·언제, 이력 | **git 공용 폴더** `<메인 트리>/.git/task_state.json` | 각 역할이 `task_guard.py` 로 | git 밖(추적·stash·clean·브랜치 전환과 무관) |
 
 - 편집 허용 범위는 명세 본문의 "편집 허용 파일"과 저장소 `CLAUDE.md` 3절이 이미 갖고 있으므로 front matter 에 다시 적지 않는다.
 - 작업 id 는 `[A-Z]+-\d+`. **Jira 키가 있으면 그것을 쓴다**(`UNITY-220`). 두 번째 번호 체계를 만들지 않는다.
-- 상태 파일은 워크트리마다 따로 두지 않는다. 훅이 `git rev-parse --git-common-dir` 로 메인 트리를 찾아 **모든 워크트리가 같은 파일**을 읽고 쓴다(`git_guard.py` 의 `main_tree()` 와 같은 방법). 추적하지 않으므로 브랜치·PR 과 충돌하지 않는다.
+- 상태 파일은 워크트리마다 따로 두지 않는다. `git rev-parse --git-common-dir` 가 가리키는 폴더(모든 워크트리가 공유하는 `.git`)에 두어 **모든 워크트리가 같은 파일**을 읽고 쓴다. git 이 관리하지 않는 자리라 브랜치·PR·`.gitignore` 와 얽히지 않는다.
+- **작업 트리에 두지 않는 이유 (2026-09-17 실제 발생).** 첫 구현은 메인 트리 `.claude/task_state.json`(미추적)에 뒀다. S2 가 UNITY-215 를 IMPLEMENTED 로 올린 지 몇 시간 뒤, 사용자가 GitHub Desktop 으로 메인 트리 브랜치를 두 번 바꾸자 파일이 사라지고 작업이 READY 로 되돌아갔다. 작업 트리의 미추적 파일은 stash·discard·clean 의 대상이고, `.gitignore` 줄도 그 줄이 없는 옛 브랜치로 가면 효력이 없다. `.git/` 안은 어느 것의 대상도 아니다.
 - front matter 는 YAML 부분집합만 쓴다(`key: value`, `key: [a, b]`, `key:` 아래 `- a`). 파서는 표준 라이브러리로 30줄이다.
 
 ```
@@ -260,4 +261,4 @@ READY 를 저장하지 않는 이유: 의존 상태에서 계산되므로 저장
 
 ### 8-6. 바뀌지 않는 것
 
-역할 4종, 결정 경계, 7단계, Git·PR·머지 규칙, deny 두 층, `git_guard.py`, 문서 위치. 추가되는 파일은 `~/.claude/hooks/task_guard.py`(+tests), 메인 트리 `.claude/task_state.json`(미추적), `.gitignore` 한 줄, 홈 `settings.json` 훅 등록 두 줄뿐이다.
+역할 4종, 결정 경계, 7단계, Git·PR·머지 규칙, deny 두 층, `git_guard.py`, 문서 위치. 추가되는 파일은 `~/.claude/hooks/task_guard.py`(+tests), `.git/task_state.json`(git 밖), 홈 `settings.json` 훅 등록 두 줄뿐이다. 저장소에 추적 파일은 하나도 늘지 않는다.

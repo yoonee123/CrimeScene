@@ -27,7 +27,7 @@ role: S2
 | 파일 | `~/.claude/hooks/task_guard.py` 하나. 표준 라이브러리만. `git_guard.py` 와 분리 |
 | 동작 조건 | cwd 의 저장소(현재 트리 또는 메인 트리)에 `.claude/guard.json` 이 있을 때만. 없으면 조용히 exit 0 |
 | 정적 정보 | `<저장소 루트>/Docs/Specs/*.md` 의 front matter (`guard.json` 에 `"specs_dir"` 가 있으면 그 경로) |
-| 동적 정보 | `<메인 트리>/.claude/task_state.json`. 메인 트리는 `git rev-parse --path-format=absolute --git-common-dir` 의 부모 |
+| 동적 정보 | `<git 공용 폴더>/task_state.json` — `git rev-parse --path-format=absolute --git-common-dir` 그 자체(보통 `<메인 트리>/.git`). 작업 트리에 두지 않는다(11장 C1) |
 | 인터페이스 | CLI 4개(`status`·`start`·`set`·`reset`) + 훅 2개(`--notice`, PreToolUse Bash G-task) |
 | 출력 | 사람이 읽는 한 줄 판정(`ALLOW`/`BLOCKED`/`DENY`/`DEPENDENCY_CYCLE`) + 이유. 거부는 exit 2 |
 | 실패 | 훅 안의 예외는 통과(exit 0, stderr 에 `[task] 훅 오류(통과)`). CLI 의 예외는 exit 1 |
@@ -156,7 +156,7 @@ exit 2. id 가 없거나 명세에 없는 id 면 통과. `gh` 실패는 통과. 
 
 ## 7. 크기·품질
 
-- 약 250줄 이하, 함수 단위로 나눈다(`load_specs`, `load_state`, `save_state`, `derive`, `find_cycle`, `cmd_status`, `cmd_start`, `cmd_set`, `cmd_reset`, `notice`, `pre_tool_use`, `main`).
+- 약 400줄 이하(처음엔 250 으로 적었으나 2026-09-17 판정 D1 로 완화), 함수 단위로 나눈다(`load_specs`, `load_state`, `save_state`, `derive`, `find_cycle`, `cmd_status`, `cmd_start`, `cmd_set`, `cmd_reset`, `notice`, `pre_tool_use`, `main`).
 - 모든 판정 문장은 위 형식 그대로. 첫 줄은 항상 `ALLOW`/`BLOCKED`/`DENY`/`DEPENDENCY_CYCLE` 중 하나.
 - Windows 경로(`\`)와 Git Bash 경로(`/c/…`) 둘 다 `norm()` 으로 맞춘다. `git_guard.py` 의 `norm`·`main_tree` 를 복사해 써도 된다(공유 모듈은 만들지 않는다 — 파일 하나가 원칙).
 
@@ -186,6 +186,7 @@ exit 2. id 가 없거나 명세에 없는 id 면 통과. `gh` 실패는 통과. 
 | 18 | guard.json 없는 저장소에서 CLI·훅 | 아무것도 안 하고 exit 0 |
 | 19 | 워크트리에서 `start` 뒤 메인 트리에서 `status` | 같은 상태 파일을 본다(RUNNING 표시) |
 | 20 | 다른 워크트리에서 IMPLEMENTED 시도 / RUNNING 인 작업 재 `start` / G-task: IMPLEMENTED 작업의 PR 머지 | 셋 다 거부, VERIFIED 뒤 G-task 통과 |
+| 21 | 메인 트리에서 `git stash push -u -m t`·브랜치 전환 뒤 `status` / `git status --porcelain` | 상태가 그대로이고, 상태 파일이 porcelain 출력에 나오지 않는다(C1) |
 
 18·19·20 이 명세 10장의 "기존 permissions 정책과 충돌 없음·워크플로 정상·docs PR 정상" 에 해당한다.
 
@@ -199,11 +200,11 @@ python ~/.claude/hooks/task_guard.py start UNITY-215 --role S2
 python ~/.claude/hooks/task_guard.py set UNITY-215 IMPLEMENTED --role S2 --note "Docs/Reviews/2026-09-17_S2_TaskGuard.md"
 ```
 
-출력 원문을 보고서에 붙인다. 이때 메인 트리에 `.claude/task_state.json` 이 생긴다(미추적, 정상). `.gitignore` 에 아직 줄이 없어 `git status` 에 보이지만 커밋하지 않는다.
+출력 원문을 보고서에 붙인다. 이때 `.git/task_state.json` 이 생긴다(git 밖이라 `git status` 에 보이지 않는다).
 
 ## 10. 보고서 (`Docs/Reviews/2026-09-17_S2_TaskGuard.md`)
 
-파일별 줄 수, 테스트 20건 결과 원문, 9장 출력 원문, 설계 8장과 다르게 한 곳(있으면 이유), 통합 세션에 넘길 것: 홈 `settings.json` 등록 두 줄(아래), `.gitignore` 한 줄 `.claude/task_state.json`.
+파일별 줄 수, 테스트 20건 결과 원문, 9장 출력 원문, 설계 8장과 다르게 한 곳(있으면 이유), 통합 세션에 넘길 것: 홈 `settings.json` 등록 두 줄(아래). `.gitignore` 는 건드리지 않는다(C1 로 필요 없어졌다).
 
 ```json
 "PreToolUse": [{ "matcher": "Bash|PowerShell", "hooks": [
@@ -213,3 +214,10 @@ python ~/.claude/hooks/task_guard.py set UNITY-215 IMPLEMENTED --role S2 --note 
   { "type": "command", "command": "python C:/Users/User/.claude/hooks/git_guard.py --notice", "timeout": 5 },
   { "type": "command", "command": "python C:/Users/User/.claude/hooks/task_guard.py --notice", "timeout": 5 } ] }]
 ```
+
+## 11. 브레인 판정 (2026-09-17, S2 보고 `Docs/Reviews/2026-09-17_S2_TaskGuard.md` 에 대해)
+
+- **D1~D12 전부 채택.** D1(379줄): 함수 최대 34줄로 잘게 나뉘어 있고 250 은 브레인의 추정치였다 — 줄이지 않는다. D2(명세는 현재 트리에서 읽음): 채택, 부작용(트리마다 그래프가 다르게 보일 수 있음)은 D9 의 `(no spec)` 표시로 드러난다. D3~D12: 명세의 빈칸을 같은 틀로 채운 것이라 그대로 명세로 삼는다. D11 의 논리(READY 끼리는 서로 의존일 수 없다)는 옳다.
+- **C1 (변경 요청, 재작업).** 상태 파일 위치를 메인 트리 `.claude/task_state.json` 에서 **git 공용 폴더 `task_state.json`** 으로 옮긴다. 근거: 첫 실행 뒤 몇 시간 만에 사용자의 GitHub Desktop 브랜치 전환으로 상태 파일이 사라져 UNITY-215 가 READY 로 되돌아갔다(설계 8-1). 바꿀 곳은 `state_path()` 와 `status` 머리줄, 테스트 19 의 경로 기대값, 새 테스트 21. `.gitignore` 작업은 없어진다.
+- 재작업 절차: 상태가 사라졌으므로 S2 가 같은 워크트리에서 `start UNITY-215 --role S2` 부터 다시 한다(정상 경로). 끝나면 보고서에 "## 7. 재작업 C1" 절을 덧붙이고 `set … IMPLEMENTED`.
+

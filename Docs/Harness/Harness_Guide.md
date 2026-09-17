@@ -87,7 +87,7 @@ gh pr merge <번호> --merge --delete-branch --admin
 # 안전장치가 있는 곳
 ~/.claude/settings.json          permissions.deny (공통) + 훅 등록
 ~/.claude/hooks/git_guard.py     훅 본체 (상태 없음)
-~/.claude/hooks/task_guard.py    작업 그래프·상태 (상태 파일: 메인 트리 .claude/task_state.json)
+~/.claude/hooks/task_guard.py    작업 그래프·상태 (상태 파일: <메인 트리>/.git/task_state.json)
 <저장소>/.claude/settings.json   permissions.deny (프로젝트)
 <저장소>/.claude/guard.json      기본 브랜치, Claude 가 머지하면 안 되는 경로
 ```
