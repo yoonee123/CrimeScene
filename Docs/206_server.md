@@ -173,7 +173,7 @@ npm start        # node server.js, PORT 기본 3000
 | A | `users` 테이블 없음 → 회원가입·로그인 실패 (UNITY-6) |
 | ~~B~~ | ~~클라이언트가 409 를 통신 에러로 표시~~ — **해결 (2026-09-16, PR #118).** 8번째 답변 직후 `이 세션의 질문을 모두 사용했습니다.`, 세션 소진 시 `이 용의자는 더 이상 심문할 수 없습니다.` 를 안내 영역에 띄우고 입력을 잠근다 |
 | C | 클라이언트가 `/api/accuse` 를 부르지 않는다 → 체포·엔딩 미연결 (UNITY-71) |
-| D | `items.item_id` 의 `fire extinguisher` 공백 (UNITY-195) |
+| ~~D~~ | ~~`items.item_id` 의 `fire extinguisher` 공백~~ — **해소** (2026-09-17 확인: DB 값이 `fire_extinguisher`) |
 | E | `EVIDENCE_TIERS` 가 서버 상수 — DB 이관 시 이중 소스 주의 |
 | F | HTTP 평문. 로그인 토큰이 평문으로 오간다 (발표 후 과제) |
 | G | 같은 세션에 증거 요청이 **동시에** 오면 둘 다 수락될 수 있다(횟수 검사와 갱신 사이에 LLM 대기가 낀다. 질문 횟수·긴장도에도 같은 경합). 클라이언트는 `ChatManager` 의 `isProcessing` 가드로 응답 대기 중 재전송을 막고 있어 우리 클라이언트 경로로는 나지 않는다. 서버 직렬화는 발표 범위 밖 (`Reviews/2026-09-17_S3_EvidencePerSession.md` F1) |

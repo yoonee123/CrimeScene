@@ -22,7 +22,7 @@
 - 탭 = `RoomContentMapping` 목록(인스펙터). 각 항목: `roomId`, 페이지 오브젝트, 슬롯 부모, 큰 흰 배경, 상세 패널(이름·설명·아이콘), 서브 팝업(이름·설명·아이콘·큰 이미지·열기/닫기 버튼)
 - `room_id` 매칭은 대소문자 무시, `room_` 접두어 유무 무시
 - 아이템 → 방 배정은 `GetRoomIdFromItemId` switch (`100_game_design.md` 4.2 표). ⚠ DB `room_id` 가 있으므로 switch 대신 DB 값을 쓰는 방향 검토
-- 상세 패널 요약문은 코드 안 switch (`case "alimony": …` 23건). ⚠ DB `desc_after` 와 역할 분담 확인, 캐릭터 이름(박미녀·홍기자·오원장·하백조) 을 서버 이름과 통일
+- 상세 패널 요약문은 코드 안 switch (`case "alimony": …` 23건). DB `desc_after` 의 앞부분을 줄인 문장이며 `item_id` 23개와 인물명은 DB 와 일치한다(2026-09-17 확인). 방 배치는 DB `room_id` 로 거른다 — 방은 `room_stay`·`room_keep`·`room_lodging`·`room_panel`·`room_press` 5곳이다 (`100_game_design.md` 4장)
 - 아이콘 매핑: `iconMappings[]`(matchKey → Sprite). `Resources/ItemIcons` 와 중복 경로 (⚠ 하나로)
 - 획득 상태 `acquiredItemIds` 는 현재 **서버 응답의 전체 아이템을 획득으로 간주**한다. `AcquireItem` 호출부 없음 → 탐색으로 획득하는 흐름 ⚠ 미구현
 
@@ -44,7 +44,7 @@ DoorController: 거리 ≤ openDistance && interactText 활성 && M → 문 열�
 | M4 | `MouseInteractor1.cs` 파일명/클래스명 불일치 | 파일명을 `MouseInteractor.cs` 로 (에디터에서 rename, guid 유지). `CanvasMouseController` 와 기능 중복 정리 |
 | M6 | 최상위 `ItemData/ItemResponse` 가 Jiho 중첩 DTO 와 이름 충돌. `item_icon` 필드는 서버가 주지 않음, `is_takeable` 누락, 빈 목록을 실패로 취급 | 공용 DTO |
 | M7 | 서버 주소 하드코딩 | `ServerConfig` |
-| L3 | `"fire extinguisher"`(공백) vs `fire_extinguisher` | 언더스코어로 통일 |
+| ~~L3~~ | ~~`"fire extinguisher"`(공백) vs `fire_extinguisher`~~ — **해소** (2026-09-17 확인, DB·클라이언트 모두 언더스코어) | — |
 | L3 | `Stopwatch.timerText` 자동 탐색 실패 시 매 프레임 NRE | null 가드 |
 
 ## 5. 테스트 체크리스트

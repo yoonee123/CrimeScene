@@ -1,7 +1,7 @@
 # SUMMARY — 프로젝트 요약
 
 > **제목**: CrimeScene (⚠ 확인 필요: 정식 제목. `ProjectSettings.productName` 은 아직 "My project")
-> **한 줄 컨셉**: 미인대회 살인사건의 수사관이 되어 현장 4곳에서 증거를 모으고, AI 로 연기하는 용의자 5명을 심문해 긴장도를 끌어올려 진범의 자백을 받아낸다.
+> **한 줄 컨셉**: 미인대회 살인사건의 수사관이 되어 현장 5곳에서 증거를 모으고, AI 로 연기하는 용의자 5명을 심문해 긴장도를 끌어올려 진범의 자백을 받아낸다.
 
 ## 기본 정보
 
@@ -42,7 +42,7 @@
 - **긴장도**: 시작 10. 질문마다 Gemini 가 압박 점수 0~20 부여(최소 5, 날카로운 질문 15). 유효 증거 +20 / 무효 증거 −5. 100 도달 시 `caseResolved` (`100_game_design.md` 5장)
 - **감정 6종** `normal / smirk / sad / nervous / angry / panic` → `Suspect.controller` 의 `EmotionIndex` 0~5
 - **BPM**: 긴장도 → 65~160 bpm 곡선 (서버·클라이언트 동일 식), 하트 아이콘 박동
-- **증거 23종**: DB `items` 테이블, 아이콘 `Resources/ItemIcons/<item_id>.png`, 4개 방에 배치 (`100_game_design.md` 4장)
+- **증거 23종**: DB `items` 테이블, 아이콘 `Resources/ItemIcons/<item_id>.png`, 5개 방에 배치 (`room_stay`·`room_keep`·`room_lodging`·`room_panel`·`room_press`, `100_game_design.md` 4장)
 
 ## 현재 구현 상태 (2026-09-09)
 
