@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
-    QUESTIONS_PER_SESSION, SESSIONS_PER_SUSPECT,
+    QUESTIONS_PER_SESSION, SESSIONS_PER_SUSPECT, EVIDENCE_PER_SESSION,
     clampPressure, guardPressure, evidenceDelta, applyTurn, rollLeak, tensionToBpm, bpmForTurn
 } from "./lib/tension.js";
 import { createStateStore } from "./lib/state.js";
@@ -134,6 +134,7 @@ export function createStartHandler({ store, pool, logger = console }) {
                 s.sessions_used += 1;
                 s.session_active = true;
                 s.questions_left = QUESTIONS_PER_SESSION;
+                s.evidence_left = EVIDENCE_PER_SESSION;
                 s.session_start_tension = s.tension;
             });
             await syncChatCount({ pool, logger, tag: "start" }, id, updated.sessions_used);
@@ -159,6 +160,7 @@ export function createEndHandler({ store, logger = console }) {
             const updated = await store.update(id, s => {
                 s.session_active = false;
                 s.questions_left = 0;
+                s.evidence_left = 0;
             });
             logger.log(`[end] ${id}: 세션 종료, 긴장도 ${updated.tension}`);
             res.json({ success: true, ended: true, ...summarizeState(updated) });
@@ -197,7 +199,7 @@ export function createChatHandler({ store, generate, random = Math.random, logge
                 const normalizedItem = itemId.toLowerCase();
                 const reused = state.used_item_ids.some(u => String(u).toLowerCase() === normalizedItem);
                 if (state.evidence_left <= 0 || reused) {
-                    logger.log(`[chat] ${id}: 증거 거절 (${itemId}) ${reused ? "재제출" : "횟수 소진"}`);
+                    logger.log(`[chat] ${id}: 증거 거절 (${itemId}) ${reused ? "재제출" : "세션 횟수 소진"}`);
                     return res.json({
                         success: true,
                         suspect_id: id,
