@@ -269,7 +269,11 @@ export function createChatHandler({ store, generate, random = Math.random, logge
                 if (leaked) s.leaked_secrets.push(nextSecret.index);
                 s.history.push({ role: "player", text: playerText, tension_after: state.tension, leaked: false, item_id: itemId || null });
                 s.history.push({ role: "suspect", text: reply, tension_after: turn.next, leaked, emotion });
-                if (s.questions_left === 0) s.session_active = false;
+                // 질문 소진 자동 종료. 세션이 끝나는 경로는 종료 핸들러와 이곳 둘이므로 표시값도 같이 0 으로 맞춘다.
+                if (s.questions_left === 0) {
+                    s.session_active = false;
+                    s.evidence_left = 0;
+                }
             });
 
             const bpm = bpmForTurn(updated.tension, leaked);

@@ -1,7 +1,8 @@
 # S2 구현 보고: 증거 제출 제한을 세션당 1회로 변경 (UNITY-211)
 
 - 작성: `[S2 Evidence_Per_Session]` 세션, 2026-09-17
-- 입력 명세: `Docs/Specs/Evidence_Per_Session.md` (origin/main `5f4a349`)
+- 입력 명세: `Docs/Specs/Evidence_Per_Session.md` (origin/main `5f4a349`, 재작업은 `312febc` 의 4-3 개정판)
+- **개정 2026-09-17 (재작업)**: 브레인이 4-3 을 채택해 명세 4-3 에 "질문 소진 자동 종료" 문단을 더했다(PR #164). 같은 브랜치에 `[Fix]` 커밋으로 반영하고 1장·2장·4-3·5장을 갱신했다
 - 브랜치: `feat/unity-211-evidence-per-session` (origin/main `5f4a349` 에서 분기)
 - 범위: `Server/` 5개 파일 + 이 보고서. `Assets/`·씬·프리팹·메타는 건드리지 않았다
 - 배포하지 않았다. 배포 서버(`15.165.65.99`)에는 요청을 보내지 않았다
@@ -14,19 +15,19 @@
 |---|---|
 | `Server/lib/tension.js` | `EVIDENCE_PER_SUSPECT = 2` 삭제, `EVIDENCE_PER_SESSION = 1` 추가(주석은 명세 4-1 그대로) |
 | `Server/lib/state.js` | 초기 상태 `evidence_left: 0`(23~24행), 병합 기본값 `0`(63행), 상수 import 제거(10행, 4장 참조) |
-| `Server/index.js` | import 에 `EVIDENCE_PER_SESSION` 추가(14행), 세션 시작 `store.update` 안에서 `s.evidence_left = EVIDENCE_PER_SESSION`(137행), 세션 종료에서 `s.evidence_left = 0`(163행), 거절 로그 "횟수 소진" → "세션 횟수 소진"(202행). 이어 가기(resumed) 분기는 손대지 않았다 |
+| `Server/index.js` | import 에 `EVIDENCE_PER_SESSION` 추가(14행), 세션 시작 `store.update` 안에서 `s.evidence_left = EVIDENCE_PER_SESSION`(137행), 세션 종료에서 `s.evidence_left = 0`(163행), 거절 로그 "횟수 소진" → "세션 횟수 소진"(202행), **질문 소진 자동 종료 경로에서도 `s.evidence_left = 0`(272~276행, 재작업)**. 이어 가기(resumed) 분기는 손대지 않았다 |
 | `Server/test/state.test.js` | 상수 import 갱신, 기대값 2곳을 0 으로, 6장 1번 테스트 추가 |
-| `Server/test/api.test.js` | 상수 import 갱신, 기대값 3곳(69·161행 → `EVIDENCE_PER_SESSION`, reset 뒤 → 0), 기존 증거 테스트 1건 재구성(4장 참조), 6장 2~7번 회귀 테스트 4건 추가 |
+| `Server/test/api.test.js` | 상수 import 갱신, 기대값 3곳(69·161행 → `EVIDENCE_PER_SESSION`, reset 뒤 → 0), 기존 증거 테스트 1건 재구성(4장 참조), 6장 2~7번 회귀 테스트 4건 추가, 4-3 자동 종료 회귀 테스트 1건 추가(재작업) |
 
 `git diff --stat origin/main` (보고서 제외):
 
 ```
- Server/index.js           |   6 +-
- Server/lib/state.js       |   7 ++-
+ Server/index.js           |  12 +++-
+ Server/lib/state.js       |   7 +-
  Server/lib/tension.js     |   6 +-
- Server/test/api.test.js   | 151 ++++++++++++++++++++++++++++++++++++++++------
+ Server/test/api.test.js   | 180 +++++++++++++++++++++++++++++++++++++++++-----
  Server/test/state.test.js |  16 ++++-
- 5 files changed, 157 insertions(+), 29 deletions(-)
+ 5 files changed, 191 insertions(+), 30 deletions(-)
 ```
 
 응답 모양, `rejectReason` 값, 필드 이름(`evidence_left`)은 바꾸지 않았다. `used_item_ids`·`SESSIONS_PER_SUSPECT`·`QUESTIONS_PER_SESSION`·증거 등급·긴장도 공식·누설 주사위도 그대로다.
@@ -38,14 +39,14 @@
 `cd Server && npm test` (`node --test test/*.test.js`, Node 는 워크트리에서 `npm ci` 후 실행):
 
 ```
-ℹ tests 60
-ℹ pass 60
+ℹ tests 61
+ℹ pass 61
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ```
 
-변경 전 55건 → 60건(신규 5건). 명세 6장 항목과 테스트의 대응:
+변경 전 55건 → 61건(신규 6건: 첫 커밋 5건 + 재작업 1건). 명세 6장 항목과 테스트의 대응:
 
 | 6장 | 테스트 | 파일 |
 |---|---|---|
@@ -54,6 +55,7 @@
 | 4 | `증거 세션 단위 4: 같은 세션의 두 번째 증거는 NO_EVIDENCE_LEFT 거절, 질문·긴장도·상태 불변` (Gemini 호출 수가 늘지 않는 것, 저장 상태 `deepEqual` 포함) | `api.test.js` |
 | 5·6 | `증거 세션 단위 5·6: 종료하면 0, 두 번째 세션에서 다시 1, 1차 세션 증거는 ITEM_ALREADY_USED` (대소문자 다른 `YearBook` 으로 재제출, 거절 뒤 다른 증거는 제출 가능) | `api.test.js` |
 | **7** | `증거 세션 단위 7: 활성 세션 중 start 재호출(resumed)은 evidence_left 를 되살리지 않는다` (`/api/interrogation/start` 와 별칭 `/api/suspects/interrogate` 둘 다, 그 뒤 증거 제출이 여전히 거절되는 것까지) | `api.test.js` |
+| 4-3 (재작업) | `증거 세션 단위: 증거 없이 질문을 소진해 자동 종료되면 evidence_left 0 (chat 응답·state 조회)` (마지막 질문 전까지는 1, 마지막 `/api/chat` 응답과 `GET /api/interrogation/state/reporter` 가 0, 다음 세션은 다시 1) | `api.test.js` |
 
 ---
 
@@ -123,13 +125,16 @@ POST /api/interrogation/start {"suspect_id":"swan"}
 
 무관 증거로 긴장도가 실제로 **내려가는** 경로(옛 기대값 30)는 이 테스트에서 더는 확인되지 않는다. 공식 자체는 `tension.test.js` 의 `evidenceDelta`·`applyTurn` 단위 테스트가 덮고 있다.
 
-### 4-3. (고치지 않음, 판단 요청) 질문 소진으로 **자동 종료**된 세션의 `evidence_left`
+### 4-3. 질문 소진으로 **자동 종료**된 세션의 `evidence_left` — 브레인 채택(2026-09-17), 반영함
 
-명세 2장 5번은 "비활성 세션의 `evidence_left` 는 표시용으로 0" 이고, 4-3 은 그 처리를 `createEndHandler` 에만 지시한다. 그런데 세션이 끝나는 경로가 하나 더 있다: `Server/index.js:272` — `/api/chat` 에서 `questions_left` 가 0 이 되면 `session_active = false` 로 자동 종료한다. 이 경로는 `evidence_left` 를 건드리지 않으므로, **증거를 한 번도 안 내고 질문 8개를 다 쓰면** 마지막 `/api/chat` 응답과 이후 `GET /api/interrogation/state` 가 `session_active: false, evidence_left: 1` 을 돌려준다.
+처음 보고한 내용: 세션이 끝나는 경로가 `createEndHandler` 말고 하나 더 있다. `/api/chat` 에서 `questions_left` 가 0 이 되면 `session_active = false` 로 자동 종료하는데, 이 경로는 `evidence_left` 를 건드리지 않아 **증거를 한 번도 안 내고 질문 8개를 다 쓰면** `session_active: false, evidence_left: 1` 을 돌려줬다(명세 2장 5번과 어긋남). 당시에는 명세 4-3 의 변경 목록에 없어 고치지 않고 판단을 넘겼다.
 
-- 규칙 위반은 아니다. 비활성 세션에서는 `/api/chat` 이 409 로 막히고, 다음 `start` 가 1 로 덮어쓴다
-- 다만 클라이언트가 `evidence_left` 를 그대로 표시하면(8장) 끝난 세션에 "증거 1회 남음" 이 보일 수 있다
-- 고친다면 272행을 `if (s.questions_left === 0) { s.session_active = false; s.evidence_left = 0; }` 로 바꾸는 한 줄이다. **명세 4-3 의 변경 목록에 없어 고치지 않았다.** 채택 여부는 브레인이 정한다
+판정과 반영:
+
+- 브레인이 채택해 명세 4-3 에 "질문 소진 자동 종료" 문단을 더했다(origin/main `312febc`, PR #164)
+- `Server/index.js:272~276` — 자동 종료 분기에서 `s.session_active = false` 와 함께 `s.evidence_left = 0`
+- 회귀 테스트 1건 추가(2장 표의 마지막 줄). 증거 없이 질문 8회를 소진한 마지막 `/api/chat` 응답과 그 뒤 `GET /api/interrogation/state/<id>` 의 `evidence_left` 가 0
+- 같은 판정에서 4-1(미사용 import 제거)과 4-2(기존 증거 테스트 재구성)도 채택됐다
 
 ### 4-4. 그 밖에는 명세대로다
 
@@ -148,4 +153,4 @@ POST /api/interrogation/start {"suspect_id":"swan"}
 
 ## 6. 인스펙터 연결 메모
 
-없음. 서버 전용 변경이다. 클라이언트 몫(명세 8장)은 UNITY-196 에서 다루며, 거기에 전달할 추가 사실은 3장 A 의 **거절 사유 우선순위**(같은 item 반복은 `ITEM_ALREADY_USED`)와 4-3 이다.
+없음. 서버 전용 변경이다. 클라이언트 몫(명세 8장)은 UNITY-196 에서 다루며, 거기에 전달할 추가 사실은 3장 A 의 **거절 사유 우선순위**(같은 item 반복은 `ITEM_ALREADY_USED`)다. 4-3 은 서버에서 해결돼 클라이언트는 끝난 세션의 `evidence_left` 를 0 으로 받는다.

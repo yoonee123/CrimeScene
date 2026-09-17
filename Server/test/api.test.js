@@ -367,6 +367,35 @@ test("증거 세션 단위 5·6: 종료하면 0, 두 번째 세션에서 다시 
     } finally { await s.close(); }
 });
 
+// 명세 4-3 질문 소진 자동 종료: 증거를 안 내고 질문을 다 써도 끝난 세션의 evidence_left 는 0 이다.
+test("증거 세션 단위: 증거 없이 질문을 소진해 자동 종료되면 evidence_left 0 (chat 응답·state 조회)", async () => {
+    const s = await startServer();
+    try {
+        await s.call("POST", "/api/interrogation/start", { suspect_id: "reporter" });
+        let last;
+        for (let i = 0; i < QUESTIONS_PER_SESSION; i++) {
+            last = await s.call("POST", "/api/chat", { suspect_id: "reporter", message: `질문 ${i}` });
+            assert.equal(last.status, 200);
+            // 마지막 질문 전까지는 증거 횟수가 남아 있다
+            if (i < QUESTIONS_PER_SESSION - 1) assert.equal(last.body.evidence_left, 1);
+        }
+        assert.equal(last.body.questions_left, 0);
+        assert.equal(last.body.session_active, false);
+        assert.equal(last.body.evidence_left, 0);
+
+        const g = await s.call("GET", "/api/interrogation/state/reporter");
+        assert.equal(g.status, 200);
+        assert.equal(g.body.session_active, false);
+        assert.equal(g.body.evidence_left, 0);
+        assert.equal(g.body.state.evidence_left, 0);
+        assert.deepEqual(g.body.state.used_item_ids, []);
+
+        // 다음 세션은 다시 1
+        const st2 = await s.call("POST", "/api/interrogation/start", { suspect_id: "reporter" });
+        assert.equal(st2.body.evidence_left, 1);
+    } finally { await s.close(); }
+});
+
 // 이 변경의 핵심 회귀 지점: 이어 가기(resumed)는 store.update 를 타지 않으므로 증거 횟수가 되살아나면 안 된다.
 test("증거 세션 단위 7: 활성 세션 중 start 재호출(resumed)은 evidence_left 를 되살리지 않는다", async () => {
     const generate = fakeGenerate();
