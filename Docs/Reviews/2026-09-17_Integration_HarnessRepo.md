@@ -157,3 +157,9 @@ CrimeScene:
 
 - `gh pr view <N> --json files` 는 base 가 바뀐 직후(앞 PR 머지 직후) 옛 파일 목록을 돌려줄 수 있다. 범위 확인은 `git diff --stat origin/main...<브랜치>` 나 compare API 가 정확하다. 다음 통합 지시서에서 "머지 뒤 재확인" 명령을 이쪽으로 적는 것을 권한다
 - `git switch -c <브랜치> origin/main` 은 upstream 을 `origin/main` 으로 잡는다. 푸시는 `git push -u origin <브랜치>` 로 이름을 명시했다
+
+## 후속 (같은 날, 보고서 PR #156 머지 뒤 사용자 결정)
+
+- **팀원 원격 브랜치 두 개 삭제** — 사용자가 채팅에서 지우라고 승인했다. 삭제 직전 둘 다 origin/main 에 포함됨을 다시 확인: `origin/Design-chat-ui`(`c124ceb`), `origin/fix/notebook-inventory`(`b8b4d19`). `git push origin --delete Design-chat-ui fix/notebook-inventory` 성공. 위 C 표의 "남김"은 이것으로 해소됐다. 다른 팀원 브랜치는 건드리지 않았다
+- **Portfolio 는 범위에서 뺀다** — 사용자 결정: Portfolio 는 별개의 폴더이고 **자체 규약으로만** 돌린다. 위 `## 문서 영향` 1번(Portfolio `CLAUDE.md` 의 하네스 참조 확인)은 **할 일이 아니다.** 하네스 저장소 경로로 돌릴 필요도, Portfolio 브레인 세션에 전달할 필요도 없다. (통합 시점에 그 파일에는 하네스 참조가 실제로 없었다)
+- 보고서 PR 은 #156(`edb1c46`)
