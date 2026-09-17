@@ -1,0 +1,177 @@
+# 하네스 재설정: 얇은 구성 (2026-09-17)
+
+- 작성: `[브레인] CrimeScene` 세션. 결정 근거는 1장, 확정 구성은 3·4장
+- 이 문서가 **하네스 정본**이다. `Harness_Session_Rules.md`(역할 훅 명세), `Harness_Core_Portable.md`(1단계), `Harness_UserScope_Hooks.md`(4단계)는 **폐기됐다.** 역사 기록으로만 남긴다
+- 근거: Claude Code 공식 문서 `permissions`·`settings`·`hooks` (2026-09-17 확인, v2.1.268)
+
+---
+
+## 1. 왜 재설정했나
+
+2026-09-16 하루 동안 하네스 때문에 막힌 것과 하네스가 막아 준 것을 세어 봤다.
+
+| 막힌 일 (비용) | 원인 |
+|---|---|
+| 브레인이 편집 중 R0 로 두 번 차단 (세션 재시작·cwd 이동) | 트리당 역할 파일 |
+| 칩 세션 3개가 첫 메시지 역할을 기록하지 못함 | 역할 선언 훅 |
+| 브레인이 칩을 띄우다 R4 차단 | 역할 파일이 메인 트리 기준 |
+| S3 가 커밋을 못 해 보고서를 따로 회수 | G7 역할별 git 권한 |
+| 통합 세션이 R3 차단, 다음 코드 통합은 G8 차단 예정 | 훅이 통합 명세 경로를 파싱 (문서 이동으로 깨짐) |
+| 폰트 에셋 되돌리기가 C1 차단 | `.asset` 판정 |
+| 브레인의 문서 작업이 G1 오탐으로 차단 (문자열 안 `git stash`) | 셸 명령 파싱 |
+| 훅 한 번 고치는 데 S2→S3→통합→머지→정리 | 2,000줄·테스트 76개 |
+
+| 막아 준 일 (가치) | 규칙 |
+|---|---|
+| 브레인이 씬 포함 PR 을 머지하려던 것 2회 | G6 머지 범위 |
+| 브레인의 `git branch -D` | G5 |
+
+**비용의 대부분이 역할 추적 장치에서 나왔고, 가치는 되돌릴 수 없는 사고를 막는 몇 개 규칙에서 나왔다.** 한편 실제로 결함을 잡아낸 것은 훅이 아니라 **S3 검증**이었다 — 프리팹 함정, `NoticeBox` 충돌, 워크트리 판정 후퇴 전부.
+
+**결론**: 역할 추적을 버리고, 되돌릴 수 없는 사고만 기계로 막는다. 역할 규율은 규약 문서와 칩 문구로 지킨다.
+
+## 2. 원칙
+
+1. **막을 수 있는 것만 막는다.** Claude Code 내장 `permissions.deny` 로 되는 것은 전부 그것으로 한다. 훅은 deny 로 표현할 수 없는 것에만 쓴다
+2. **상태를 갖지 않는다.** 역할 파일, 세션 파일, 잠금 파일, 로그 파일을 만들지 않는다. 훅이 판단에 필요한 것은 그 자리에서 `git` 에 물어본다
+3. **공통은 사용자 홈에, 프로젝트 값은 저장소에.** 규약 문서와 같은 경계다. `permissions` 배열과 `hooks` 는 **두 층이 합쳐진다** (공식 문서: "Across non-managed scopes Claude Code merges the arrays as usual", 훅은 "merge across settings levels rather than replacing")
+4. **deny 는 항상 이긴다.** "Rules are evaluated in order: deny, then ask, then allow." allow 로 deny 에 예외를 낼 수 없다. 그러니 deny 는 정말 막아야 하는 것만 적는다
+
+## 3. 확정 구성
+
+### 3-1. 사용자 홈 `~/.claude/settings.json` — 모든 프로젝트
+
+```json
+"permissions": {
+  "deny": [
+    "Bash(git push --force *)", "Bash(git push -f *)", "Bash(git push --force-with-lease *)",
+    "Bash(git reset --hard *)", "Bash(git clean -f *)", "Bash(git stash)", "Bash(git stash pop *)",
+    "Bash(rm -rf *)",
+    "PowerShell(git push --force *)", "PowerShell(git push -f *)", "PowerShell(git reset --hard *)",
+    "PowerShell(git clean -f *)", "PowerShell(Remove-Item -Recurse -Force *)",
+    "Read(//**/.env)", "Read(//**/.env.*)", "Read(//**/*.pem)", "Read(//**/*.ppk)", "Read(//**/id_rsa*)",
+    "Edit(//**/*.unity)", "Edit(//**/*.prefab)", "Edit(//**/*.meta)"
+  ]
+}
+```
+
+근거:
+
+- **`Edit(path)` deny 는 Edit·Write·NotebookEdit 을 모두 막는다** (v2.1.228+). `Write(...)` 규칙은 무시되므로 쓰지 않는다
+- **`Read(path)` deny 는 Edit·Write 도 막는다.** `.env` 는 읽기도 쓰기도 막힌다
+- **사용자 홈의 `/path` 는 `~/.claude/path` 에 고정된다.** 모든 프로젝트에 적용하려면 `//**/…` 절대 경로 글롭을 쓴다. Windows 도 POSIX 로 정규화돼 `//**/.env` 가 모든 드라이브에 걸린다
+- **`> file` 리다이렉트는 Edit deny 검사를 받는다.** `> Main_Scene.unity` 는 막힌다. `sed -i`·`cp` 는 못 막는다(5장)
+- `git stash` 는 **맨 호출만** 막는다(정확 일치). `git stash push -m` 은 허용 — 워크트리 공유 스택 사고 방지
+- `--force-with-lease` 도 막는다. 팀 저장소에서 쓸 일이 없다
+
+### 3-2. 저장소 `.claude/settings.json` — CrimeScene 값
+
+```json
+"permissions": {
+  "allow": ["Bash(gh pr merge *)", "Bash(ssh crimescene-ec2 *)", "Bash(ssh ubuntu@15.165.65.99 *)"],
+  "deny": [
+    "Edit(/Assets/Jiho/**)", "Edit(/Assets/Sleepyeon/**)", "Edit(/Assets/Yeonju/**)", "Edit(/Assets/etc/**)",
+    "Edit(/Assets/Main/**)", "Edit(/Packages/**)", "Edit(/ProjectSettings/**)", "Edit(/UserSettings/**)"
+  ]
+}
+```
+
+- 저장소 settings 의 `/path` 는 **저장소 루트**에 고정되고, **워크트리 세션에서는 그 워크트리 루트**에 고정된다(공식 문서). `.claude/worktrees/*` 안에서도 그대로 통한다
+- **`Assets/Main/**` 은 텍스트 편집을 막는 것이다.** 통합 세션은 Unity 에디터로 씬을 고치므로 Edit 도구를 쓰지 않는다. 에디터가 저장한 파일을 `git add` 하는 것은 막히지 않는다
+- 훅 등록(`hooks` 키)은 **없앤다.** `.claude/hooks/`·`harness.json`·`harness.log`·`.role`·`.session`·`roles/` 를 지운다
+- `permissions.allow` 세 줄은 그대로. 사용자가 넣은 것이다
+
+### 3-3. 훅 — 사용자 홈에 파일 하나, 상태 없음
+
+`~/.claude/hooks/git_guard.py` (약 130줄, 표준 라이브러리만). `~/.claude/settings.json` 등록:
+
+```json
+"hooks": {
+  "PreToolUse": [{ "matcher": "Bash|PowerShell",
+    "hooks": [{ "type": "command", "command": "python C:/Users/User/.claude/hooks/git_guard.py", "timeout": 15 }] }],
+  "UserPromptSubmit": [{
+    "hooks": [{ "type": "command", "command": "python C:/Users/User/.claude/hooks/git_guard.py --notice", "timeout": 5 }] }]
+}
+```
+
+훅이 하는 일 **세 가지**이고, 전부 저장소에 `.claude/guard.json` 이 있을 때만 동작한다(없으면 즉시 종료).
+
+| # | 검사 | 판단 재료 | 결과 |
+|---|---|---|---|
+| G-main | `git commit`·`git push` 를 **기본 브랜치에서**, 또는 `git push … main` | `git branch --show-current` == `guard.json.main` | 차단 (exit 2) |
+| G-merge | `gh pr merge <N>` 의 변경 파일이 **금지 경로**에 걸림 | `gh pr view N --json files` + `guard.json.merge_deny` | 차단 (exit 2) |
+| N-tree | 저장소 **메인 트리**가 기본 브랜치가 아님 | `git -C <메인 트리> branch --show-current` | 프롬프트에 **안내만** (`--notice`) |
+
+메인 트리는 `git rev-parse --git-common-dir` 의 부모로 찾는다. 경로 문자열에 의존하지 않는다(옛 하네스의 D-3 후퇴를 피한다). 복합 명령(`&&`·`;`·`|`)은 나눠서 각각 본다. 2026-09-17 임시 저장소로 11개 경우를 확인했다.
+
+`.claude/guard.json` (CrimeScene):
+
+```json
+{ "main": "main",
+  "merge_deny": ["Assets/Jiho/", "Assets/Sleepyeon/", "Assets/Yeonju/", "Assets/Main/", "Packages/", "ProjectSettings/",
+                 ".claude/", ".gitignore", "GEMINI.md", ".geminiignore"] }
+```
+
+`merge_deny` 는 **3-2 의 Edit deny 와 같은 목록 + 저장소 루트 파일**이다. 브레인이 docs PR 을 계속 자동 머지할 수 있으면서, 씬·팀원 폴더·설정이 섞인 PR 은 사용자만 머지한다 — 어제 실제로 두 번 막아 준 규칙(G6)이라 남긴다.
+
+훅 실패(타임아웃·예외)는 **통과**다. 공식 문서: exit 2 가 아니면 도구는 정상 실행. 훅이 고장 나면 조용히 열리므로 `python` 이 없는 PC 에서는 G-main·G-merge 가 동작하지 않는다.
+
+### 3-4. 규약 문서 `~/.claude/CLAUDE.md`
+
+7장(세션 규율 훅)을 이 문서 기준으로 다시 썼다. 역할 선언 절차·R/G 규칙 번호·해제 환경변수·로그를 전부 지웠다. **역할 경계는 이제 규약이지 기계가 아니다.** 2장 결정 경계와 칩 첫 줄이 유일한 장치다.
+
+## 4. 무엇이 막히고 무엇이 안 막히나
+
+| 사고 | 옛 하네스 | 새 구성 | 수단 |
+|---|---|---|---|
+| 씬·프리팹·meta 텍스트 편집 | 막음 | **막음** | Edit deny (리다이렉트 포함) |
+| 팀원 폴더·Packages·ProjectSettings 편집 | 막음 | **막음** | Edit deny (저장소) |
+| `.env`·`.pem` 읽기 | 막음 | **막음** | Read deny |
+| `push --force`·`reset --hard`·`clean -f`·`rm -rf` | 막음 | **막음** | Bash deny |
+| 맨 `git stash` | 막음 | **막음** | Bash deny |
+| 기본 브랜치 직접 커밋·푸시 | 막음 | **막음** | 훅 G-main + GitHub 룰셋 |
+| 씬·팀원 폴더·설정이 섞인 PR 머지 | 막음 | **막음** | 훅 G-merge |
+| 메인 트리가 통합 중일 때 경고 | 안내 | **안내** | 훅 N-tree |
+| 역할 미선언 세션의 편집 | 막음 | 안 막음 | 규약 |
+| 브레인이 코드 편집 | 막음 | 안 막음 | 규약 |
+| S3 가 코드 편집·커밋 | 막음 | 안 막음 | 규약 + 칩 문구 |
+| 통합 세션이 명세 밖 파일 편집 | 막음 | 안 막음 | 규약 + 통합 명세 |
+| 브레인 외 세션의 칩 배포 | 막음 | 안 막음 | 규약 |
+| 통합 명세 없는 코드 커밋 | 막음 | 안 막음 | 규약 |
+| ssh 를 통합 세션만 | 막음 | 안 막음 | 규약 |
+| `sed -i`·`cp` 로 씬 덮어쓰기 | 막음 | **못 막음** | (5장) |
+| `sh -c "git push --force"` 같은 래퍼 우회 | 막음 | **못 막음** | (5장) |
+
+## 5. 알고 받아들이는 구멍
+
+- **Bash 규칙은 명령 문자열 매칭이다.** 공식 문서가 명시한다 — `Bash(git push *)` 는 `git -C . push`, `sh -c 'git push'`, `/usr/bin/git push` 를 못 막는다. **보안 경계가 아니라 실수 방지선이다.** 세션이 고의로 우회하는 것은 규약 위반이고, 그런 세션은 규약도 안 지킨다
+- **`sed -i`·`cp`·`mv` 로 씬을 덮어쓰는 것은 못 막는다.** 옛 훅은 이걸 파싱해서 막았다. 실제로 이 경로로 사고 난 적은 없고, `> 파일` 은 Edit deny 가 받아 준다
+- **역할 침범을 기계로 못 막는다.** 옛 하네스를 만든 이유(2026-09-11 오염 3건 — 통합 세션이 규약 개정, S3 가 검증 생략 결정, 명세 없이 통합)가 다시 생길 수 있다. 대신 **칩 첫 줄에 역할과 금지를 적는 것**이 유일한 장치이고, 칩은 브레인만 쓴다. 재발하면 그 규칙 하나만 훅으로 되살린다 — 전체를 되살리지 않는다
+
+## 6. 전환 순서
+
+| # | 할 일 | 누가 | 상태 |
+|---|---|---|---|
+| 1 | `~/.claude/hooks/git_guard.py` 설치, 임시 저장소로 11개 경우 확인 | 브레인 | 2026-09-17 완료 |
+| 2 | `~/.claude/settings.json` 에 3-1 deny + 3-3 훅 등록 (원본은 `~/.claude/harness-backup-<시각>/`) | 브레인 | 2026-09-17 완료 |
+| 3 | `~/.claude/CLAUDE.md` 7장 재작성 | 브레인 | 2026-09-17 완료 |
+| 4 | CrimeScene: `.claude/settings.json` 을 3-2 로 교체, `.claude/hooks/`·`harness.json` 삭제, `.gitignore` 하네스 줄 정리, `.claude/guard.json` 추가 | **통합** → 사용자 머지 | 명세 `Integration/Integration_2026-09-17_HarnessThin.md` |
+| 5 | CrimeScene **새 세션**에서 확인: `.unity` Edit 차단, `Assets/Jiho` Edit 차단, `main` 에서 `git commit` 차단, docs PR 머지 허용, 씬 PR 머지 차단 | 통합 | 하나라도 다르면 4 되돌림 |
+| 6 | Portfolio: 같은 절차. `guard.json` 의 `merge_deny` 는 그 저장소 값으로 | Portfolio 세션 | |
+| 7 | 옛 워크트리 `zen-gates-1f61aa`·`elated-almeida-20a791`, 브랜치 `claude/zen-gates-1f61aa`·`claude/elated-almeida-20a791`·`refactor/harness-core-portable`, 옛 훅 호환 스텁 `Docs/Specs/Integration_2026-09-17_HarnessThin.md` 정리 | 통합·브레인 | |
+| 8 | 문서: `README` 3절 `.claude/` 표, `Harness_Guide.md`, 저장소 `CLAUDE.md` 3절에 "강제/규약" 구분 | 브레인 | |
+
+**겹치는 구간의 동작**: 4번 머지 전까지 CrimeScene 에서는 옛 저장소 훅과 새 홈 훅이 **둘 다** 돈다. 둘 다 차단 방향으로만 겹치므로(더 막힐 뿐 열리지 않는다) 안전하다. 4번이 머지되는 커밋에서 옛 훅이 사라지고 홈 훅만 남는다 — 공백 없음.
+
+**열려 있는 세션에는 새 설정이 즉시 적용되지 않는다.** `permissions`·`hooks` 는 세션 시작 시 읽힌다(`/permissions` 로 바꾼 것은 즉시). 4번 머지 후 열려 있는 세션은 **새로 연다.**
+
+## 7. 폐기 목록
+
+| 폐기 | 이유 |
+|---|---|
+| `Docs/Harness/Harness_Session_Rules.md` | 역할 훅 명세. 역사 기록 |
+| `Docs/Harness/Harness_Core_Portable.md` | 1단계. 9장의 발견(D-3 등)은 이 문서 3-3 에 반영 |
+| `Docs/Harness/Harness_UserScope_Hooks.md` | 4단계. 이 문서가 대체 |
+| PR #121 (닫음), 브랜치 `refactor/harness-core-portable`·`claude/zen-gates-1f61aa`·`claude/elated-almeida-20a791` | 코드 참고용으로 7번까지 보존 |
+| `.claude/hooks/*.py`, `harness.json`, `harness.log`, `.role`, `.session`, `roles/` | 4번에서 삭제 |
+| 규약 7장의 R0~R5·C1~C4·G1~G11 번호 체계 | 새 구성은 규칙이 몇 개 안 돼 번호가 필요 없다 |
