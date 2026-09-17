@@ -260,3 +260,12 @@ Portfolio `CLAUDE.md` 47행(CrimeScene 경로를 가리키는 하네스 참조)�
 - 가이드·설계 본문이 CrimeScene 을 예시로 읽히는 것(10-5) — 이번 범위 밖. 후속 후보
 - `notify_done.ps1`·`hooks.Stop`·`Notification` 은 범위 밖 유지(사용자 2026-09-17: 나중에). 4-7 의 ⚠(분류기가 저장소 사본 편집도 막는지)은 미확인으로 남긴다
 - PDF 는 렌더링 확인을 못 했다 — 통합 단계에서 사용자가 한 번 열어 본다
+
+## 10. S3 판정 채택 (브레인, 2026-09-17 밤)
+
+입력: 하네스 저장소 S3 워크트리의 `Docs/Reviews/2026-09-17_S3_HarnessRepo.md`(검증 커밋 `9152dff`). 판정 **조건부 통과 — 채택.** 되돌릴 수 없는 쪽(민감 파일·비밀 0건, 설치되는 바이트 = 검증본, `verify.ps1`·`install.ps1` 동작, 부트스트랩 파일 불변)은 전부 통과다. 결함은 문서 2건이다.
+
+- **PR #1 은 검증된 커밋 `9152dff` 그대로 머지한다.** 검증 뒤에 같은 브랜치에 커밋을 더하지 않는다 — 검증된 바이트와 머지되는 바이트가 같아야 한다. 통합은 머지 직전에 PR #1 의 head 가 `9152dff` 인지 확인하고, 다르면 멈춘다
+- **F1**(개요 생성기·개요 PDF 의 옛 훅 수정 절차 문구)·**F2**(`HISTORY.md`·`README.md` 가 재작업 뒤 갱신되지 않음)는 **별도 문서 PR**(`docs/harness-repo-s3-fixes`, PR #1 위에 쌓음)로 처리한다. S3 보고서 원문도 그 PR 에 바이트 그대로 들인다(7장 1번의 "S3 보고서를 PR 브랜치에 커밋"을 이것으로 바꾼다). 이 PR 은 `home/`·`install.ps1`·`verify.ps1`·`.gitattributes`·`.claude/`·`.gitignore` 를 건드리지 않는 문서 PR 이므로 재검증 없이 통합이 범위를 기계적으로 확인하고 머지한다
+- S3 관찰 O1~O5 는 이번에 손대지 않는다. 후속 후보: O1 `verify.ps1` 이 hooks 의 `matcher` 를 보지 않는다 / O2 PDF 메타데이터 Author 가 `CrimeScene 브레인 세션` / O3·O4 가이드·개요 본문이 CrimeScene 기준으로 읽힌다 / O5 `install.ps1` 이 소스 트리의 브랜치·깨끗함·줄 끝을 확인하지 않는다
+- 통합 지시: `Docs/Integration/Integration_2026-09-17_HarnessRepo.md`
