@@ -91,6 +91,8 @@ const updated = await store.update(id, s => {
 
 **세션 종료 핸들러**(`createEndHandler`)에서 `s.questions_left = 0` 옆에 `s.evidence_left = 0` 을 추가한다. 5장 규칙대로 비활성 세션의 표시값을 0 으로 맞춘다.
 
+**질문 소진 자동 종료**(2026-09-17 추가, S2 보고 4-3 채택): `/api/chat` 에서 `questions_left` 가 0 이 되어 `session_active = false` 로 바뀌는 경로(272행 근처)에서도 `s.evidence_left = 0` 으로 맞춘다. 세션이 끝나는 경로는 종료 핸들러와 이곳 둘이다. 빠뜨리면 증거를 안 내고 질문을 다 쓴 세션이 `session_active: false, evidence_left: 1` 을 돌려준다(2장 5번 위반). 회귀 테스트 1건을 더한다: 증거 없이 질문 8회를 소진한 마지막 `/api/chat` 응답과 그 뒤 `GET /api/interrogation/state/<id>` 의 `evidence_left` 가 0.
+
 **거절 분기**(199~220행): 응답 본문은 용의자 대사 `suspect.rejectReply` 이고 서버에 별도 안내 문구가 없다(2026-09-17 확인). **응답 모양과 `rejectReason` 값은 바꾸지 않는다** — 안내 문구는 클라이언트가 `rejectReason` 으로 띄운다(PR #118). 고칠 것은 200행 로그의 "횟수 소진" 을 "세션 횟수 소진" 으로 바꾸는 것뿐이다.
 
 **import**: `index.js` 는 현재 이 상수를 import 하지 않는다. `QUESTIONS_PER_SESSION` 을 가져오는 import 에 `EVIDENCE_PER_SESSION` 을 추가한다.
