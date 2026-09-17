@@ -3,6 +3,7 @@
 - 작성: `[통합]` 세션(워크트리 `focused-hodgkin-ebdc0e`), 작업 2026-09-17 (UTC 13:59~15:50), 보고서 마감 2026-09-18
 - 입력: `Docs/Integration/Integration_2026-09-17_EC2SparseCheckout.md` (앞 단계 보고 `2026-09-17_Integration_EC2DiskCleanup.md`)
 - 결과 요약: **디스크 여유 301MB → 2.2G, 사용률 96% → 69% (목표 달성).** 그러나 전환 과정에서 **`Server/.env`·`Server/data/interrogation_state.json`·`Server/node_modules` 가 지워졌다.** 서비스는 한 번도 내려가지 않았고(메모리에 로드된 상태로 계속 동작), 상태 파일과 `node_modules` 는 복구, `.env` 는 사용자가 다시 작성했다. **재시작 검증은 아직 하지 않았다** — 새 `.env` 가 맞는지는 다음 재시작 때 비로소 확인된다
+- **추가(2026-09-18): 재시작 검증을 마쳤다 — 8장. 새 `.env` 로 구동·DB·로그인 경로·Gemini·상태 보존 모두 통과.** 아래 본문은 검증 전 시점의 기록이라 고치지 않았다
 - Jira: **UNITY-219 — 디스크 목표는 달성. 완료 전이 여부는 브레인 판단**(남은 것: 재시작 검증, `JWT_SECRET` 결정 — 5장)
 - 서버 코드·MySQL·시스템 패키지·볼륨은 건드리지 않았다. `pm2 restart` 없음. 메인 트리에서 git 을 조작하지 않았다. `.env` 의 값은 읽지도 출력하지도 않았다
 
@@ -74,6 +75,63 @@ A 안의 부작용(사용자에게 미리 알림): `reset` 은 코드상 **지�
 - 콘을 정할 때는 `git sparse-checkout set --cone <dir>` **한 줄**로 한다. `init --cone` 을 따로 먼저 실행하지 않는다
 - 서버에만 있는 파일(`.env`)은 서버 밖에 사본이 하나는 있어야 한다
 - 실행 전후 크기·시각 기록(지시서 1장 2번)이 사고를 즉시 드러냈다 — 이 절차는 유지한다
+
+## 8. 추가 (2026-09-18): 재시작 검증
+
+브레인이 이 세션에 맡겼고(피어 메시지는 승인을 대신하지 못하므로), 백업·재시작·Gemini 확인은 모두 **이 세션 채팅에서 사용자 승인**을 받았다. `.env` 의 값은 끝까지 읽지도 출력하지도 않았다 — 확인한 것은 변수 이름, 값 길이 구간, 공백·따옴표·CR·중복, 그리고 비밀이 아닌 두 값(`DB_HOST`·`DB_NAME`)이 알려진 문자열과 같은지의 참/거짓뿐이다.
+
+### 8-1. `.env` 가 네 번 고쳐졌다
+
+| 시각(UTC) | 크기 | 변화 | 통합이 본 것 |
+|---|---|---|---|
+| 15:44 | 133B | 첫 재작성(변수 6개) | 7장까지의 기록 |
+| 15:57 | 210B | `JWT_SECRET` 추가(사용자, 32자 이상) | `DB_HOST` 값이 8~31자 — RDS 엔드포인트(62자)일 수 없다 |
+| 16:02~16:05 | 263B → 271B | `DB_HOST` 를 RDS 엔드포인트로, 비밀번호 수정 | `DB_HOST` = `unity-crime-db.c16skaawqq5b.ap-northeast-2.rds.amazonaws.com` 일치 |
+| 16:40 | 268B | `DB_NAME` `Crime_Scene_DB` → `crime_scene` | 1차 재시작 실패 뒤 |
+| 16:42 | 271B | `DB_NAME` → **`unity_crime_db`** | 2차 재시작 실패 뒤. 최종 |
+
+**재시작 전에 잡은 것.** 사용자는 `DB_HOST` 에 로컬 주소를 적었다. 이 서버에는 MySQL 이 없고(3306 리슨 0), 실행 중이던 프로세스의 3306 연결은 `172.31.32.116` 하나였으며 이것은 RDS 엔드포인트가 해석되는 주소와 같았다 — 옛 `.env` 는 RDS 를 가리켰다는 뜻이다. 이를 보여 주고 재시작 전에 고치게 했다.
+
+### 8-2. 재시작 세 번
+
+재시작 전: pid 302393, ↺ 4, 상태 파일 2166B(14:17), `df` 2.2G·69%. 백업 `~/backup-2026-09-18/data/`(`cp -a Server/data`, 상태 파일 `cmp` 동일).
+
+| # | 시각(UTC) | pid / ↺ | 구동 | 결과 |
+|---|---|---|---|---|
+| 1 | 16:38 | 306082 / 5 | `injected env (7)`, `구동 완료 (Port: 3000, 심문 엔진 v2)` | `test-db` 200 이지만 `suspects`·`inventory`·`interrogate-count`·로그인 **500** — `Table 'Crime_Scene_DB.users\|suspects\|items' doesn't exist`. 접속은 되나 테이블이 없는 DB |
+| 2 | 16:41 | 306558 / 6 | 구동 완료 | 전부 **500** — `Unknown database 'crime_scene'` |
+| 3 | 16:43 | **307031 / 7** | 구동 완료, 재시작 루프 없음, error 로그 새 항목 없음 | **전부 통과** (아래) |
+
+1차 실패부터 3차 통과까지 약 5분간 DB 를 쓰는 API(로그인 포함)가 500 이었다. 심문 상태 API 는 내내 200 이었다.
+
+**`unity_crime_db` 를 찾은 방법.** DB 는 조회하지 않았다. 서버의 옛 pm2 error 로그에 `Unknown database 'unity-crime-db'`(초기 세팅 실수) 뒤로 `Table 'unity_crime_db.Suspects' doesn't exist` 가 9회 있었다 — 접속은 됐고 테이블 이름의 대소문자만 틀렸던 시기로, 그 DB 가 실제로 있다는 증거다. 브레인이 준 후보 둘(`Crime_Scene_DB`·`crime_scene`)은 모두 틀렸다. 2차 재시작은 사용자가 "고쳤어"라고만 답한 상태에서 같은 검증의 연속으로 보고 실행했다(로그인이 막혀 있었다).
+
+### 8-3. 최종 확인 (3차 재시작 뒤)
+
+| 항목 | 결과 |
+|---|---|
+| `GET /api/test-db` | 200 |
+| `GET /api/suspects` | 200 (`suspects`, `total_suspects`) |
+| `GET /api/inventory` | 200 (`inventory`, `total_items`) |
+| `GET /api/suspects/interrogate-count` | 200 |
+| `POST /api/auth/login` (없는 계정) | **401 "존재하지 않는 아이디입니다."** — DB 조회 경로 정상. 실제 계정 로그인·토큰 발급은 확인하지 않았다(계정 정보를 다루지 않는다) |
+| `GET /api/interrogation/state/<5명>` | 재시작 전과 동일 — beautiful 세션 1회 사용·진행 중·질문 7·증거 1·대화 2건 보존, 나머지 초기 상태 |
+| Gemini (사용자 승인, swan) | `start` 200 → `chat` 200 (응답 문장·감정 `normal`·긴장도 25 → 30) → `reset-tension` 200. swan 은 초기 상태로 복귀. `reset` 의 부작용(지목 기록 초기화, DB `chat_count`(swan) 갱신)은 사전 고지 |
+| `pm2 list` (20분 뒤) | online, pid 307031, ↺ 7 그대로 |
+| `df -h /` | 여유 2.2G, 69% |
+
+### 8-4. 남은 것
+
+1. **`JWT_SECRET` 이 새 값이다.** 옛 값은 알 수 없다. 재시작 전에 발급된 로그인 토큰은 무효일 수 있다 — 팀원이 로그인 오류를 겪으면 다시 로그인하면 된다
+2. **`.env` 의 서버 밖 사본.** 사용자에게 서버 내 `cp -p … ~/backup-2026-09-18/env.bak` 과 PC 로의 `scp` 방법을 안내했다. 16:38 시점에 `~/backup-2026-09-18/` 에는 `data/` 만 있었다. 그 뒤 `.env` 가 두 번 더 바뀌었으므로 **사본은 16:42 이후의 최종본으로** 만들어야 한다
+3. **배포는 하지 않았다.** 서버 `main` 은 `origin/main` 보다 20 커밋 넘게 뒤다. sparse 상태의 `git pull` 은 아직 실측 전이다(브레인이 다음 지시서에서 다룬다). 배포 전 `.env`·`Server/data` 백업 먼저
+4. 실제 계정 로그인, 클라이언트(Unity)에서의 접속은 사용자 확인 몫이다
+
+### 8-5. 문서 영향 (추가)
+
+- `Docs/206_server.md` — DB 접속 정보를 적는 곳에 **RDS 의 DB 이름은 `unity_crime_db`**(밑줄)임을 적는다. `Crime_Scene_DB` 는 RDS 에 있지만 테이블이 없는 DB 이고, `crime_scene` 은 한지호 로컬 가이드의 이름으로 RDS 에 없다. `DB_HOST` 는 RDS 엔드포인트(서버에 로컬 MySQL 없음). `.env` 변수는 7개(`PORT`·`DB_HOST`·`DB_USER`·`DB_PASSWORD`·`DB_NAME`·`GEMINI_API_KEY`·`JWT_SECRET`)
+- 7장 알려진 문제의 "`.env` 재작성, 재시작 검증 전" 항목은 **해소**(2026-09-18 검증 통과). "`JWT_SECRET` 미설정" 항목도 해소(설정됨) — 코드의 공개 기본값 폴백 자체는 남아 있다(`routes/auth.js`)
+- 서버 백업 위치 `~/backup-2026-09-18/` 를 6장 실행·배포에 적을지 브레인 판단
 
 ## 문서 영향
 
