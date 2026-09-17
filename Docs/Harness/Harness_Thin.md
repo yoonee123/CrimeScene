@@ -145,6 +145,7 @@
 ## 5. 알고 받아들이는 구멍
 
 - **Bash 규칙은 명령 문자열 매칭이다.** 공식 문서가 명시한다 — `Bash(git push *)` 는 `git -C . push`, `sh -c 'git push'`, `/usr/bin/git push` 를 못 막는다. **보안 경계가 아니라 실수 방지선이다.** 세션이 고의로 우회하는 것은 규약 위반이고, 그런 세션은 규약도 안 지킨다
+- **`cd <다른 저장소> && git commit` 도 같은 부류다.** 훅 G-main 은 Claude Code 가 넘기는 세션 cwd 의 브랜치만 본다. 명령 문자열 안의 `cd` 는 따라가지 않으므로 워크트리 세션이 다른 트리로 `cd` 해서 커밋하면 막히지 않는다(S3 2026-09-17 항목 7, `Docs/Reviews/2026-09-17_S3_HarnessThinCheck.md`). 닫으려면 훅에서 `cd <경로> &&`·`git -C <경로>` 를 파싱해 그 경로의 브랜치로 판정하면 된다(약 10줄). 2026-09-17 브레인 판단: 지금은 닫지 않는다 — 실수 방지선의 범위를 넘고, 메인 트리가 통합 중(비-main)일 때는 어차피 안 막힌다. 재발하면 그때 닫는다
 - **`sed -i`·`cp`·`mv` 로 씬을 덮어쓰는 것은 못 막는다.** 옛 훅은 이걸 파싱해서 막았다. 실제로 이 경로로 사고 난 적은 없고, `> 파일` 은 Edit deny 가 받아 준다
 - **역할 침범을 기계로 못 막는다.** 옛 하네스를 만든 이유(2026-09-11 오염 3건 — 통합 세션이 규약 개정, S3 가 검증 생략 결정, 명세 없이 통합)가 다시 생길 수 있다. 대신 **칩 첫 줄에 역할과 금지를 적는 것**이 유일한 장치이고, 칩은 브레인만 쓴다. 재발하면 그 규칙 하나만 훅으로 되살린다 — 전체를 되살리지 않는다
 
@@ -156,10 +157,10 @@
 | 2 | `~/.claude/settings.json` 에 3-1 deny + 3-3 훅 등록 (원본은 `~/.claude/harness-backup-<시각>/`) | 브레인 | 2026-09-17 완료 |
 | 3 | `~/.claude/CLAUDE.md` 7장 재작성 | 브레인 | 2026-09-17 완료 |
 | 4 | CrimeScene: `.claude/settings.json` 을 3-2 로 교체, `.claude/hooks/`·`harness.json` 삭제, `.gitignore` 하네스 줄 정리, `.claude/guard.json` 추가 | **통합** → 사용자 머지 | 명세 `Integration/Integration_2026-09-17_HarnessThin.md` |
-| 5 | CrimeScene **새 세션**에서 확인: `.unity` Edit 차단, `Assets/Jiho` Edit 차단, `main` 에서 `git commit` 차단, docs PR 머지 허용, 씬 PR 머지 차단 | 통합 | 하나라도 다르면 4 되돌림 |
-| 6 | Portfolio: 같은 절차. `guard.json` 의 `merge_deny` 는 그 저장소 값으로 | Portfolio 세션 | |
-| 7 | 옛 워크트리 `zen-gates-1f61aa`·`elated-almeida-20a791`, 브랜치 `claude/zen-gates-1f61aa`·`claude/elated-almeida-20a791`·`refactor/harness-core-portable`, 옛 훅 호환 스텁 `Docs/Specs/Integration_2026-09-17_HarnessThin.md` 정리 | 통합·브레인 | |
-| 8 | 문서: `README` 3절 `.claude/` 표, `Harness_Guide.md`, 저장소 `CLAUDE.md` 3절에 "강제/규약" 구분 | 브레인 | |
+| 5 | CrimeScene **새 세션**에서 확인: `.unity` Edit 차단, `Assets/Jiho` Edit 차단, `main` 에서 `git commit` 차단, docs PR 머지 허용, 씬 PR 머지 차단 | S3 | 2026-09-17 완료 — 6/7 차단, 항목 7(`cd <임시> && git commit`)은 시험 설계상 재현 불가·훅 시뮬레이션은 차단. **브레인 판정: 조건부 채택**(5장에 우회 추가, 메인 트리 cwd 세션에서 `git commit --allow-empty -m x` 1회 실측은 다음 통합 세션 첫 작업). 보고 `Reviews/2026-09-17_S3_HarnessThinCheck.md`(PR #126) |
+| 6 | Portfolio: 같은 절차. **단 `guard.json` 은 두지 않는다** — 그 저장소는 로컬 `main` 직접 커밋 방식이라 G-main 이 모든 커밋을 막는다. 홈 deny + 저장소 deny(게임 저장소 Edit 차단)만 | Portfolio 세션 | 명세 `Integration/Integration_2026-09-17_PortfolioHarnessThin.md` |
+| 7 | 옛 워크트리 `zen-gates-1f61aa`·`elated-almeida-20a791`, 브랜치 `claude/zen-gates-1f61aa`·`claude/elated-almeida-20a791`·`refactor/harness-core-portable`, 옛 훅 호환 스텁 `Docs/Specs/Integration_2026-09-17_HarnessThin.md` 정리 | 통합·브레인 | 명세 `Integration/Integration_2026-09-17_HarnessThinCleanup.md` (메인 트리 상태 파일·워크트리 7개·브랜치 정리 포함) |
+| 8 | 문서: `README` 3절 `.claude/` 표, `Harness_Guide.md`, 저장소 `CLAUDE.md` 3절에 "강제/규약" 구분 | 브레인 | 2026-09-17 완료(PR #123). 규약 적용 조건 `harness.json` → `guard.json` 정정은 S3 관찰 O1 로 같은 날 후속(저장소 `CLAUDE.md`·`Docs/README.md`·홈 `CLAUDE.md`) |
 
 **겹치는 구간의 동작**: 4번 머지 전까지 CrimeScene 에서는 옛 저장소 훅과 새 홈 훅이 **둘 다** 돈다. 둘 다 차단 방향으로만 겹치므로(더 막힐 뿐 열리지 않는다) 안전하다. 4번이 머지되는 커밋에서 옛 훅이 사라지고 홈 훅만 남는다 — 공백 없음.
 

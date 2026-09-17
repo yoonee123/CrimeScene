@@ -61,7 +61,8 @@
 | 씬·팀원 폴더·`.claude/`·`.gitignore` 가 섞인 PR 을 Claude 가 머지 | 세션 간 결과 품질 (→ S3 검증이 잡는다) |
 | 메인 트리가 다른 브랜치일 때 프롬프트에 안내 | 사용자가 GitHub Desktop 으로 메인 트리에 커밋 |
 
-- Bash 규칙은 명령 문자열 매칭이라 `sh -c`·`git -C` 같은 우회는 못 막는다. **실수 방지선이지 보안 경계가 아니다.**
+- Bash 규칙은 명령 문자열 매칭이라 `sh -c`·`git -C`·`cd <다른 저장소> &&` 같은 우회는 못 막는다. **실수 방지선이지 보안 경계가 아니다.**
+- `File is in a directory that is denied by your permission settings.` 또는 `Permission to use Bash with command … has been denied.` 가 나오면 **`permissions.deny` 에 걸린 것**이다. Claude Code 고정 문구라 어느 규칙인지 말해 주지 않는다 — 홈과 저장소 `settings.json` 의 deny 를 읽는다. 훅 차단은 `차단(G-main)`·`차단(G-merge)` 로 시작한다.
 - 훅이 고장 나면 열린다. `python` 이 없는 PC 에서는 훅 항목이 동작하지 않는다.
 - 설정은 **새 세션부터** 적용된다. 설정을 바꾼 PR 이 머지되면 열려 있던 세션은 새로 연다.
 
