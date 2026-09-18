@@ -150,7 +150,7 @@ GameObject:
   - component: {fileID: 3250707786251146931}
   m_Layer: 0
   m_Name: Player
-  m_TagString: Untagged
+  m_TagString: Player
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -188,6 +188,7 @@ MonoBehaviour:
   bobbingSpeed: 12
   bobbingAmount: 0.05
   gravity: 9.81
+  isUIActive: 0
 --- !u!143 &3250707786251146931
 CharacterController:
   m_ObjectHideFlags: 0
