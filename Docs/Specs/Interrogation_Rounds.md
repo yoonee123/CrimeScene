@@ -4,7 +4,7 @@ role: S2
 ---
 # 명세: 심문 라운드제 — 전원을 8회씩 심문하면 쉬는 시간, 그다음 2라운드
 
-- 작성: `[브레인] CrimeScene` 세션, 2026-09-18. **상태: 확정**(⚠ 항목은 제안값). 근거: 2026-09-18 사용자 결정 넷(아래 2장)
+- 작성: `[브레인] CrimeScene` 세션, 2026-09-18. **상태: 확정**(⚠ 항목은 제안값). 근거: 2026-09-18 사용자 결정 넷(아래 2장) + 보강 둘(2장 5·6, 같은 날 브리핑 뒤)
 - Jira **UNITY-221**. 관련: UNITY-71(지목 → 엔딩, 한지호), UNITY-207(다시 하기), UNITY-193(페르소나, 무관)
 - 담당: 정서윤. 범위: **`Server/`(상태·API·테스트) + `Assets/Jeong/Scripts/`(수정 1개, 신규 2개)**. 씬 UI 배치는 통합(7장). 팀원 코드는 8장 요청
 - 바뀌는 기획 정본: `100_game_design.md` 5장 규칙 1·2·9 (브레인이 이 명세와 함께 고친다)
@@ -29,6 +29,9 @@ role: S2
 2. **라운드 사이에 쉬는 시간.** 다섯 명의 질문을 다 쓰면 쉬는 시간이 된다. 플레이어가 대화 기록을 다시 읽고 다음 질문과 진범을 생각하는 시간이다. 플레이어가 준비됐다고 할 때 2라운드가 시작된다(자동으로 넘어가지 않는다)
 3. **지목은 1라운드가 끝난 뒤 언제든.** 쉬는 시간, 2라운드 도중, 2라운드 뒤 모두 가능
 4. **판단은 용의자만 지목.** 지금 `POST /api/accuse` 그대로. 증거 제시·논리 검사 없음. 엔딩 영상 2편 그대로
+
+5. **최소 지목을 이 명세에 넣는다.** 한지호 지목 UI(UNITY-71)가 오기 전에도 게임이 엔딩까지 가야 한다. 쉬는 시간 화면 안에 용의자 5명 버튼 + 확인 → `POST /api/accuse` → 결과 → `GameFlowManager.RequestEnding`. 한지호 UI 가 오면 그쪽으로 바꿔 끼운다(4-4)
+6. **라운드당 질문 수를 서버 환경변수로 줄일 수 있게 한다.** 로컬 테스트·영상 촬영용. 기본 8, EC2 는 설정하지 않는다(3-2)
 
 라운드 수는 **2**(지금 세션 수와 같다). 용의자당 총 질문 16·증거 2 는 바뀌지 않으므로 긴장도·누설 수치 검토(`Reviews/2026-09-18_Design_EvidenceTiming.md`, `207_suspect_prompt_rules.md` 압박 밴드)는 그대로 유효하다. 바뀌는 것은 **순서의 강제**와 **쉬는 시간**뿐이다.
 
@@ -63,6 +66,8 @@ round 1 · interrogating ──(다섯 명 질문 0)──▶ round 1 · break �
 | `EVIDENCE_PER_ROUND` | 1 | `EVIDENCE_PER_SESSION` |
 
 옛 이름은 새 값을 가리키는 별칭으로 남겨도 되고 지워도 된다(S2 재량, 테스트가 통과하면 된다).
+
+**환경변수 `QUESTIONS_PER_ROUND`** (2장 6): `createApp` 이 이미 받는 `env` 에서 읽는다. 1~8 정수만 받고, 그 밖·숫자 아님이면 8 로 두고 경고 한 줄. 기동 로그에 실제 값을 한 줄 찍는다(`[round] 라운드당 질문 N`). **이 값 하나를 초기 충전·`/api/round/next`·초기화·응답 전부가 같이 쓴다** — 상태 저장소(`createInitialSuspectState`)에도 주입한다(연결 방식은 S2 재량). 증거 수·라운드 수는 환경변수로 바꾸지 않는다. EC2 `.env` 에는 넣지 않는다(기본 8)
 
 ### 3-3. 규칙
 
@@ -109,6 +114,7 @@ round 1 · interrogating ──(다섯 명 질문 0)──▶ round 1 · break �
 9. 기록 API: `round` 포함, `tension_after`·`leaked`·`emotion` 키가 **없다**
 10. 옛 상태 파일(round 없음) 로드 → `round 1 · interrogating`
 11. 라운드 전환 동시성: 마지막 두 용의자의 마지막 질문을 동시에 보내도 phase 가 한 번만 break 가 된다(쓰기 큐)
+12. `QUESTIONS_PER_ROUND=2` 로 만든 앱: 초기 충전·`/api/round/next`·초기화가 모두 2, 다섯 명 2회씩(10회)에 break. `0`·`9`·`abc` 는 8 로 떨어진다
 
 테스트 수 전/후를 보고서에 적는다.
 
@@ -144,9 +150,9 @@ round 1 · interrogating ──(다섯 명 질문 0)──▶ round 1 · break �
 | `suspectButtons` (Button[5]) + `suspectIds` (string[5]) | 용의자 탭. 누르면 그 용의자 기록 표시 |
 | `logText` (TMP, ScrollRect 안) | 기록. 라운드별 머리글 `— 1라운드 —`, 줄마다 `나: …` / `<용의자 이름>: …`, 증거 제출 줄은 `나: [증거] <item_name>`(이름은 `EvidenceState` 에서, 없으면 item_id) |
 | `nextRoundButton` | "2라운드 시작". `Phase == Break` 일 때만 보인다 → `RoundState.RequestNextRound()` → 성공하면 화면 닫기 |
-| `accuseButton` | "지목하기". `CanAccuse` 일 때만 보인다 → `onAccuseRequested`(UnityEvent) 호출. **지목 UI 는 한지호 UNITY-71** 이다. 이 명세는 연결점만 둔다 |
+| `accuseButton` | "지목하기". `CanAccuse` 일 때만 보인다 → 4-4 의 최소 지목 화면을 연다(`useExternalAccuseUI` 가 켜져 있으면 대신 `onAccuseRequested` 호출) |
 | `closeButton` | 닫기 |
-| `hudText` (TMP, 선택) | 화면 밖 상시 표시 "1라운드 · 남은 질문 32". 비어 있으면 무시 |
+| `hudText` (TMP, **필수**) | 화면 밖 상시 표시. 심문 중 `1라운드 · 남은 질문 32`, 쉬는 시간 `쉬는 시간 · L 기록`, 종료 `심문 종료 · L 지목`. `RoundState.OnChanged` 마다 갱신. 심문실 구역 밖(오프닝·현장)에서는 숨긴다(`GameFlowManager` 구역 이벤트). 연결이 비어 있으면 경고 한 줄 |
 
 **동작:**
 
@@ -159,9 +165,31 @@ round 1 · interrogating ──(다섯 명 질문 0)──▶ round 1 · break �
 
 **Final 에서 닫기:** 닫을 수 있다(심문실을 돌아다니며 생각해도 된다). L 로 다시 연다.
 
+### 4-4. 최소 지목 (`RoundBreakPanel` 안, 2장 5)
+
+한지호 UNITY-71 이 오기 전까지 쓰는 최소 화면이다. 별도 스크립트로 나눌지는 S2 재량(나누면 `AccusePanel.cs`).
+
+| 인스펙터 필드 | 용도 |
+|---|---|
+| `accusePanel` (GameObject) | 지목 화면. 쉬는 시간 화면 위에 겹쳐 연다 |
+| `accuseSuspectButtons` (Button[5]) | 용의자 5명. `suspectIds` 와 같은 순서 |
+| `accuseConfirmText` (TMP) + `accuseConfirmButton` + `accuseCancelButton` | "<이름>을(를) 진범으로 지목합니까? 되돌릴 수 없습니다." |
+| `accuseResultText` (TMP) | 결과 문구 |
+| `useExternalAccuseUI` (bool, 기본 false) + `onAccuseRequested` (UnityEvent) | 한지호 UI 로 바꿔 끼울 때 켠다 |
+
+1. 용의자 버튼 → 확인 문구 → 확인 → `POST /api/accuse {suspect_id}`. 요청 중에는 버튼을 잠근다(두 번 보내지 않게)
+2. 200: 결과 문구 **"체포 성공"** / **"오인 체포"** 를 2초 보인 뒤 `GameFlowManager.RequestEnding(isKiller)`. `GameFlowManager` 가 없으면 문구만 남긴다
+3. 409 `ALREADY_ACCUSED`: 응답 `extra` 의 `isKiller` 로 2 와 같이 처리(이미 지목한 판을 다시 열었을 때)
+4. 409 `ROUND_NOT_FINISHED`: "1라운드를 마친 뒤 지목할 수 있습니다." (버튼이 숨겨져 있으므로 보통 오지 않는다)
+5. 통신 실패: "서버에 연결하지 못했습니다. 다시 시도하세요." 잠금 해제
+6. **정답 여부는 응답을 받기 전에 클라이언트가 알지 못한다.** 진범 ID 를 클라이언트에 두지 않는다
+
+`Ending` 구역은 아직 씬에 없다(엔딩 영상 채연주). 없으면 `RequestZone` 이 경고만 하고 결과 문구가 남는다 — 이번 범위에서는 그걸로 충분하다.
+
 ## 5. 경계 — 하지 않는 것
 
-- 지목 선택 UI·엔딩 호출(UNITY-71, 한지호). 이 명세는 `onAccuseRequested` 만 낸다
+- 지목 UI 의 디자인·연출(UNITY-71, 한지호). 이 명세는 기능만 되는 최소 화면(4-4)과 바꿔 끼울 연결점을 둔다
+- 엔딩 영상 재생(채연주)
 - 쉬는 시간의 추가 연출(음악·컷신), 라운드 사이 새 단서 공개
 - 라운드 수·질문 수 변경(상수만 바꾸면 되게 해 둔다)
 - 한지호 선택 UI 의 "질문 0 인 용의자 흐리게"(8장 요청)
@@ -169,7 +197,7 @@ round 1 · interrogating ──(다섯 명 질문 0)──▶ round 1 · break �
 
 ## 6. S2 산출물
 
-- 코드: `Server/index.js`, `Server/lib/state.js`, `Server/lib/tension.js`, `Server/test/*`, `Assets/Jeong/Scripts/ChatManager.cs`, 신규 `RoundState.cs`·`RoundBreakPanel.cs`(+ `.meta` 는 유니티가 만든다 — 배치모드 컴파일로 생성·확인)
+- 코드: `Server/index.js`, `Server/lib/state.js`, `Server/lib/tension.js`, `Server/test/*`, `Assets/Jeong/Scripts/ChatManager.cs`, 신규 `RoundState.cs`·`RoundBreakPanel.cs`(4-4 를 나누면 `AccusePanel.cs`)(+ `.meta` 는 유니티가 만든다 — 배치모드 컴파일로 생성·확인)
 - 보고서 `Docs/Reviews/2026-09-18_S2_InterrogationRounds.md`: 테스트 수 전/후, 배치모드 컴파일 결과(`error CS` 0), **통합이 만들 UI 목록**(오브젝트 이름·부모·연결할 필드), 옛 상태 파일 처리 결과
 - 작업 보드: 착수 `start UNITY-221 --role S2`, 끝 `set UNITY-221 IMPLEMENTED --role S2`
 
@@ -177,10 +205,10 @@ round 1 · interrogating ──(다섯 명 질문 0)──▶ round 1 · break �
 
 1. 서버 먼저: 머지 → EC2 배포(`206_server.md` 6장 절차) → **5명 `POST /api/reset-tension`** 으로 새 상태 → `GET /api/round` 가 `round 1 · interrogating`
 2. 씬(Main_Scene, 심문실 구역): `RoundState` 오브젝트(상시), `RoundBreakPanel` UI(Canvas 아래, 처음 꺼짐). `GameFlowManager` roots 규칙상 **상시 UI 에 넣지 않는다** — 심문실 구역에 둔다
-3. `onAccuseRequested` 는 한지호 지목 UI 가 들어올 때까지 비워 둔다. 시연 전 임시 연결이 필요하면 브레인이 따로 정한다
-4. Play 확인: 한 용의자 8회 → 잠금 문구, 다섯 명 40회(디버그로 줄이려면 서버 상수를 바꾸지 말고 **로컬 서버에서** `QUESTIONS_PER_ROUND` 를 임시로 1 로 — 커밋 금지) → 심문창 닫으면 쉬는 시간 화면 → 기록 탭 → 2라운드 시작
+3. 최소 지목 화면(4-4)을 쉬는 시간 화면 아래에 만든다. `useExternalAccuseUI` 는 끈다
+4. Play 확인: 한 용의자 8회 → 잠금 문구, 다섯 명 전부 소진(**로컬 서버를 `QUESTIONS_PER_ROUND=1` 로 띄워** 5회로 줄인다. EC2 는 건드리지 않는다) → 심문창 닫으면 쉬는 시간 화면 → 기록 탭 → 2라운드 시작 → 지목 → 결과 문구
 
 ## 8. 팀원 요청 (사용자가 전달)
 
-- **한지호:** ① 지목 UI(UNITY-71) 는 `GET /api/round` 의 `can_accuse` 로 버튼을 열고, 쉬는 시간 화면의 `onAccuseRequested` 로 불린다. `POST /api/accuse` 의 409 `ROUND_NOT_FINISHED` 처리. ② 용의자 선택 UI 에서 `GET /api/round` 의 `suspects[].questions_left == 0` 인 용의자를 흐리게(선택). ③ "N번 심문" 은 이제 "심문한 라운드 수" 다(값 출처 `chat_count` 그대로)
+- **한지호:** ① 지목 UI(UNITY-71): 최소 지목 화면(4-4)이 먼저 들어간다. 한지호 UI 는 그걸 대체한다 — 쉬는 시간 화면의 `useExternalAccuseUI` 를 켜고 `onAccuseRequested` 에 연결, `GET /api/round` 의 `can_accuse` 로 버튼을 열고, `POST /api/accuse` 결과로 `GameFlowManager.RequestEnding(isKiller)` 를 부른다(409 `ROUND_NOT_FINISHED`·`ALREADY_ACCUSED` 처리). ② 용의자 선택 UI 에서 `GET /api/round` 의 `suspects[].questions_left == 0` 인 용의자를 흐리게(선택). ③ "N번 심문" 은 이제 "심문한 라운드 수" 다(값 출처 `chat_count` 그대로)
 - **채연주:** 쉬는 시간 BGM 이 있으면 좋다(선택, 범위 밖)
