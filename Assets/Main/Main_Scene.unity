@@ -20205,7 +20205,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bb4066efaf76b4c878c9bd7727fca47c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  inventoryPanel: {fileID: 1042314689}
+  inventoryPanel: {fileID: 0}
   audioSource: {fileID: 0}
   tabSwitchClip: {fileID: 8300000, guid: 14daa9edb84ef4cde9b789608f58593f, type: 3}
   detailPopupOpenClip: {fileID: 8300000, guid: 4b82e9091667a4421868e1e09e81a80a, type: 3}
@@ -38631,27 +38631,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 4972382014889980148, guid: 4e2c5bdf5cff44c4c89e9b011825cfcc,
-        type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
-    - targetCorrespondingSourceObject: {fileID: 6144961370175789636, guid: 4e2c5bdf5cff44c4c89e9b011825cfcc,
-        type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
-    - targetCorrespondingSourceObject: {fileID: 2411560076484435249, guid: 4e2c5bdf5cff44c4c89e9b011825cfcc,
-        type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
-    - targetCorrespondingSourceObject: {fileID: 8648961762624511335, guid: 4e2c5bdf5cff44c4c89e9b011825cfcc,
-        type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
-    - targetCorrespondingSourceObject: {fileID: 844164635930822564, guid: 4e2c5bdf5cff44c4c89e9b011825cfcc,
-        type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 0}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4e2c5bdf5cff44c4c89e9b011825cfcc, type: 3}
 --- !u!1 &6173201056306373945 stripped
 GameObject:
