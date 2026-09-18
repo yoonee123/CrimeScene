@@ -1,8 +1,8 @@
 // 5-A: 프롬프트 조립·스키마·응답 파싱
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RESPONSE_SCHEMA, buildSystemPrompt, buildUserPrompt, playerTurnText, parseModelResponse, tensionBand, EMOTIONS } from "../lib/prompt.js";
-import { SUSPECTS, getSecretLadder } from "../data/suspects.js";
+import { RESPONSE_SCHEMA, NO_NEW_FACTS_RULE, buildSystemPrompt, buildUserPrompt, playerTurnText, parseModelResponse, tensionBand, EMOTIONS } from "../lib/prompt.js";
+import { SUSPECTS, SUSPECT_IDS, getSecretLadder } from "../data/suspects.js";
 import { createInitialSuspectState } from "../lib/state.js";
 
 test("스키마: 필수 필드 4개, emotion enum", () => {
@@ -96,4 +96,75 @@ test("parseModelResponse: 정상·폴백", () => {
     assert.deepEqual(raw, { pressure: 0, reply: "그냥 문장", emotion: "normal", leakedSecretIndex: -1, parsed: false });
     const empty = parseModelResponse(undefined);
     assert.equal(empty.reply, "");
+});
+
+// 명세 Suspect_Persona_Cover 3-4: 아직 흘리지 않은 비밀은 프롬프트에 없다 (5명)
+test("시스템 프롬프트: 누설 불허 턴에는 secrets·killerTell 본문이 하나도 없다", () => {
+    for (const id of SUSPECT_IDS) {
+        const suspect = SUSPECTS[id];
+        const state = createInitialSuspectState(suspect);
+        const text = buildSystemPrompt({ suspect, state, leakAllowed: false, nextSecret: null });
+        for (const sec of suspect.secrets) {
+            assert.ok(!text.includes(sec.text), `${id}: secrets[${sec.index}] 본문이 프롬프트에 있다`);
+        }
+        if (suspect.killerTell) assert.ok(!text.includes(suspect.killerTell), `${id}: killerTell 이 프롬프트에 있다`);
+        assert.ok(text.includes("# 이미 흘린 비밀"));
+        assert.ok(text.includes("- 없음"));
+    }
+});
+
+test("시스템 프롬프트: 흘린 비밀 [0] 만 있을 때 [1]·[2] 본문은 없다", () => {
+    for (const id of SUSPECT_IDS) {
+        const suspect = SUSPECTS[id];
+        const state = createInitialSuspectState(suspect);
+        state.leaked_secrets = [0];
+        const text = buildSystemPrompt({ suspect, state, leakAllowed: false, nextSecret: null });
+        assert.ok(text.includes(`[0] ${suspect.secrets[0].text}`), `${id}: 흘린 [0] 이 없다`);
+        for (const sec of suspect.secrets.slice(1)) {
+            assert.ok(!text.includes(sec.text), `${id}: 아직 안 흘린 secrets[${sec.index}] 본문이 프롬프트에 있다`);
+        }
+        if (suspect.killerTell) assert.ok(!text.includes(suspect.killerTell), `${id}: killerTell 이 프롬프트에 있다`);
+    }
+});
+
+test("시스템 프롬프트: 압박 포인트 표에 hint 가 없다 (topic·weight 만)", () => {
+    for (const id of SUSPECT_IDS) {
+        const suspect = SUSPECTS[id];
+        const state = createInitialSuspectState(suspect);
+        const ladder = getSecretLadder(suspect);
+        for (const args of [
+            { leakAllowed: false, nextSecret: null },
+            { leakAllowed: true, nextSecret: ladder[0] }
+        ]) {
+            const text = buildSystemPrompt({ suspect, state, ...args });
+            suspect.pressurePoints.forEach((p, i) => {
+                assert.ok(text.includes(`${i + 1}. ${p.topic} (최대 +${p.weight})`), `${id}: 압박 포인트 ${i + 1} 줄`);
+                assert.ok(!text.includes(p.hint), `${id}: hint "${p.hint}" 가 프롬프트에 있다`);
+            });
+        }
+    }
+});
+
+test("시스템 프롬프트: ④ 이번 턴 지시에 '겉 이야기 밖 사실 금지' 줄이 누설 허용·불허 양쪽에, 증거 문구 앞에 있다", () => {
+    const rule = '- 위에 적힌 "겉으로 내세우는 이야기"와 "이미 흘린 비밀" 밖의 사실을 새로 인정하거나 지어내지 않는다. 모르는 것을 물으면 부인하거나 둘러댄다.';
+    assert.equal(NO_NEW_FACTS_RULE, rule);
+    const suspect = SUSPECTS.director;
+    const state = createInitialSuspectState(suspect);
+    const ladder = getSecretLadder(suspect);
+    const evidence = { itemId: "loan_contract", tier: "decisive", delta: 11, silent: false };
+    const cases = [
+        buildSystemPrompt({ suspect, state, leakAllowed: false, nextSecret: null }),
+        buildSystemPrompt({ suspect, state, leakAllowed: true, nextSecret: ladder[0] }),
+        buildSystemPrompt({ suspect, state, leakAllowed: false, nextSecret: null, evidence }),
+        buildSystemPrompt({ suspect, state, leakAllowed: true, nextSecret: ladder[0], evidence })
+    ];
+    for (const text of cases) {
+        const iTurn = text.indexOf("# 이번 턴 지시");
+        const iRule = text.indexOf(rule);
+        const iBand = text.indexOf("# 현재 상태");
+        assert.ok(iTurn >= 0 && iRule > iTurn && iRule < iBand, "지시 줄이 ④ 절 안에 없다");
+        assert.equal(text.split(rule).length - 1, 1, "지시 줄은 한 번만");
+        const iEvidence = text.indexOf("- 제시된 증거");
+        if (iEvidence >= 0) assert.ok(iRule < iEvidence, "지시 줄이 증거 문구 뒤에 있다");
+    }
 });
