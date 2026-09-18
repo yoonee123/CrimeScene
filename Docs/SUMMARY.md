@@ -18,7 +18,7 @@
 ## 코어 루프 (Main_Scene 기준)
 
 ```
-오프닝 독백 (사무실, 타자기 자막)  ⚠ 현재 Main_Scene 에서 비활성
+오프닝 독백 (사무실, 타자기 자막)  — `GameFlowManager` 의 Opening 구역. 저장된 `startZone` 은 아직 Interrogation
    ↓
 전화벨 → M 키로 수신 → 조력자 대사 → 문 앞 [M] 안내 → 문 열기
    ↓
@@ -57,7 +57,7 @@
 | **심문 엔진 v2 서버** | **배포 완료 (2026-09-11). 세션 2회·질문 8회·증거 등급·비밀 누설.** 증거 제출은 **세션당 1회**(2026-09-17 배포, PR #162) |
 | **심문 클라이언트 v2 연동** | **완료 (PR #118, 2026-09-16).** 남은 질문·증거 수 표시, 질문 소진·세션 소진·증거 거절 안내와 입력 잠금. 409 가 더 이상 통신 에러로 뜨지 않는다. Play Mode 시나리오 1·3·4·5·6 통과 |
 | 오디오 매니저·오프닝·전화 | Main_Scene 에 정본 프리팹 `Assets/Main/Office Room.prefab` 으로 들어가 있고 **루트만 비활성**으로 저장돼 있다(PR #168, 2026-09-17). 루트와 `Player (Office)` 를 켜면 독백 → 전화기 안내까지 돈다. **시연 포함 확정.** 음원 3종은 다시 연결했다(UNITY-218, PR #174). 남은 것(연주): 수신음 재생 경로 없음, 전화벨 23초 비루프, 전화 수신 뒤 조력자 대사·문 안내 연출 없음(`205_audio_sequence.md` 2장) |
-| 게임 흐름 관리자 (구역 전환, 로그인 → 메인 씬 로드) | 코드 머지됨(PR #169, S3 조건부 통과). **씬 연결·`.meta`·빌드 씬 목록은 통합 대기** (UNITY-206·208, `Integration/Integration_2026-09-17_GameFlowManager.md`) |
+| **게임 흐름 관리자** (구역 전환, 로그인 → 메인 씬 로드) | **씬 연결 완료 (PR #182 머지 2026-09-18, UNITY-206·208).** `GameManager` 에 `GameFlowManager`, 구역 2개(Interrogation·Opening), `startZone = Interrogation`. 전환 경로는 Play 중 검증 메뉴뿐(`ZoneTriggerVolume` 미배치, Field·Ending 구역 없음). 로그인 성공 → `Main_Scene` 로드 동작(`LoginSceneLoader`). 빌드 씬 목록은 `Login`(0)·`Main_Scene`(1) |
 | 증거 제시 → DB `is_used_in_int` 갱신 | **미연결** (호출부 없음, S3 M3) |
 | 체포(`/api/accuse`) | 서버는 동작. **클라이언트 호출부 없음** (UNITY-71) |
 | 엔딩 | **영상 2편(체포 성공·오인체포)으로 확정** (2026-09-15). 제작 UNITY-204, 재생 화면 UNITY-205 |
