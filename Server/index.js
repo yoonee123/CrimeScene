@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
-    QUESTIONS_PER_SESSION, SESSIONS_PER_SUSPECT, EVIDENCE_PER_SESSION,
+    ROUNDS, resolveQuestionsPerRound,
     clampPressure, guardPressure, evidenceDelta, applyTurn, rollLeak, tensionToBpm, bpmForTurn
 } from "./lib/tension.js";
 import { createStateStore } from "./lib/state.js";
@@ -30,18 +30,77 @@ const DECEPTIVE_EMOTIONS = ["panic", "angry", "nervous"];
 // 미획득 증거 제출 시 고정 안내 문구 (Docs/Specs/Evidence_Acquisition.md 3-2). 용의자 대사가 아니다.
 export const NOT_ACQUIRED_MESSAGE = "그 증거는 아직 확보하지 못했습니다.";
 
-// 상태 요약 (start/end/reset 응답)
-export function summarizeState(state) {
-    return {
+// 상태 요약 (start/end/state/reset 응답). game 은 store.getGame() — 없으면 라운드 필드를 생략한다.
+// sessions_used = 이 용의자를 심문한 라운드 수, sessions_left = ROUNDS - round (Docs/Specs/Interrogation_Rounds.md R8).
+export function summarizeState(state, game = null) {
+    const summary = {
         suspect_id: state.suspect_id,
         sessions_used: state.sessions_used,
-        sessions_left: Math.max(0, SESSIONS_PER_SUSPECT - state.sessions_used),
+        sessions_left: game ? Math.max(0, ROUNDS - game.round) : Math.max(0, ROUNDS - state.sessions_used),
         session_active: state.session_active,
         questions_left: state.questions_left,
         evidence_left: state.evidence_left,
         tension: state.tension,
         bpm: tensionToBpm(state.tension)
     };
+    if (game) {
+        summary.round = game.round;
+        summary.phase = game.phase;
+        summary.locked_suspect_id = game.locked_suspect_id;
+    }
+    return summary;
+}
+
+// 지목 가능 = 2라운드 이상이거나 쉬는 시간 (R7)
+export function canAccuse(game) {
+    return game.round >= 2 || game.phase === "break";
+}
+
+// 라운드 요약 (GET /api/round, POST /api/round/next). 정답 여부(isKiller)는 넣지 않는다.
+export function summarizeRound(store) {
+    const game = store.getGame();
+    const all = store.all();
+    const suspects = SUSPECT_IDS.map(sid => ({
+        suspect_id: sid,
+        questions_left: all[sid].questions_left,
+        evidence_left: all[sid].evidence_left
+    }));
+    const accusation = store.getAccusation();
+    return {
+        success: true,
+        round: game.round,
+        rounds: ROUNDS,
+        phase: game.phase,
+        questions_per_round: store.questionsPerRound,
+        round_questions_left: suspects.reduce((sum, s) => sum + s.questions_left, 0),
+        can_accuse: canAccuse(game),
+        locked_suspect_id: game.locked_suspect_id,
+        accusation: { done: Boolean(accusation.done), suspect_id: accusation.done ? accusation.suspect_id : null },
+        suspects
+    };
+}
+
+// 잠긴 다른 용의자가 있으면 409 SUSPECT_LOCKED (R10)
+function assertNotLocked(game, id, all) {
+    const locked = game.locked_suspect_id;
+    if (locked && locked !== id) {
+        throw new ApiError(409, "SUSPECT_LOCKED", `${getSuspect(locked).name}의 심문을 먼저 마쳐야 합니다.`, {
+            locked_suspect_id: locked,
+            questions_left: all[locked]?.questions_left ?? 0,
+            round: game.round,
+            phase: game.phase
+        });
+    }
+}
+
+// 질문 가능 여부 (R1). 아니면 409 NO_QUESTIONS_LEFT
+function assertCanAsk(game, state) {
+    if (game.phase !== "interrogating" || state.questions_left <= 0) {
+        const message = game.phase === "interrogating"
+            ? "이번 라운드에 이 용의자에게 남은 질문이 없습니다."
+            : "지금은 심문할 수 없는 단계입니다.";
+        throw new ApiError(409, "NO_QUESTIONS_LEFT", message, summarizeState(state, game));
+    }
 }
 
 // HTTP 에러 (전역 핸들러가 status·code 를 그대로 응답)
@@ -99,7 +158,7 @@ export async function createGeminiGenerate({ apiKey, model = GEMINI_MODEL, retri
 // ==========================================
 // 심문 세션 시작 (POST /api/interrogation/start, 별칭 POST /api/suspects/interrogate)
 // ==========================================
-// interrogation_log.chat_count 를 sessions_used 와 같은 값으로 맞춘다 (Jiho UI 호환). start·reset 이 함께 쓴다.
+// interrogation_log.chat_count 를 sessions_used(심문한 라운드 수) 와 같은 값으로 맞춘다 (Jiho UI 호환). chat(라운드 첫 질문)·reset 이 함께 쓴다.
 // 실패해도 호출한 쪽의 응답은 그대로 진행한다 (경고 로그만).
 async function syncChatCount({ pool, logger = console, tag = "start" }, id, sessionsUsed) {
     if (!pool) return;
@@ -119,30 +178,16 @@ async function syncChatCount({ pool, logger = console, tag = "start" }, id, sess
     }
 }
 
-export function createStartHandler({ store, pool, logger = console }) {
+// 라운드제 (Docs/Specs/Interrogation_Rounds.md 3-4): 더 이상 아무것도 소비·충전하지 않는다. 상태를 그대로 돌려준다.
+// 다른 용의자가 잠겨 있으면 409 SUSPECT_LOCKED (R10). 잠긴 용의자 본인은 200.
+export function createStartHandler({ store }) {
     return async (req, res, next) => {
         try {
             const id = requireSuspectId(req.body?.suspect_id);
+            const game = store.getGame();
+            assertNotLocked(game, id, store.all());
             const current = store.get(id);
-
-            // 이미 활성 세션이 있으면 새 세션을 소비하지 않고 이어 간다 (2026-09-11 확정)
-            if (current.session_active && current.questions_left > 0) {
-                return res.json({ success: true, resumed: true, ...summarizeState(current) });
-            }
-            if (current.sessions_used >= SESSIONS_PER_SUSPECT) {
-                throw new ApiError(409, "NO_SESSIONS_LEFT", "남은 심문 세션이 없습니다.", summarizeState(current));
-            }
-
-            const updated = await store.update(id, s => {
-                s.sessions_used += 1;
-                s.session_active = true;
-                s.questions_left = QUESTIONS_PER_SESSION;
-                s.evidence_left = EVIDENCE_PER_SESSION;
-                s.session_start_tension = s.tension;
-            });
-            await syncChatCount({ pool, logger, tag: "start" }, id, updated.sessions_used);
-            logger.log(`[start] ${id}: 세션 ${updated.sessions_used}/${SESSIONS_PER_SUSPECT} 시작, 긴장도 ${updated.tension}`);
-            res.json({ success: true, resumed: false, message: `용의자 [${id}] 심문 세션 시작`, ...summarizeState(updated) });
+            res.json({ success: true, resumed: true, ...summarizeState(current, game) });
         } catch (error) {
             next(error);
         }
@@ -152,21 +197,12 @@ export function createStartHandler({ store, pool, logger = console }) {
 // ==========================================
 // 심문 세션 종료 (POST /api/interrogation/end)
 // ==========================================
-export function createEndHandler({ store, logger = console }) {
+// 라운드제: 남은 질문을 지우지 않는다. 심문창을 닫아도 라운드의 질문은 남는다. 상태만 돌려준다.
+export function createEndHandler({ store }) {
     return async (req, res, next) => {
         try {
             const id = requireSuspectId(req.body?.suspect_id);
-            const current = store.get(id);
-            if (!current.session_active) {
-                return res.json({ success: true, ended: false, ...summarizeState(current) });
-            }
-            const updated = await store.update(id, s => {
-                s.session_active = false;
-                s.questions_left = 0;
-                s.evidence_left = 0;
-            });
-            logger.log(`[end] ${id}: 세션 종료, 긴장도 ${updated.tension}`);
-            res.json({ success: true, ended: true, ...summarizeState(updated) });
+            res.json({ success: true, ended: false, ...summarizeState(store.get(id), store.getGame()) });
         } catch (error) {
             next(error);
         }
@@ -176,7 +212,7 @@ export function createEndHandler({ store, logger = console }) {
 // ==========================================
 // 심문 대화 (POST /api/chat)
 // ==========================================
-export function createChatHandler({ store, generate, random = Math.random, logger = console }) {
+export function createChatHandler({ store, generate, pool = null, random = Math.random, logger = console }) {
     return async (req, res, next) => {
         try {
             const body = req.body || {};
@@ -190,10 +226,11 @@ export function createChatHandler({ store, generate, random = Math.random, logge
                 throw new ApiError(400, "EMPTY_REQUEST", "message 또는 item_id 가 필요합니다.");
             }
 
+            // R1·R10: interrogating 이고 질문이 남아 있어야 하며, 다른 용의자가 잠겨 있으면 안 된다
             const state = store.get(id);
-            if (!state.session_active || state.questions_left <= 0) {
-                throw new ApiError(409, "NO_QUESTIONS_LEFT", "활성 세션이 없거나 남은 질문이 없습니다.", summarizeState(state));
-            }
+            const game = store.getGame();
+            assertCanAsk(game, state);
+            assertNotLocked(game, id, store.all());
 
             const bpmNow = tensionToBpm(state.tension);
 
@@ -225,7 +262,11 @@ export function createChatHandler({ store, generate, random = Math.random, logge
                         pressure: 0,
                         evidenceDelta: 0,
                         evidenceRejected: true,
-                        rejectReason
+                        rejectReason,
+                        round: game.round,
+                        phase: game.phase,
+                        round_questions_left: summarizeRound(store).round_questions_left,
+                        round_ended: false
                     });
                 }
             }
@@ -266,7 +307,20 @@ export function createChatHandler({ store, generate, random = Math.random, logge
             const emotion = parsed.emotion;
             const playerText = playerTurnText(message, evidence);
 
-            const updated = await store.update(id, s => {
+            // 용의자 갱신·잠금·라운드 종료 판정을 한 번의 원자적 쓰기로 (R2·R3·R8·R10).
+            // LLM 을 기다리는 사이 다른 요청이 상태를 바꿨을 수 있으므로 쓰기 큐 안에서 R1·R10 을 다시 검사한다 (던지면 상태 불변).
+            let roundEnded = false;
+            let firstOfRound = false;
+            const root = await store.updateGame(draft => {
+                const s = draft.suspects[id];
+                const g = { round: draft.round, phase: draft.phase, locked_suspect_id: draft.locked_suspect_id };
+                assertCanAsk(g, s);
+                assertNotLocked(g, id, draft.suspects);
+
+                // R8: 이 라운드에서 이 용의자의 첫 질문이면 심문한 라운드 수 +1
+                firstOfRound = !s.history.some(h => h.round === draft.round);
+                if (firstOfRound) s.sessions_used += 1;
+
                 s.tension = turn.next;
                 s.questions_left = Math.max(0, s.questions_left - 1);
                 if (evidence) {
@@ -274,17 +328,32 @@ export function createChatHandler({ store, generate, random = Math.random, logge
                     s.used_item_ids.push(itemId);
                 }
                 if (leaked) s.leaked_secrets.push(nextSecret.index);
-                s.history.push({ role: "player", text: playerText, tension_after: state.tension, leaked: false, item_id: itemId || null });
-                s.history.push({ role: "suspect", text: reply, tension_after: turn.next, leaked, emotion });
-                // 질문 소진 자동 종료. 세션이 끝나는 경로는 종료 핸들러와 이곳 둘이므로 표시값도 같이 0 으로 맞춘다.
+                s.history.push({ role: "player", text: playerText, round: draft.round, tension_after: state.tension, leaked: false, item_id: itemId || null });
+                s.history.push({ role: "suspect", text: reply, round: draft.round, tension_after: turn.next, leaked, emotion });
+
+                // R10: 첫 질문에서 잠그고, 질문이 0 이 되면 푼다
+                if (!draft.locked_suspect_id) draft.locked_suspect_id = id;
                 if (s.questions_left === 0) {
+                    // R2: 질문 소진 시 표시값도 0
                     s.session_active = false;
                     s.evidence_left = 0;
+                    if (draft.locked_suspect_id === id) draft.locked_suspect_id = null;
+
+                    // R3: 다섯 명 모두 0 이면 라운드 종료
+                    if (Object.values(draft.suspects).every(x => x.questions_left === 0)) {
+                        draft.phase = draft.round >= ROUNDS ? "final" : "break";
+                        draft.locked_suspect_id = null;
+                        roundEnded = true;
+                    }
                 }
             });
+            const updated = root.suspects[id];
+            if (firstOfRound) await syncChatCount({ pool, logger, tag: "chat" }, id, updated.sessions_used);
 
             const bpm = bpmForTurn(updated.tension, leaked);
             logger.log(`[chat] ${suspect.name}: pressure ${pressure}${evidence ? ` + 증거(${evidence.tier}) ${evidence.delta}` : ""} = ${turn.delta} | 긴장도 ${state.tension} -> ${updated.tension} | bpm ${bpm} | 감정 ${emotion}${leaked ? ` | 누설 [${nextSecret.index}]` : ""} | 남은 질문 ${updated.questions_left}`);
+            if (roundEnded) logger.log(`[round] ${root.round}라운드 종료 -> ${root.phase}`);
+            const roundQuestionsLeft = Object.values(root.suspects).reduce((sum, x) => sum + x.questions_left, 0);
 
             res.json({
                 success: true,
@@ -304,7 +373,11 @@ export function createChatHandler({ store, generate, random = Math.random, logge
                 leaked,
                 pressure,
                 evidenceDelta: evidence ? evidence.delta : 0,
-                evidenceRejected: false
+                evidenceRejected: false,
+                round: root.round,
+                phase: root.phase,
+                round_questions_left: roundQuestionsLeft,
+                round_ended: roundEnded
             });
         } catch (error) {
             next(error);
@@ -320,7 +393,7 @@ export function createStateHandler({ store }) {
         try {
             const id = requireSuspectId(req.params.suspect_id);
             const state = store.get(id);
-            res.json({ success: true, ...summarizeState(state), state });
+            res.json({ success: true, ...summarizeState(state, store.getGame()), state });
         } catch (error) {
             next(error);
         }
@@ -328,7 +401,7 @@ export function createStateHandler({ store }) {
 }
 
 // ==========================================
-// 지목 (POST /api/accuse). 모든 용의자의 세션을 다 쓴 뒤 1회.
+// 지목 (POST /api/accuse). 1라운드가 끝난 뒤(쉬는 시간·2라운드·종료) 1회 (R7).
 // ==========================================
 export function createAccuseHandler({ store, logger = console }) {
     return async (req, res, next) => {
@@ -341,12 +414,15 @@ export function createAccuseHandler({ store, logger = console }) {
                     ending: accusation.isKiller ? "true_ending" : "false_ending"
                 });
             }
-            const all = store.all();
-            const remaining = SUSPECT_IDS
-                .filter(sid => all[sid].sessions_used < SESSIONS_PER_SUSPECT)
-                .map(sid => ({ suspect_id: sid, sessions_used: all[sid].sessions_used, sessions_left: SESSIONS_PER_SUSPECT - all[sid].sessions_used }));
-            if (remaining.length > 0) {
-                throw new ApiError(409, "INTERROGATIONS_REMAINING", "아직 심문하지 않은 세션이 남아 있습니다.", { remaining });
+            const game = store.getGame();
+            if (!canAccuse(game)) {
+                const all = store.all();
+                const remaining = SUSPECT_IDS
+                    .filter(sid => all[sid].questions_left > 0)
+                    .map(sid => ({ suspect_id: sid, questions_left: all[sid].questions_left }));
+                throw new ApiError(409, "ROUND_NOT_FINISHED", "1라운드를 마친 뒤 지목할 수 있습니다.", {
+                    round: game.round, phase: game.phase, remaining
+                });
             }
             const suspect = getSuspect(id);
             const result = await store.setAccusation({
@@ -361,7 +437,7 @@ export function createAccuseHandler({ store, logger = console }) {
 }
 
 // ==========================================
-// 디버그 초기화 (POST /api/reset-tension). 해당 용의자 상태 전체 초기화. 빈 ID 는 400.
+// 디버그 초기화 (POST /api/reset-tension). 해당 용의자 상태 전체 초기화 + 루트 round 1 · interrogating (R9). 빈 ID 는 400.
 // ==========================================
 export function createResetHandler({ store, pool = null, logger = console }) {
     return async (req, res, next) => {
@@ -375,7 +451,60 @@ export function createResetHandler({ store, pool = null, logger = console }) {
             // interrogation_log.chat_count 도 sessions_used(0) 와 맞춘다 (명세 3-1). 실패는 경고만, start 와 동일 (S3 F3).
             await syncChatCount({ pool, logger, tag: "reset" }, id, state.sessions_used);
             logger.log(`[reset] ${id}: 상태 초기화 (긴장도 ${state.tension})`);
-            res.json({ success: true, message: `용의자 [${id}] 상태를 초기화했습니다.`, ...summarizeState(state) });
+            res.json({ success: true, message: `용의자 [${id}] 상태를 초기화했습니다.`, ...summarizeState(state, store.getGame()) });
+        } catch (error) {
+            next(error);
+        }
+    };
+}
+
+// ==========================================
+// 라운드 (GET /api/round, POST /api/round/next) — Docs/Specs/Interrogation_Rounds.md 3-4
+// ==========================================
+export function createRoundHandler({ store }) {
+    return (req, res, next) => {
+        try {
+            res.json(summarizeRound(store));
+        } catch (error) {
+            next(error);
+        }
+    };
+}
+
+// R4: break 일 때만. round+1, interrogating, 다섯 명 충전, 라운드 시작 긴장도 = 현재 긴장도.
+export function createNextRoundHandler({ store, logger = console }) {
+    return async (req, res, next) => {
+        try {
+            const game = store.getGame();
+            await store.setRound({ round: game.round + 1, phase: "interrogating" }, true, draft => {
+                // 같은 쓰기 큐 안에서 다시 검사한다 (동시 요청이 두 번 넘기지 않게)
+                if (draft.phase !== "break" || draft.round !== game.round) {
+                    throw new ApiError(409, "ROUND_NOT_BREAK", "쉬는 시간에만 다음 라운드를 시작할 수 있습니다.", {
+                        round: draft.round, phase: draft.phase
+                    });
+                }
+            });
+            logger.log(`[round] ${game.round + 1}라운드 시작 (라운드당 질문 ${store.questionsPerRound})`);
+            res.json(summarizeRound(store));
+        } catch (error) {
+            next(error);
+        }
+    };
+}
+
+// 쉬는 시간 기록 화면용 대화 기록 (GET /api/interrogation/history/:suspect_id).
+// 긴장도·누설·감정은 넣지 않는다 (수치 비노출). 옛 기록(round 없음)은 round null.
+export function createHistoryHandler({ store }) {
+    return (req, res, next) => {
+        try {
+            const id = requireSuspectId(req.params.suspect_id);
+            const turns = store.get(id).history.map(h => ({
+                round: Number.isInteger(h.round) ? h.round : null,
+                role: h.role === "player" ? "player" : "suspect",
+                text: String(h.text ?? ""),
+                item_id: h.role === "player" && h.item_id ? h.item_id : null
+            }));
+            res.json({ success: true, suspect_id: id, turns });
         } catch (error) {
             next(error);
         }
@@ -389,6 +518,11 @@ export function createApp({ store, generate, pool = null, random = Math.random, 
     if (!store) throw new Error("createApp: store 가 필요합니다.");
     if (!generate) throw new Error("createApp: generate 가 필요합니다.");
 
+    // 라운드당 질문 수 (환경변수 QUESTIONS_PER_ROUND, 기본 8). 상태 저장소에 주입해 초기 충전·라운드 전환·초기화가 같이 쓴다.
+    const questionsPerRound = resolveQuestionsPerRound(env, logger);
+    if (store.questionsPerRound !== questionsPerRound) store.setQuestionsPerRound(questionsPerRound);
+    logger.log(`[round] 라운드당 질문 ${questionsPerRound}`);
+
     const app = express();
     app.use(express.json());
     app.use(cors());
@@ -396,12 +530,15 @@ export function createApp({ store, generate, pool = null, random = Math.random, 
     // 로그인·회원가입 라우터 (Server/routes/auth.js, PR #75). DB 풀은 createApp 에 주입된 것을 쓴다.
     app.use("/api/auth", createAuthRouter(pool));
 
-    const startHandler = createStartHandler({ store, pool, logger });
+    const startHandler = createStartHandler({ store });
     app.post("/api/interrogation/start", startHandler);
     app.post("/api/suspects/interrogate", startHandler);
-    app.post("/api/interrogation/end", createEndHandler({ store, logger }));
-    app.post("/api/chat", createChatHandler({ store, generate, random, logger }));
+    app.post("/api/interrogation/end", createEndHandler({ store }));
+    app.post("/api/chat", createChatHandler({ store, generate, pool, random, logger }));
     app.get("/api/interrogation/state/:suspect_id", createStateHandler({ store }));
+    app.get("/api/interrogation/history/:suspect_id", createHistoryHandler({ store }));
+    app.get("/api/round", createRoundHandler({ store }));
+    app.post("/api/round/next", createNextRoundHandler({ store, logger }));
     app.post("/api/accuse", createAccuseHandler({ store, logger }));
     app.post("/api/reset-tension", createResetHandler({ store, pool, logger }));
 
@@ -538,7 +675,9 @@ export async function main() {
     });
 
     const stateFile = process.env.INTERROGATION_STATE_FILE || DEFAULT_STATE_FILE;
-    const store = createStateStore({ filePath: stateFile, suspects: SUSPECTS });
+    // 라운드당 질문 수는 load 전에 정해야 새 상태 파일의 초기 충전이 맞다. 경고·기동 로그는 createApp 이 한 번 찍는다.
+    const questionsPerRound = resolveQuestionsPerRound(process.env, { warn() {} });
+    const store = createStateStore({ filePath: stateFile, suspects: SUSPECTS, questionsPerRound });
     await store.load();
 
     const generate = await createGeminiGenerate({ apiKey: process.env.GEMINI_API_KEY });

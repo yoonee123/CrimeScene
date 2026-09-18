@@ -1,118 +1,42 @@
-// 5-B API: 가짜 generate 로 세션 409·질문 소진·증거 거절·재제출 거절·지목 조건·생성 실패 시 상태 불변
+// 5-B API: 가짜 generate 로 질문 소진·증거 거절·재제출 거절·지목 조건·생성 실패 시 상태 불변.
+// 라운드제 이후(Docs/Specs/Interrogation_Rounds.md) 세션 테스트는 라운드 규칙으로 고쳤다. 라운드 전용 테스트는 rounds.test.js.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createApp, summarizeState, NOT_ACQUIRED_MESSAGE } from "../index.js";
-import { createStateStore } from "../lib/state.js";
+import { summarizeState, NOT_ACQUIRED_MESSAGE } from "../index.js";
 import { SUSPECTS, SUSPECT_IDS } from "../data/suspects.js";
 import { QUESTIONS_PER_SESSION, EVIDENCE_PER_SESSION, tensionToBpm, LEAK_BPM_SPIKE } from "../lib/tension.js";
+import { fakeGenerate, fakePool, FAKE_ITEMS, startServer, endRoundDirectly } from "./helpers.js";
 
-const silent = { log() {}, warn() {}, error() {} };
-
-// 가짜 generate: 큐에서 응답을 꺼내 돌려준다. 호출 인자를 기록한다.
-function fakeGenerate(queue = []) {
-    const calls = [];
-    const fn = async (args) => {
-        calls.push(args);
-        const next = queue.length ? queue.shift() : { pressure: 5, reply: "글쎄요.", emotion: "normal", leakedSecretIndex: -1 };
-        if (next instanceof Error) throw next;
-        if (typeof next === "function") return next(args);
-        return { text: JSON.stringify(next), isRetried: false };
-    };
-    fn.calls = calls;
-    fn.queue = queue;
-    return fn;
-}
-
-// 가짜 items 테이블 (증거 획득 테스트용). 실제 DB 의 일부만 흉내 낸다.
-const FAKE_ITEMS = [
-    { item_id: "dress", room_id: "room_keep", item_name: "드레스", desc_after: "찢긴 드레스", is_takeable: 1, is_used_in_int: 0 },
-    { item_id: "yearbook", room_id: "room_lodging", item_name: "졸업앨범", desc_after: "졸업앨범", is_takeable: 1, is_used_in_int: 0 },
-    { item_id: "park_tb", room_id: "room_lodging", item_name: "박미녀 태블릿", desc_after: "태블릿", is_takeable: 1, is_used_in_int: 0 },
-    { item_id: "insulin", room_id: "room_lodging", item_name: "인슐린", desc_after: "인슐린", is_takeable: 1, is_used_in_int: 0 },
-    { item_id: "fixed_vase", room_id: "room_keep", item_name: "고정 꽃병", desc_after: "꽃병", is_takeable: 0, is_used_in_int: 0 }
-];
-
-// 가짜 DB 풀: 쿼리 기록 + items 조회만 응답
-function fakePool(items = FAKE_ITEMS) {
-    const queries = [];
-    return {
-        queries,
-        async query(sql, params) {
-            queries.push({ sql, params });
-            if (sql.startsWith("UPDATE interrogation_log")) return [{ affectedRows: 1 }];
-            if (sql.startsWith("INSERT")) return [{ affectedRows: 1 }];
-            if (sql.includes("FROM items WHERE item_id = ?")) {
-                const want = String(params[0]).toLowerCase();
-                return [items.filter(i => i.item_id.toLowerCase() === want).map(i => ({ item_id: i.item_id, is_takeable: i.is_takeable }))];
-            }
-            if (sql.includes("FROM items")) return [items.map(i => ({ ...i }))];
-            return [[]];
-        }
-    };
-}
-
-async function startServer({ generate, pool, random } = {}) {
-    const store = createStateStore({ filePath: null });
-    const gen = generate || fakeGenerate();
-    const app = createApp({ store, generate: gen, pool: pool || fakePool(), random: random || (() => 0.99), logger: silent, env: {} });
-    const server = await new Promise(resolve => {
-        const s = app.listen(0, () => resolve(s));
-    });
-    const base = `http://127.0.0.1:${server.address().port}`;
-    const call = async (method, path, body) => {
-        const res = await fetch(base + path, {
-            method,
-            headers: { "content-type": "application/json" },
-            body: body === undefined ? undefined : JSON.stringify(body)
-        });
-        return { status: res.status, body: await res.json() };
-    };
-    const close = () => new Promise(resolve => server.close(resolve));
-    return { store, generate: gen, call, close };
-}
-
-test("start: 세션 시작 요약, 별칭 경로, chat_count 를 sessions_used 로 동기화", async () => {
+test("start: 상태 요약(라운드 필드 포함), 별칭 경로, 소비·DB 갱신 없음. chat_count 는 라운드 첫 질문에서 동기화", async () => {
     const pool = fakePool();
     const s = await startServer({ pool });
     try {
         const r1 = await s.call("POST", "/api/interrogation/start", { suspect_id: "swan" });
         assert.equal(r1.status, 200);
         assert.equal(r1.body.success, true);
-        assert.equal(r1.body.sessions_used, 1);
+        assert.equal(r1.body.resumed, true);
+        assert.equal(r1.body.sessions_used, 0);
+        assert.equal(r1.body.sessions_left, 1);
         assert.equal(r1.body.questions_left, QUESTIONS_PER_SESSION);
         assert.equal(r1.body.evidence_left, EVIDENCE_PER_SESSION);
         assert.equal(r1.body.tension, 25);
         assert.equal(r1.body.bpm, tensionToBpm(25));
-        assert.equal(pool.queries[0].params[0], 1);
-        assert.equal(pool.queries[0].params[1], "swan");
+        assert.equal(r1.body.round, 1);
+        assert.equal(r1.body.phase, "interrogating");
+        assert.equal(r1.body.locked_suspect_id, null);
+        assert.equal(pool.queries.length, 0);
 
-        // 활성 세션 중 재호출은 이어 가기 (세션 소비 없음)
-        const r2 = await s.call("POST", "/api/suspects/interrogate", { suspect_id: "swan" });
+        // 별칭 경로 + 별칭 ID
+        const r2 = await s.call("POST", "/api/suspects/interrogate", { suspect_id: "gimbaekjo" });
         assert.equal(r2.status, 200);
         assert.equal(r2.body.resumed, true);
-        assert.equal(r2.body.sessions_used, 1);
+        assert.equal(r2.body.suspect_id, "swan");
+        assert.equal(r2.body.sessions_used, 0);
 
-        // 종료 후 별칭 경로로 두 번째 세션
-        await s.call("POST", "/api/interrogation/end", { suspect_id: "swan" });
-        const r3 = await s.call("POST", "/api/suspects/interrogate", { suspect_id: "gimbaekjo" });
-        assert.equal(r3.status, 200);
-        assert.equal(r3.body.sessions_used, 2);
-        assert.equal(r3.body.suspect_id, "swan");
-        assert.equal(pool.queries.at(-1).params[0], 2);
-    } finally { await s.close(); }
-});
-
-test("start: 세션 2회 소진 후 409 NO_SESSIONS_LEFT", async () => {
-    const s = await startServer();
-    try {
-        for (let i = 0; i < 2; i++) {
-            await s.call("POST", "/api/interrogation/start", { suspect_id: "director" });
-            await s.call("POST", "/api/interrogation/end", { suspect_id: "director" });
-        }
-        const r = await s.call("POST", "/api/interrogation/start", { suspect_id: "director" });
-        assert.equal(r.status, 409);
-        assert.equal(r.body.code, "NO_SESSIONS_LEFT");
-        assert.equal(r.body.success, false);
+        // 첫 질문에서 sessions_used 1, chat_count 1
+        await s.call("POST", "/api/chat", { suspect_id: "swan", message: "질문" });
+        assert.equal(pool.queries.at(-1).params[0], 1);
+        assert.equal(pool.queries.at(-1).params[1], "swan");
     } finally { await s.close(); }
 });
 
@@ -135,13 +59,9 @@ test("미등록 suspect_id 는 모든 경로에서 400", async () => {
     } finally { await s.close(); }
 });
 
-test("chat: 활성 세션 없으면 409 NO_QUESTIONS_LEFT, 빈 요청은 400", async () => {
+test("chat: 빈 요청은 400", async () => {
     const s = await startServer();
     try {
-        const r = await s.call("POST", "/api/chat", { suspect_id: "beautiful", message: "어디 있었죠?" });
-        assert.equal(r.status, 409);
-        assert.equal(r.body.code, "NO_QUESTIONS_LEFT");
-        await s.call("POST", "/api/interrogation/start", { suspect_id: "beautiful" });
         const e = await s.call("POST", "/api/chat", { suspect_id: "beautiful", message: "", is_item: false, item_id: "" });
         assert.equal(e.status, 400);
         assert.equal(e.body.code, "EMPTY_REQUEST");
@@ -218,7 +138,7 @@ test("chat: 압박 포인트 키워드 없는 15점 이상은 10으로, 세션 �
     } finally { await s.close(); }
 });
 
-test("chat: 질문 소진 시 세션 자동 종료, 이후 409", async () => {
+test("chat: 질문 소진 시 그 용의자 자동 종료, 이후 409. 다음 라운드는 기록·긴장도가 이어진다", async () => {
     const s = await startServer();
     try {
         await s.call("POST", "/api/interrogation/start", { suspect_id: "reporter" });
@@ -235,11 +155,18 @@ test("chat: 질문 소진 시 세션 자동 종료, 이후 409", async () => {
         const r = await s.call("POST", "/api/chat", { suspect_id: "reporter", message: "하나만 더" });
         assert.equal(r.status, 409);
         assert.equal(r.body.code, "NO_QUESTIONS_LEFT");
-        // 두 번째 세션은 기록·긴장도가 이어진다
+        // 두 번째 라운드는 기록·긴장도가 이어진다
+        await endRoundDirectly(s.store);
+        await s.call("POST", "/api/round/next");
         const r2 = await s.call("POST", "/api/interrogation/start", { suspect_id: "reporter" });
-        assert.equal(r2.body.sessions_used, 2);
+        assert.equal(r2.body.round, 2);
+        assert.equal(r2.body.sessions_used, 1);
+        assert.equal(r2.body.questions_left, QUESTIONS_PER_SESSION);
         assert.equal(r2.body.tension, st.tension);
         assert.equal(s.store.get("reporter").session_start_tension, st.tension);
+        assert.equal(s.store.get("reporter").history.length, QUESTIONS_PER_SESSION * 2);
+        await s.call("POST", "/api/chat", { suspect_id: "reporter", message: "2라운드 질문" });
+        assert.equal(s.store.get("reporter").sessions_used, 2);
     } finally { await s.close(); }
 });
 
@@ -285,9 +212,9 @@ test("chat: 증거 등급 반영, 세션당 1회 제한,같은 item 재제출 �
         assert.equal(r3.body.questions_left, QUESTIONS_PER_SESSION - 1);
         assert.equal(generate.calls.length, 1);
 
-        // 두 번째 세션 (바닥 36). 무관 증거: round(-0.5 * 15 * (0.5 + 0.36)) = round(-6.45) = -6, 바닥에 막혀 36 유지
-        await s.call("POST", "/api/interrogation/end", { suspect_id: "swan" });
-        await s.call("POST", "/api/interrogation/start", { suspect_id: "swan" });
+        // 두 번째 라운드 (바닥 36). 무관 증거: round(-0.5 * 15 * (0.5 + 0.36)) = round(-6.45) = -6, 바닥에 막혀 36 유지
+        await endRoundDirectly(s.store);
+        await s.call("POST", "/api/round/next");
         const r4 = await s.call("POST", "/api/chat", { suspect_id: "swan", message: "이건 뭐죠?", is_item: true, item_id: "insulin" });
         assert.equal(r4.body.evidenceRejected, false);
         assert.equal(r4.body.evidenceValid, false);
@@ -302,12 +229,12 @@ test("chat: 증거 등급 반영, 세션당 1회 제한,같은 item 재제출 �
 // ==========================================
 // 세션 경계 회귀 (Docs/Specs/Evidence_Per_Session.md 6장 2~7번. 1번은 state.test.js)
 // ==========================================
-test("증거 세션 단위 2·3: start 후 evidence_left 1, 1회 제출하면 0 이고 used_item_ids 에 기록", async () => {
+test("증거 라운드 단위 2·3: 게임 시작부터 evidence_left 1, 1회 제출하면 0 이고 used_item_ids 에 기록", async () => {
     const s = await startServer();
     try {
-        assert.equal(s.store.get("beautiful").evidence_left, 0);
+        assert.equal(s.store.get("beautiful").evidence_left, 1);
         const st = await s.call("POST", "/api/interrogation/start", { suspect_id: "beautiful" });
-        assert.equal(st.body.resumed, false);
+        assert.equal(st.body.resumed, true);
         assert.equal(st.body.evidence_left, 1);
         assert.equal(s.store.get("beautiful").evidence_left, 1);
 
@@ -345,7 +272,7 @@ test("증거 세션 단위 4: 같은 세션의 두 번째 증거는 NO_EVIDENCE_
     } finally { await s.close(); }
 });
 
-test("증거 세션 단위 5·6: 종료하면 0, 두 번째 세션에서 다시 1, 1차 세션 증거는 ITEM_ALREADY_USED", async () => {
+test("증거 라운드 단위 5·6: 라운드가 끝나면 0, 두 번째 라운드에서 다시 1, 1라운드 증거는 ITEM_ALREADY_USED", async () => {
     const generate = fakeGenerate();
     const s = await startServer({ generate });
     try {
@@ -353,19 +280,21 @@ test("증거 세션 단위 5·6: 종료하면 0, 두 번째 세션에서 다시 
         for (const id of ["yearbook", "dress"]) await s.store.acquire(id);
         await s.call("POST", "/api/chat", { suspect_id: "beautiful", message: "이건 뭐죠", is_item: true, item_id: "yearbook" });
 
-        // 증거를 쓰지 않고 끝내도 비활성 세션의 표시값은 0 (director 로 확인)
-        await s.call("POST", "/api/interrogation/start", { suspect_id: "director" });
-        const endUnused = await s.call("POST", "/api/interrogation/end", { suspect_id: "director" });
-        assert.equal(endUnused.body.ended, true);
-        assert.equal(endUnused.body.evidence_left, 0);
-
+        // end 는 아무것도 지우지 않는다
         const end = await s.call("POST", "/api/interrogation/end", { suspect_id: "beautiful" });
+        assert.equal(end.body.ended, false);
         assert.equal(end.body.evidence_left, 0);
+        assert.equal(end.body.questions_left, QUESTIONS_PER_SESSION - 1);
+
+        // 라운드 종료 시 다섯 명 모두 0 (증거를 쓰지 않은 director 도)
+        await endRoundDirectly(s.store);
+        assert.equal(s.store.get("director").evidence_left, 0);
+        await s.call("POST", "/api/round/next");
         const st2 = await s.call("POST", "/api/interrogation/start", { suspect_id: "beautiful" });
-        assert.equal(st2.body.resumed, false);
-        assert.equal(st2.body.sessions_used, 2);
+        assert.equal(st2.body.resumed, true);
+        assert.equal(st2.body.sessions_used, 1);
         assert.equal(st2.body.evidence_left, 1);
-        // 재제출 금지는 세션을 넘어 유지된다
+        // 재제출 금지는 라운드를 넘어 유지된다
         assert.deepEqual(s.store.get("beautiful").used_item_ids, ["yearbook"]);
 
         const before = s.store.get("beautiful");
@@ -408,7 +337,9 @@ test("증거 세션 단위: 증거 없이 질문을 소진해 자동 종료되�
         assert.equal(g.body.state.evidence_left, 0);
         assert.deepEqual(g.body.state.used_item_ids, []);
 
-        // 다음 세션은 다시 1
+        // 다음 라운드는 다시 1
+        await endRoundDirectly(s.store);
+        await s.call("POST", "/api/round/next");
         const st2 = await s.call("POST", "/api/interrogation/start", { suspect_id: "reporter" });
         assert.equal(st2.body.evidence_left, 1);
     } finally { await s.close(); }
@@ -517,18 +448,20 @@ test("chat: JSON 이 아닌 응답은 원문을 대사로, pressure 0", async ()
     } finally { await s.close(); }
 });
 
-test("end: 남은 질문 소멸, 비활성 시 200 무시", async () => {
+test("end: 남은 질문을 지우지 않는다 (ended false, 상태만 반환)", async () => {
     const s = await startServer();
     try {
         const idle = await s.call("POST", "/api/interrogation/end", { suspect_id: "swan" });
         assert.equal(idle.status, 200);
         assert.equal(idle.body.ended, false);
-        await s.call("POST", "/api/interrogation/start", { suspect_id: "swan" });
+        assert.equal(idle.body.questions_left, QUESTIONS_PER_SESSION);
+        await s.call("POST", "/api/chat", { suspect_id: "swan", message: "질문" });
         const r = await s.call("POST", "/api/interrogation/end", { suspect_id: "swan" });
-        assert.equal(r.body.ended, true);
-        assert.equal(r.body.questions_left, 0);
-        assert.equal(r.body.session_active, false);
+        assert.equal(r.body.ended, false);
+        assert.equal(r.body.questions_left, QUESTIONS_PER_SESSION - 1);
+        assert.equal(r.body.session_active, true);
         assert.equal(r.body.sessions_used, 1);
+        assert.equal(r.body.round, 1);
     } finally { await s.close(); }
 });
 
@@ -545,29 +478,15 @@ test("state: 전체 상태 (history 포함)", async () => {
     } finally { await s.close(); }
 });
 
-test("accuse: 세션 미소진 409, 전부 소진 후 진범 판정, 2회째 409", async () => {
+test("accuse: 1라운드 중 409 ROUND_NOT_FINISHED, 쉬는 시간에 진범 판정, 2회째 409", async () => {
     const s = await startServer();
     try {
         const early = await s.call("POST", "/api/accuse", { suspect_id: "beautiful" });
         assert.equal(early.status, 409);
-        assert.equal(early.body.code, "INTERROGATIONS_REMAINING");
+        assert.equal(early.body.code, "ROUND_NOT_FINISHED");
         assert.equal(early.body.remaining.length, 5);
 
-        // 4명만 소진 -> 여전히 409, remaining 1
-        for (const id of SUSPECT_IDS.filter(x => x !== "swan")) {
-            for (let i = 0; i < 2; i++) {
-                await s.call("POST", "/api/interrogation/start", { suspect_id: id });
-                await s.call("POST", "/api/interrogation/end", { suspect_id: id });
-            }
-        }
-        const partial = await s.call("POST", "/api/accuse", { suspect_id: "beautiful" });
-        assert.equal(partial.status, 409);
-        assert.deepEqual(partial.body.remaining.map(r => r.suspect_id), ["swan"]);
-
-        for (let i = 0; i < 2; i++) {
-            await s.call("POST", "/api/interrogation/start", { suspect_id: "swan" });
-            await s.call("POST", "/api/interrogation/end", { suspect_id: "swan" });
-        }
+        await endRoundDirectly(s.store);
         const wrong = await s.call("POST", "/api/accuse", { suspect_id: "director" });
         assert.equal(wrong.status, 200);
         assert.deepEqual(wrong.body, { success: true, suspect_id: "director", isKiller: false, ending: "false_ending" });
@@ -576,13 +495,14 @@ test("accuse: 세션 미소진 409, 전부 소진 후 진범 판정, 2회째 409
         assert.equal(again.status, 409);
         assert.equal(again.body.code, "ALREADY_ACCUSED");
         assert.equal(again.body.accused_suspect_id, "director");
+        assert.equal(again.body.isKiller, false);
     } finally { await s.close(); }
 });
 
 test("accuse: 진범 지목은 true_ending", async () => {
     const s = await startServer();
     try {
-        for (const id of SUSPECT_IDS) await s.store.update(id, st => { st.sessions_used = 2; });
+        await endRoundDirectly(s.store);
         const r = await s.call("POST", "/api/accuse", { suspect_id: "hanminyeo" });
         assert.equal(r.status, 200);
         assert.equal(r.body.isKiller, true);
@@ -605,7 +525,8 @@ test("reset-tension: 해당 용의자 전체 초기화, 지목 기록 해제", a
         const st = s.store.get("swan");
         assert.deepEqual(st.used_item_ids, []);
         assert.deepEqual(st.history, []);
-        assert.equal(st.evidence_left, 0);
+        assert.equal(st.evidence_left, EVIDENCE_PER_SESSION);
+        assert.equal(st.questions_left, QUESTIONS_PER_SESSION);
     } finally { await s.close(); }
 });
 
@@ -614,7 +535,7 @@ test("reset-tension: interrogation_log.chat_count 를 0 으로 동기화, DB 실
     const pool = fakePool();
     const s = await startServer({ pool });
     try {
-        await s.call("POST", "/api/interrogation/start", { suspect_id: "swan" });
+        await s.call("POST", "/api/chat", { suspect_id: "swan", message: "질문" });
         assert.equal(pool.queries.at(-1).params[0], 1);
         const r = await s.call("POST", "/api/reset-tension", { suspect_id: "swan" });
         assert.equal(r.status, 200);

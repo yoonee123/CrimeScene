@@ -32,19 +32,36 @@ public class Inter_Manager : MonoBehaviour
     private bool isPlayerSeated = false;
     private bool isSuspectSeated = false;
     private bool isEnding = false;
+    private bool isDismissing = false;
 
-    [Header("심문 종료 입력")]
-    [Tooltip("ESC 키로 심문을 종료할지 여부")]
+    [Header("돌려보내기 입력")]
+    [Tooltip("ESC 키로 앉아 있는 용의자를 돌려보낼지 여부 (닫기 버튼과 같은 규칙. 자리에서 일어나기는 '일어나기' 버튼만)")]
     [SerializeField] private bool endWithEscapeKey = true;
-    [Tooltip("이 패널들 중 하나라도 활성 상태면 ESC 종료 입력을 무시한다 (예: 수첩 패널)")]
+    [Tooltip("이 패널들 중 하나라도 활성 상태면 ESC 입력을 무시한다 (예: 수첩 패널)")]
     [SerializeField] private GameObject[] escapeBlockingPanels;
 
     [Header("용의자 퇴장 대기")]
-    [Tooltip("용의자 퇴장 완료를 기다리는 최대 시간(초). 초과 시 플레이어 기립으로 넘어간다")]
+    [Tooltip("용의자 퇴장 완료를 기다리는 최대 시간(초). 초과 시 다음 단계로 넘어간다")]
     [SerializeField] private float suspectLeaveTimeout = 10f;
+
+    [Header("라운드제 (Docs/Specs/Interrogation_Rounds.md 4-5)")]
+    [Tooltip("좌석 대기(플레이어 착석, 용의자 없음)에서만 보이는 '일어나기' 버튼. OnClick 을 StandUp 에 연결한다")]
+    public GameObject standUpButton;
+    [Tooltip("쉬는 시간·기록 화면. 쉬는 시간·종료 단계의 좌석 대기에서 선택 UI 대신 연다. 비어 있으면 FindObjectOfType 으로 보완")]
+    public RoundBreakPanel roundBreakPanel;
+    [Tooltip("⚠ 확인 필요(제안 4초): 이번 라운드 마지막 질문의 답을 받은 뒤 용의자를 자동으로 돌려보내기까지의 시간(초)")]
+    [SerializeField] private float autoDismissDelay = 4f;
+
+    // 잠긴 용의자를 돌려보내려 할 때의 안내 (명세 4-5 1)
+    private const string DismissBlockedFormat = "아직 질문이 {0}개 남았습니다. 심문을 끝까지 마쳐야 합니다.";
+    private const string WaitingReplyMessage = "답을 기다리는 중입니다.";
 
     private Coroutine seatRoutine;
     private Coroutine endRoutine;
+    private Coroutine dismissRoutine;
+    private Coroutine autoDismissRoutine;
+    private SuspectEntrance[] cachedEntrances;
+    private ChatManager subscribedChatManager;
 
     /// <summary>
     /// 심문 시작(StartInterrogation)부터 복귀 연출 완료까지 true
@@ -52,14 +69,34 @@ public class Inter_Manager : MonoBehaviour
     public bool IsInterrogating => isInterrogating;
 
     /// <summary>
+    /// 플레이어가 심문석에 앉아 있는지 (착석 연출 완료 ~ 기립 시작)
+    /// </summary>
+    public bool IsPlayerSeated => isPlayerSeated;
+
+    /// <summary>
+    /// 용의자가 앉아 있거나 입장·퇴장 중인지
+    /// </summary>
+    public bool IsSuspectPresent => isSuspectSeated || isDismissing || IsAnySuspectBusy(GetEntrances());
+
+    /// <summary>
+    /// 좌석 대기: 플레이어는 앉아 있고 용의자는 없다 (선택 UI 또는 쉬는 시간 화면을 보는 상태)
+    /// </summary>
+    public bool IsSeatWaiting => isInterrogating && isPlayerSeated && !isEnding && !IsSuspectPresent;
+
+    /// <summary>
     /// 심문 UI 가 열릴 때 발행
     /// </summary>
     public event System.Action OnInterrogationStarted;
 
     /// <summary>
-    /// 복귀 연출까지 끝난 뒤 발행
+    /// 플레이어가 일어나 복귀 연출까지 끝난 뒤 발행 (돌려보내기에서는 발행하지 않는다)
     /// </summary>
     public event System.Action OnInterrogationEnded;
+
+    /// <summary>
+    /// 용의자를 돌려보내 퇴장이 끝난 뒤 발행. 플레이어는 앉아 있다
+    /// </summary>
+    public event System.Action OnSuspectDismissed;
 
     private void Start()
     {
@@ -71,6 +108,10 @@ public class Inter_Manager : MonoBehaviour
         isPlayerSeated = false;
         isSuspectSeated = false;
         isEnding = false;
+        isDismissing = false;
+        if (standUpButton != null) standUpButton.SetActive(false);
+        if (roundBreakPanel == null) roundBreakPanel = FindObjectOfType<RoundBreakPanel>(true);
+        SubscribeChatManager();
 
         // 재시작 안전: 이전 실행에서 쥐고 있던 조작 차단이 있으면 해제한다.
         // 커서 잠금은 PlayerController.Update 가 IsBlocked 를 보고 다음 프레임에 맞춘다.
@@ -94,12 +135,36 @@ public class Inter_Manager : MonoBehaviour
         UIFocus.Release(this);
     }
 
+    private void OnDestroy()
+    {
+        if (subscribedChatManager != null) subscribedChatManager.OnResponseReceived -= HandleChatResponse;
+        subscribedChatManager = null;
+    }
+
     private void Update()
     {
-        if (endWithEscapeKey && Input.GetKeyDown(KeyCode.Escape) && CanEndByInput())
+        if (endWithEscapeKey && Input.GetKeyDown(KeyCode.Escape) && CanDismissByInput())
         {
-            EndInterrogation();
+            RequestDismiss();
         }
+
+        // "일어나기" 버튼은 좌석 대기에서만 보인다
+        if (standUpButton != null)
+        {
+            bool show = IsSeatWaiting;
+            if (standUpButton.activeSelf != show) standUpButton.SetActive(show);
+        }
+    }
+
+    // 8회째 답을 받으면 자동으로 돌려보내기 위해 채팅 응답을 구독한다
+    private void SubscribeChatManager()
+    {
+        if (chatManager == null) chatManager = FindObjectOfType<ChatManager>();
+        if (chatManager == null || subscribedChatManager == chatManager) return;
+
+        if (subscribedChatManager != null) subscribedChatManager.OnResponseReceived -= HandleChatResponse;
+        chatManager.OnResponseReceived += HandleChatResponse;
+        subscribedChatManager = chatManager;
     }
 
     /// <summary>
@@ -129,13 +194,15 @@ public class Inter_Manager : MonoBehaviour
     }
 
     /// <summary>
-    /// ESC 입력으로 종료 가능한 상태인지 판정.
-    /// 플레이어 착석 이후(용의자 선택 UI, 용의자 이동 중, 심문 UI)에만 허용하고
+    /// ESC 입력으로 돌려보내기를 요청할 수 있는 상태인지 판정.
+    /// 플레이어 착석 이후 용의자가 앉아 있거나 입장 중일 때만 허용하고 (좌석 대기에서는 무시한다 — 일어나기는 버튼으로만)
     /// escapeBlockingPanels 에 등록된 패널이 열려 있으면 무시한다.
     /// </summary>
-    private bool CanEndByInput()
+    private bool CanDismissByInput()
     {
-        if (!isInterrogating || isEnding || !isPlayerSeated) return false;
+        if (!isInterrogating || isEnding || isDismissing || !isPlayerSeated) return false;
+        if (!isSuspectSeated && !IsAnySuspectBusy(GetEntrances())) return false;
+        if (roundBreakPanel != null && roundBreakPanel.IsOpen) return false;
 
         if (escapeBlockingPanels != null)
         {
@@ -162,6 +229,8 @@ public class Inter_Manager : MonoBehaviour
 
         // 심문 시작부터 복귀 완료까지 조작 차단을 한 번 획득한다 (해제는 EndInterrogationRoutine 마지막)
         UIFocus.Acquire(this);
+        cachedEntrances = null;
+        SubscribeChatManager();
 
         if (interrogationTrigger != null)
             interrogationTrigger.SetActive(false);
@@ -170,12 +239,21 @@ public class Inter_Manager : MonoBehaviour
     }
 
     /// <summary>
-    /// 심문 종료. HideUI -> 용의자 퇴장 -> 플레이어 기립 -> 조작 복구 -> 트리거 재활성 -> 상태 초기화.
-    /// 종료 진행 중이거나 플레이어 착석 연출이 끝나기 전에는 무시한다.
+    /// "일어나기" 버튼 OnClick 에 연결. 플레이어가 자리에서 일어난다 (= EndInterrogation).
+    /// </summary>
+    public void StandUp()
+    {
+        EndInterrogation();
+    }
+
+    /// <summary>
+    /// 심문 종료(기립). 선택 UI·쉬는 시간 화면 숨김 -> (남은 용의자 있으면 퇴장) -> 플레이어 기립 -> 조작 복구 -> 트리거 재활성 -> 상태 초기화.
+    /// 종료·돌려보내기 진행 중이거나 플레이어 착석 연출이 끝나기 전에는 무시한다.
+    /// 라운드제 이후 이 경로는 "일어나기" 버튼(StandUp)만 부른다. 잠긴 용의자가 앉은 채로 일어나는 길은 없다 (버튼은 좌석 대기에서만 보인다).
     /// </summary>
     public void EndInterrogation()
     {
-        if (!isInterrogating || isEnding || endRoutine != null)
+        if (!isInterrogating || isEnding || isDismissing || endRoutine != null)
             return;
 
         if (!isPlayerSeated)
@@ -254,10 +332,212 @@ public class Inter_Manager : MonoBehaviour
 
         yield return new WaitForSeconds(0.5f);
 
-        // 🟢 플레이어 착석 완료 -> 용의자 선택 UI 오픈
+        // 🟢 플레이어 착석 완료 -> 좌석 대기 (용의자 선택 UI, 쉬는 시간이면 쉬는 시간 화면)
         isPlayerSeated = true;
         seatRoutine = null;
-        OpenSuspectSelectUI();
+        EnterSeatWaiting();
+    }
+
+    // ---------------------------------------------------------------
+    // 돌려보내기 (라운드제, Docs/Specs/Interrogation_Rounds.md 4-5)
+    // ---------------------------------------------------------------
+
+    /// <summary>
+    /// 심문창 닫기(돌려보내기) 버튼·ESC 에서 부른다. 잠긴 용의자의 질문이 남아 있으면 막고 안내한다.
+    /// 자동 돌려보내기를 기다리는 중이면 바로 돌려보낸다 (마지막 답을 다 읽은 플레이어용).
+    /// </summary>
+    public void RequestDismiss()
+    {
+        if (!isInterrogating || isEnding || isDismissing || !isPlayerSeated) return;
+
+        if (autoDismissRoutine != null)
+        {
+            DismissSuspect();
+            return;
+        }
+
+        if (chatManager == null) chatManager = FindObjectOfType<ChatManager>();
+
+        // 응답을 기다리는 중에 돌려보내면 그 질문이 서버에서 잠금을 걸어 버린다. 답을 받은 뒤 다시 판단한다.
+        if (chatManager != null && chatManager.IsProcessing)
+        {
+            chatManager.ShowSystemNotice(WaitingReplyMessage);
+            return;
+        }
+
+        if (IsDismissBlocked(out int questionsLeft))
+        {
+            if (chatManager != null) chatManager.ShowSystemNotice(string.Format(DismissBlockedFormat, questionsLeft));
+            return;
+        }
+
+        DismissSuspect();
+    }
+
+    /// <summary>
+    /// 앉아 있는(또는 입장 중인) 용의자만 퇴장시킨다. 플레이어는 앉은 채 좌석 대기로 간다.
+    /// 잠금 검사는 하지 않는다 (RequestDismiss 가 한다). 자동 돌려보내기와 닫기 버튼이 부른다.
+    /// </summary>
+    public void DismissSuspect()
+    {
+        if (!isInterrogating || isEnding || isDismissing || !isPlayerSeated) return;
+
+        StopAutoDismiss();
+        isDismissing = true;
+        dismissRoutine = StartCoroutine(DismissSuspectRoutine());
+    }
+
+    /// <summary>
+    /// 잠긴 용의자가 앉아 있고 질문이 남아 있으면 true (돌려보내기 막힘).
+    /// 서버와 통신이 안 되는 상태(마지막 요청이 통신 실패, 또는 라운드 상태를 한 번도 받지 못함)면 막지 않는다 — 시연 중 갇히지 않게 (4-5 5).
+    /// </summary>
+    private bool IsDismissBlocked(out int questionsLeft)
+    {
+        questionsLeft = 0;
+        RoundState round = RoundState.Instance;
+        if (round == null || !round.IsReady || round.LastRequestFailed) return false;
+        if (chatManager == null || chatManager.LastRequestFailed) return false;
+        if (!isSuspectSeated) return false; // 입장 중인 용의자는 아직 질문을 받지 않았다
+        if (round.Phase != RoundPhase.Interrogating) return false;
+
+        string suspectId = chatManager.currentSuspectId;
+        if (string.IsNullOrEmpty(suspectId) || round.LockedSuspectId != suspectId) return false;
+
+        questionsLeft = round.QuestionsLeft(suspectId);
+        return questionsLeft > 0;
+    }
+
+    private IEnumerator DismissSuspectRoutine()
+    {
+        // 1. 심문 UI 숨김
+        if (interrogationUI != null) interrogationUI.HideUI();
+
+        // 2. 앉은 용의자 퇴장 (종료 루틴과 같은 퇴장 대기)
+        yield return StartCoroutine(LeaveSuspectsRoutine());
+
+        // 3. 플레이어는 앉은 채 좌석 대기로
+        isSuspectSeated = false;
+        isDismissing = false;
+        dismissRoutine = null;
+
+        Debug.Log("[Inter_Manager] 용의자를 돌려보냈습니다. 좌석 대기");
+        OnSuspectDismissed?.Invoke();
+        EnterSeatWaiting();
+    }
+
+    // 8회째 답(이번 라운드 이 용의자의 마지막 질문)을 받으면 autoDismissDelay 뒤 자동으로 돌려보낸다 (4-5 3)
+    private void HandleChatResponse(string suspectId, ChatManager.ServerResponse data)
+    {
+        if (data == null || data.evidenceRejected || data.questions_left > 0) return;
+        if (!isInterrogating || isEnding || isDismissing || !isSuspectSeated) return;
+        if (chatManager != null && suspectId != chatManager.currentSuspectId) return;
+
+        StopAutoDismiss();
+        autoDismissRoutine = StartCoroutine(AutoDismissRoutine());
+    }
+
+    private IEnumerator AutoDismissRoutine()
+    {
+        yield return new WaitForSeconds(Mathf.Max(0f, autoDismissDelay));
+        autoDismissRoutine = null;
+        DismissSuspect();
+    }
+
+    private void StopAutoDismiss()
+    {
+        if (autoDismissRoutine != null)
+        {
+            StopCoroutine(autoDismissRoutine);
+            autoDismissRoutine = null;
+        }
+    }
+
+    /// <summary>
+    /// 좌석 대기로 들어간다. interrogating 이면 용의자 선택 UI 를, 쉬는 시간·종료면 쉬는 시간 화면을 앉은 자리에서 연다.
+    /// "일어나기" 버튼은 Update 가 좌석 대기 동안 보인다.
+    /// </summary>
+    private void EnterSeatWaiting()
+    {
+        if (!isInterrogating || isEnding || !isPlayerSeated) return;
+
+        RoundState round = RoundState.Instance;
+        bool breakTime = round != null && round.IsReady && round.Phase != RoundPhase.Interrogating;
+
+        if (breakTime && roundBreakPanel != null)
+        {
+            SetSuspectSelectVisible(false);
+            roundBreakPanel.Open();
+        }
+        else
+        {
+            OpenSuspectSelectUI();
+        }
+        UpdatePlayerControlState();
+    }
+
+    /// <summary>
+    /// 쉬는 시간 화면이 열릴 때 RoundBreakPanel 이 알린다. 좌석 대기면 선택 UI 를 가린다 (겹치지 않게)
+    /// </summary>
+    public void NotifyBreakPanelOpened()
+    {
+        if (IsSeatWaiting) SetSuspectSelectVisible(false);
+    }
+
+    /// <summary>
+    /// 쉬는 시간 화면이 닫힐 때 RoundBreakPanel 이 알린다. 좌석 대기이고 심문 단계면 선택 UI 로 돌아간다
+    /// ("2라운드 시작" 성공 뒤, 또는 1라운드 중 L 로 연 기록 화면을 닫았을 때)
+    /// </summary>
+    public void NotifyBreakPanelClosed()
+    {
+        if (!IsSeatWaiting) return;
+
+        RoundState round = RoundState.Instance;
+        if (round == null || !round.IsReady || round.Phase == RoundPhase.Interrogating)
+        {
+            OpenSuspectSelectUI();
+        }
+    }
+
+    private void SetSuspectSelectVisible(bool visible)
+    {
+        if (suspectSelectUI != null && suspectSelectUI.activeSelf != visible) suspectSelectUI.SetActive(visible);
+    }
+
+    private SuspectEntrance[] GetEntrances()
+    {
+        if (cachedEntrances == null) cachedEntrances = FindObjectsOfType<SuspectEntrance>();
+        return cachedEntrances;
+    }
+
+    // 앉아 있거나 이동 중인 용의자를 퇴장시키고 끝날 때까지(최대 suspectLeaveTimeout) 기다린다. 미선택 상태면 바로 끝난다
+    private IEnumerator LeaveSuspectsRoutine()
+    {
+        cachedEntrances = null;
+        SuspectEntrance[] entrances = GetEntrances();
+        bool anySuspectLeaving = false;
+
+        for (int i = 0; i < entrances.Length; i++)
+        {
+            if (entrances[i] != null && (entrances[i].IsSeated || entrances[i].IsMoving))
+            {
+                entrances[i].TriggerLeaveChair();
+                anySuspectLeaving = true;
+            }
+        }
+
+        if (!anySuspectLeaving) yield break;
+
+        float waited = 0f;
+        while (waited < suspectLeaveTimeout && IsAnySuspectBusy(entrances))
+        {
+            waited += Time.deltaTime;
+            yield return null;
+        }
+
+        if (waited >= suspectLeaveTimeout)
+        {
+            Debug.LogWarning("[Inter_Manager] 용의자 퇴장 대기 시간을 초과하여 다음 단계로 넘어갑니다.");
+        }
     }
 
     /// <summary>
@@ -265,37 +545,15 @@ public class Inter_Manager : MonoBehaviour
     /// </summary>
     private IEnumerator EndInterrogationRoutine()
     {
-        // 2-1. UI 정리 (심문 UI, 용의자 선택 UI 모두)
+        // 2-1. UI 정리 (심문 UI, 용의자 선택 UI, 쉬는 시간 화면, 일어나기 버튼)
+        StopAutoDismiss();
         if (interrogationUI != null) interrogationUI.HideUI();
         if (suspectSelectUI != null) suspectSelectUI.SetActive(false);
+        if (standUpButton != null) standUpButton.SetActive(false);
+        if (roundBreakPanel != null && roundBreakPanel.IsOpen) roundBreakPanel.Close();
 
         // 2-2. 용의자 기립·퇴장 (앉아 있거나 이동 중인 용의자만). 미선택 상태면 건너뛴다
-        SuspectEntrance[] entrances = FindObjectsOfType<SuspectEntrance>();
-        bool anySuspectLeaving = false;
-
-        for (int i = 0; i < entrances.Length; i++)
-        {
-            if (entrances[i].IsSeated || entrances[i].IsMoving)
-            {
-                entrances[i].TriggerLeaveChair();
-                anySuspectLeaving = true;
-            }
-        }
-
-        if (anySuspectLeaving)
-        {
-            float waited = 0f;
-            while (waited < suspectLeaveTimeout && IsAnySuspectBusy(entrances))
-            {
-                waited += Time.deltaTime;
-                yield return null;
-            }
-
-            if (waited >= suspectLeaveTimeout)
-            {
-                Debug.LogWarning("[Inter_Manager] 용의자 퇴장 대기 시간을 초과하여 플레이어 기립으로 넘어갑니다.");
-            }
-        }
+        yield return StartCoroutine(LeaveSuspectsRoutine());
 
         isSuspectSeated = false;
 
@@ -323,6 +581,7 @@ public class Inter_Manager : MonoBehaviour
 
     private bool IsAnySuspectBusy(SuspectEntrance[] entrances)
     {
+        if (entrances == null) return false;
         for (int i = 0; i < entrances.Length; i++)
         {
             if (entrances[i] != null && (entrances[i].IsSeated || entrances[i].IsMoving))
@@ -395,6 +654,14 @@ public class Inter_Manager : MonoBehaviour
         if (suspectSelectUI != null)
         {
             suspectSelectUI.SetActive(true);
+
+            // 한지호 SuspectManager 는 용의자를 고를 때 suspectSelectionCanvas 를 끈다. 그 오브젝트가 선택 UI 와 다르면
+            // 다시 켜 줘야 좌석 대기에서 선택 창이 보인다 (같은 오브젝트면 이미 켜져 있어 아무것도 하지 않는다)
+            SuspectManager selector = FindObjectOfType<SuspectManager>(true);
+            if (selector != null && selector.suspectSelectionCanvas != null && !selector.suspectSelectionCanvas.activeSelf)
+            {
+                selector.suspectSelectionCanvas.SetActive(true);
+            }
         }
         else
         {

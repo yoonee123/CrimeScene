@@ -30,7 +30,7 @@ public class Inter_UI : MonoBehaviour
     public TMP_InputField chatInputField; // 수사관이 타이핑할 인풋필드
 
     [Header("심문 매니저 연동")]
-    // 닫기 버튼(OnClickClose)이 심문 종료를 요청할 대상. 비어 있으면 FindObjectOfType 으로 보완
+    // 닫기(돌려보내기) 버튼(OnClickClose)이 돌려보내기를 요청할 대상. 비어 있으면 FindObjectOfType 으로 보완
     public Inter_Manager interrogationManager;
 
     [Header("세션 정보 (심문 엔진 v2)")]
@@ -120,7 +120,9 @@ public class Inter_UI : MonoBehaviour
     }
 
     /// <summary>
-    /// 심문 패널의 닫기 버튼 OnClick 에 연결. 심문 종료를 매니저에 위임한다
+    /// 심문 패널의 닫기(= 돌려보내기) 버튼 OnClick 에 연결. 용의자만 돌려보내고 플레이어는 앉아 있다.
+    /// 잠긴 용의자의 질문이 남아 있으면 매니저가 막고 안내한다 (Docs/Specs/Interrogation_Rounds.md 4-5).
+    /// 자리에서 일어나기는 별도 "일어나기" 버튼(Inter_Manager.StandUp)으로 한다.
     /// </summary>
     public void OnClickClose()
     {
@@ -128,11 +130,11 @@ public class Inter_UI : MonoBehaviour
 
         if (interrogationManager == null)
         {
-            Debug.LogError("[Inter_UI] Inter_Manager 를 찾지 못해 심문을 종료할 수 없습니다.");
+            Debug.LogError("[Inter_UI] Inter_Manager 를 찾지 못해 용의자를 돌려보낼 수 없습니다.");
             return;
         }
 
-        interrogationManager.EndInterrogation();
+        interrogationManager.RequestDismiss();
     }
 
     private void OnDisable()

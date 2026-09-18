@@ -1,14 +1,30 @@
 // 심문 엔진 v2: 긴장도 공식, 클램프, 누설 주사위, 심박수 변환.
 // 명세: Docs/Specs/Interrogation_Engine_v2.md 2장. 모든 수치는 상수로 두어 조정 가능하게 한다.
 
-// N1: 세션당 질문 수 (질문·증거 제출 모두 1회로 센다)
-export const QUESTIONS_PER_SESSION = 8;
-// R1: 용의자당 심문 세션 수
-export const SESSIONS_PER_SUSPECT = 2;
-// R5: 세션당 증거 제출 횟수 (2026-09-15 변경: 용의자당 공용 풀 -> 세션 단위)
-// 세션은 용의자당 SESSIONS_PER_SUSPECT 회이므로 한 용의자에게 낼 수 있는 증거는 최대 2개이고,
-// 한 세션에 몰아서 낼 수는 없다.
-export const EVIDENCE_PER_SESSION = 1;
+// 라운드제 (Docs/Specs/Interrogation_Rounds.md 3-2). 한 라운드 = 다섯 명 각자 질문 QUESTIONS_PER_ROUND 회.
+// 질문·증거 제출 모두 1회로 센다. 라운드 사이에 쉬는 시간(phase break)이 있다.
+export const QUESTIONS_PER_ROUND = 8;
+// 게임 전체 라운드 수
+export const ROUNDS = 2;
+// 라운드당 용의자별 증거 제출 횟수. 한 용의자에게 낼 수 있는 증거는 최대 ROUNDS 개이고, 한 라운드에 몰아서 낼 수 없다.
+export const EVIDENCE_PER_ROUND = 1;
+
+// 옛 이름 (세션 단위 시절). 새 값을 가리키는 별칭이다.
+export const QUESTIONS_PER_SESSION = QUESTIONS_PER_ROUND;
+export const SESSIONS_PER_SUSPECT = ROUNDS;
+export const EVIDENCE_PER_SESSION = EVIDENCE_PER_ROUND;
+
+// 환경변수 QUESTIONS_PER_ROUND (명세 3-2, 로컬 테스트·촬영용). 1~QUESTIONS_PER_ROUND 정수만 받는다.
+// 비어 있으면 기본값, 그 밖·숫자 아님이면 기본값으로 두고 경고 한 줄.
+export function resolveQuestionsPerRound(env = {}, logger = console) {
+    const raw = env?.QUESTIONS_PER_ROUND;
+    if (raw === undefined || raw === null || String(raw).trim() === "") return QUESTIONS_PER_ROUND;
+    const text = String(raw).trim();
+    const n = Number(text);
+    if (/^\d+$/.test(text) && n >= 1 && n <= QUESTIONS_PER_ROUND) return n;
+    logger.warn(`[round] QUESTIONS_PER_ROUND=${text} 는 1~${QUESTIONS_PER_ROUND} 정수가 아니어서 ${QUESTIONS_PER_ROUND} 로 둡니다.`);
+    return QUESTIONS_PER_ROUND;
+}
 
 // 긴장도 범위
 export const TENSION_MIN = 0;
@@ -89,7 +105,7 @@ export function evidenceDelta(tier, tensionBefore) {
     return roundHalfEven(coef * EVIDENCE_BASE * (0.5 + t / 100));
 }
 
-// 2-3: 한 턴 적용. delta 클램프 후 세션 시작 긴장도를 바닥으로 삼는다.
+// 2-3: 한 턴 적용. delta 클램프 후 라운드 시작 긴장도(session_start_tension)를 바닥으로 삼는다.
 export function applyTurn({ tension, sessionStartTension, pressure = 0, evidenceDelta: evDelta = 0 }) {
     const delta = clamp(pressure + evDelta, TURN_DELTA_MIN, TURN_DELTA_MAX);
     const floor = clamp(Number(sessionStartTension) || 0, TENSION_MIN, TENSION_MAX);
