@@ -27,6 +27,9 @@ export const DEFAULT_STATE_FILE = path.join(__dirname, "data", "interrogation_st
 
 const DECEPTIVE_EMOTIONS = ["panic", "angry", "nervous"];
 
+// 미획득 증거 제출 시 고정 안내 문구 (Docs/Specs/Evidence_Acquisition.md 3-2). 용의자 대사가 아니다.
+export const NOT_ACQUIRED_MESSAGE = "그 증거는 아직 확보하지 못했습니다.";
+
 // 상태 요약 (start/end/reset 응답)
 export function summarizeState(state) {
     return {
@@ -194,16 +197,20 @@ export function createChatHandler({ store, generate, random = Math.random, logge
 
             const bpmNow = tensionToBpm(state.tension);
 
-            // 증거 제한·재제출 거절: Gemini 없이 rejectReply. 질문을 소비하지 않고 상태를 바꾸지 않는다.
+            // 증거 거절: Gemini 없이 응답. 질문을 소비하지 않고 상태를 바꾸지 않는다.
+            // 우선순위 NOT_ACQUIRED -> ITEM_ALREADY_USED -> NO_EVIDENCE_LEFT (Docs/Specs/Evidence_Acquisition.md 3-2).
+            // NOT_ACQUIRED 의 response 는 용의자 대사가 아니라 시스템 안내 문구다 (클라이언트가 안내창에 띄운다).
             if (isItem) {
                 const normalizedItem = itemId.toLowerCase();
+                const acquired = store.getAcquired().some(a => String(a).toLowerCase() === normalizedItem);
                 const reused = state.used_item_ids.some(u => String(u).toLowerCase() === normalizedItem);
-                if (state.evidence_left <= 0 || reused) {
-                    logger.log(`[chat] ${id}: 증거 거절 (${itemId}) ${reused ? "재제출" : "세션 횟수 소진"}`);
+                if (!acquired || state.evidence_left <= 0 || reused) {
+                    const rejectReason = !acquired ? "NOT_ACQUIRED" : reused ? "ITEM_ALREADY_USED" : "NO_EVIDENCE_LEFT";
+                    logger.log(`[chat] ${id}: 증거 거절 (${itemId}) ${rejectReason}`);
                     return res.json({
                         success: true,
                         suspect_id: id,
-                        response: suspect.rejectReply,
+                        response: rejectReason === "NOT_ACQUIRED" ? NOT_ACQUIRED_MESSAGE : suspect.rejectReply,
                         emotion: "normal",
                         tension: state.tension,
                         tensionDelta: 0,
@@ -218,7 +225,7 @@ export function createChatHandler({ store, generate, random = Math.random, logge
                         pressure: 0,
                         evidenceDelta: 0,
                         evidenceRejected: true,
-                        rejectReason: reused ? "ITEM_ALREADY_USED" : "NO_EVIDENCE_LEFT"
+                        rejectReason
                     });
                 }
             }
@@ -431,10 +438,49 @@ export function createApp({ store, generate, pool = null, random = Math.random, 
         } catch (error) { next(error); }
     });
 
+    // 증거 목록 + 획득 여부 (Docs/Specs/Evidence_Acquisition.md 3-2). 기존 필드는 그대로, is_acquired(0/1)·acquired_count 추가.
     app.get("/api/inventory", async (req, res, next) => {
         try {
             const [rows] = await pool.query("SELECT item_id, room_id, item_name, desc_after, is_takeable, is_used_in_int FROM items");
-            res.json({ success: true, total_items: rows.length, inventory: rows });
+            const acquired = new Set(store.getAcquired().map(v => String(v).toLowerCase()));
+            const inventory = rows.map(row => ({
+                ...row,
+                is_acquired: acquired.has(String(row.item_id).toLowerCase()) ? 1 : 0
+            }));
+            const acquiredCount = inventory.filter(row => row.is_acquired === 1).length;
+            res.json({ success: true, total_items: inventory.length, acquired_count: acquiredCount, inventory });
+        } catch (error) { next(error); }
+    });
+
+    // 증거 획득 (현장에서 줍기). 멱등: 이미 획득했으면 200 + already: true.
+    app.post("/api/inventory/acquire", async (req, res, next) => {
+        try {
+            const raw = req.body?.item_id;
+            const itemId = raw === undefined || raw === null ? "" : String(raw).trim();
+            if (!itemId) throw new ApiError(400, "ITEM_ID_REQUIRED", "item_id 가 필요합니다.");
+
+            const [rows] = await pool.query("SELECT item_id, is_takeable FROM items WHERE item_id = ?", [itemId]);
+            const item = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+            if (!item) throw new ApiError(404, "ITEM_NOT_FOUND", `등록되지 않은 item_id: ${itemId}`, { item_id: itemId });
+            if (!Number(item.is_takeable)) {
+                throw new ApiError(409, "NOT_TAKEABLE", `획득할 수 없는 증거입니다: ${itemId}`, { item_id: itemId });
+            }
+
+            // DB 가 돌려준 표기(대소문자)를 정본으로 저장한다
+            const canonicalId = String(item.item_id);
+            const already = store.getAcquired().some(a => String(a).toLowerCase() === canonicalId.toLowerCase());
+            const acquiredItemIds = already ? store.getAcquired() : await store.acquire(canonicalId);
+            if (!already) logger.log(`[inventory] 획득: ${canonicalId} (${acquiredItemIds.length}개)`);
+            res.json({ success: true, item_id: canonicalId, already, acquired_item_ids: acquiredItemIds });
+        } catch (error) { next(error); }
+    });
+
+    // 획득 목록 초기화 ("다시 하기"). DB is_used_in_int 는 건드리지 않는다 (명세 3-2 ⚠, UNITY-71/N).
+    app.post("/api/inventory/reset", async (req, res, next) => {
+        try {
+            const acquiredItemIds = await store.resetAcquired();
+            logger.log("[inventory] 획득 목록 초기화");
+            res.json({ success: true, acquired_item_ids: acquiredItemIds });
         } catch (error) { next(error); }
     });
 

@@ -39,6 +39,7 @@ public class ChatManager : MonoBehaviour
     private const string NoSessionsMessage = "이 용의자는 더 이상 심문할 수 없습니다.";
     private const string NoEvidenceLeftMessage = "지금은 증거를 더 제시할 수 없습니다.";
     private const string ItemAlreadyUsedMessage = "이미 제시한 증거입니다.";
+    private const string NotAcquiredMessage = "아직 확보하지 못한 증거입니다.";
     private const string NetworkErrorMessage = "미안해요. 지금은 대답할 수 없을거 같아요.";
 
     // 감정 애니메이션을 적용할 용의자. BindSuspect 로만 바뀐다.
@@ -204,7 +205,7 @@ public class ChatManager : MonoBehaviour
         public int evidence_left;
         public bool session_active;
         public bool evidenceRejected;
-        public string rejectReason;   // "NO_EVIDENCE_LEFT" | "ITEM_ALREADY_USED"
+        public string rejectReason;   // "NOT_ACQUIRED" | "ITEM_ALREADY_USED" | "NO_EVIDENCE_LEFT"
         public int pressure;
         public int evidenceDelta;
         public bool leaked;
@@ -527,7 +528,10 @@ public class ChatManager : MonoBehaviour
         // 용의자 대사가 아니므로 말풍선·기록·감정 애니메이션을 만들지 않는다.
         if (data.evidenceRejected)
         {
-            string rejectMessage = data.rejectReason == "ITEM_ALREADY_USED" ? ItemAlreadyUsedMessage : NoEvidenceLeftMessage;
+            // NOT_ACQUIRED(현장에서 얻지 않은 증거, Docs/Specs/Evidence_Acquisition.md 4-4)도 같은 흐름: 안내창만, 말풍선 없음, 첨부 해제
+            string rejectMessage = data.rejectReason == "NOT_ACQUIRED" ? NotAcquiredMessage
+                : data.rejectReason == "ITEM_ALREADY_USED" ? ItemAlreadyUsedMessage
+                : NoEvidenceLeftMessage;
             Debug.Log($"<color=#FF9900><b>[증거 거절]</b></color> suspect_id={requestSuspectId} | item_id={payload.item_id} | reason={data.rejectReason}");
 
             // 남은 질문 수는 줄지 않았다. 서버가 준 값을 그대로 반영한다.

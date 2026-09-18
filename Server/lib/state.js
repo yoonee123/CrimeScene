@@ -33,6 +33,8 @@ export function createInitialRootState(suspects = SUSPECTS) {
         version: STATE_VERSION,
         updated_at: null,
         accusation: { done: false, suspect_id: null, isKiller: null, at: null },
+        // 현장에서 획득한 증거 item_id 목록 (Docs/Specs/Evidence_Acquisition.md 3-1). 용의자별 reset 과 무관하다.
+        acquired_item_ids: [],
         suspects: {}
     };
     for (const id of Object.keys(suspects)) {
@@ -48,6 +50,10 @@ function normalizeRoot(loaded, suspects) {
     if (loaded.accusation && typeof loaded.accusation === "object") {
         root.accusation = { ...root.accusation, ...loaded.accusation };
     }
+    // 획득 목록: 배열이 아니면 빈 배열, 문자열만 남기고 중복 제거
+    root.acquired_item_ids = Array.isArray(loaded.acquired_item_ids)
+        ? [...new Set(loaded.acquired_item_ids.filter(v => typeof v === "string" && v.trim() !== ""))]
+        : [];
     const src = loaded.suspects && typeof loaded.suspects === "object" ? loaded.suspects : {};
     for (const id of Object.keys(root.suspects)) {
         const s = src[id];
@@ -192,10 +198,48 @@ export function createStateStore({ filePath, suspects = SUSPECTS, logger = conso
         return deepClone(nextRoot.suspects[id]);
     }
 
+    // ------------------------------------------------------------
+    // 증거 획득 목록 (Docs/Specs/Evidence_Acquisition.md 3-1)
+    // ------------------------------------------------------------
+
+    // 획득한 item_id 목록 (복제본)
+    function getAcquired() {
+        return [...root.acquired_item_ids];
+    }
+
+    // 없으면 추가, 있으면 그대로 (멱등). 갱신된 배열의 복제본을 돌려준다.
+    async function acquire(itemId) {
+        const id = String(itemId ?? "").trim();
+        if (!id) throw new Error("acquire: item_id 가 비어 있습니다.");
+        const nextRoot = await commit(current => {
+            if (current.acquired_item_ids.includes(id)) return current;
+            return {
+                ...current,
+                updated_at: new Date().toISOString(),
+                acquired_item_ids: [...current.acquired_item_ids, id]
+            };
+        });
+        return [...nextRoot.acquired_item_ids];
+    }
+
+    // 획득 목록만 비운다. 용의자 상태·지목 기록은 건드리지 않는다.
+    async function resetAcquired() {
+        const nextRoot = await commit(current => ({
+            ...current,
+            updated_at: new Date().toISOString(),
+            acquired_item_ids: []
+        }));
+        return [...nextRoot.acquired_item_ids];
+    }
+
     // 대기 중인 쓰기가 끝날 때까지 기다린다 (테스트·종료용)
     async function flush() {
         await writeQueue;
     }
 
-    return { load, get, all, getAccusation, update, setAccusation, reset, flush, get filePath() { return filePath; } };
+    return {
+        load, get, all, getAccusation, update, setAccusation, reset,
+        getAcquired, acquire, resetAcquired,
+        flush, get filePath() { return filePath; }
+    };
 }
