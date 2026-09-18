@@ -169,7 +169,7 @@ npm start        # node server.js, PORT 기본 3000
 
 - EC2 는 pm2 fork 모드로 `crime-server` 앱을 돌린다. 배포 후 `pm2 restart crime-server`
 - **배포 전에 `df -h /` 를 먼저 본다.** 볼륨이 6.8G 로 작다
-- **서버의 저장소 사본은 sparse-checkout(cone)으로 `Server/` 만 꺼내 놓는다**(2026-09-17). Unity 에셋(`Assets/` 1.9G)은 서버에 필요 없다. `git pull --ff-only origin main` 은 그대로 쓰며 `Server/` 만 갱신된다 — **2026-09-18 실측**: `855bd80 → 459c5d3` 에서 `Server/` 4개 파일만 바뀌고 `.env`·`Server/data/interrogation_state.json`·루트 파일 목록은 전후 동일, `Assets/`·`Docs/` 는 작업 트리에 내려오지 않았다(`Reviews/2026-09-18_Integration_SuspectPersonaCover.md`). 배포 절차: **저장소 밖 백업(`~/backup-<날짜>-<주제>/` 에 `.env` + `data/`) → 활성 심문 세션 확인 → `git pull --ff-only` → `npm ci`·`npm test` → 사용자 승인 → `pm2 restart crime-server` → `/api/suspects`·`/api/inventory` 확인**
+- **서버의 저장소 사본은 sparse-checkout(cone)으로 `Server/` 만 꺼내 놓는다**(2026-09-17). Unity 에셋(`Assets/` 1.9G)은 서버에 필요 없다. `git pull --ff-only origin main` 은 그대로 쓰며 `Server/` 만 갱신된다 — **2026-09-18 실측**: `855bd80 → 459c5d3` 에서 `Server/` 4개 파일만 바뀌고 `.env`·`Server/data/interrogation_state.json`·루트 파일 목록은 전후 동일, `Assets/`·`Docs/` 는 작업 트리에 내려오지 않았다(`Reviews/2026-09-18_Integration_SuspectPersonaCover.md`). 배포 절차: **저장소 밖 백업(`~/backup-<날짜>-<주제>/` 에 `.env` + `data/`) → 활성 심문 세션 확인 → `git pull --ff-only` → `npm ci`·`npm test` → 사용자 승인 → `pm2 restart crime-server` → `/api/suspects`·`/api/inventory` 확인**. 로그에 비밀 값이 찍힌 적이 있으면(K 사례) 재시작 뒤 사용자 승인으로 `pm2 flush crime-server` — 사본을 남기지 않는다
   - 새 서버: `git clone --sparse <url>` 뒤 `git sparse-checkout set --cone Server`
   - 기존 클론을 바꿀 때: **먼저 `.env` 와 `Server/data` 를 저장소 밖(`~/backup-<날짜>/`)에 복사**하고 `git sparse-checkout set --cone Server` **한 줄**로 한다. `git sparse-checkout init --cone` 을 따로 먼저 실행하면 `Server/` 가 잠깐 콘 밖으로 나가고, cone 모드가 그 안의 ignore 파일(`.env`·상태 파일·`node_modules`)을 디렉터리째 지운다(2026-09-17 실제 사고, `Reviews/2026-09-17_Integration_EC2SparseCheckout.md`)
   - 되돌리기: `git sparse-checkout disable` (약 1.9G 가 다시 필요하다. 같은 백업을 먼저 한다)
@@ -194,8 +194,8 @@ npm start        # node server.js, PORT 기본 3000
 | H | 증거 거절 응답의 대사(`rejectReply`)가 사유와 무관하게 "이미 본 증거" 투다. `NO_EVIDENCE_LEFT` 에서는 어색하다. 클라이언트는 거절 시 말풍선 없이 안내 문구만 띄우므로 화면에는 드러나지 않는다 |
 | ~~I~~ | ~~EC2 디스크 98%~~ — **해소** (2026-09-17~18, UNITY-219): 여유 2.2G·69% (apt 캐시 정리 + sparse-checkout). 그 과정에서 지워진 `.env`·상태 파일·`node_modules` 는 복구했고 **재시작 검증도 통과**했다(2026-09-18: DB API·Gemini·심문 상태 보존 확인). `.git` 1.3G 는 남아 있다. 경과는 `Reviews/2026-09-17_Integration_EC2SparseCheckout.md` |
 | J | ~~서버 코드가 `main` 보다 뒤다 / sparse 상태 pull 미실측~~ **해소 (2026-09-18, 배포 커밋 `459c5d3`, PR #192·#195).** `JWT_SECRET` 을 2026-09-18 에 새 값으로 넣었으므로 그 전에 발급된 로그인 토큰은 무효다(지금은 토큰을 검증하는 API 가 없어 영향 없음) |
-| K | **로그인 요청의 비밀번호가 pm2 `out.log` 에 평문으로 남는다**(`Server/routes/auth.js`, 2026-09-18 통합 세션 관찰). 로그에서 요청 본문을 마스킹하거나 찍지 않게 고쳐야 한다(Jira UNITY-220) |
-| L | 배포 기록: `459c5d3 → 73b0ec8`(2026-09-18, UNITY-42 증거 획득 API, `Server/` 4개 파일, 백업 `~/backup-2026-09-18-evidence/`, 테스트 77/77, 디스크 70%). `api.test.js` 에 거절 순서 `NOT_ACQUIRED`↔`ITEM_ALREADY_USED` 를 구분하는 테스트가 없다(S3 D2, UNITY-97 라운드에서 추가) |
+| ~~K~~ | ~~로그인 요청의 비밀번호가 pm2 `out.log` 에 평문으로 남는다~~ — **해소 (2026-09-18, UNITY-220, PR #210).** `auth.js` 의 요청 본문 로그 1줄 삭제, 콘솔 출력에 비밀번호가 없는지 확인하는 테스트 2건(`test/auth.test.js`). 배포 `4393e4a` 뒤 `pm2 flush crime-server` 로 기존 로그(out 63KB·error 93KB)를 비웠고 사용자가 로그인 1회 뒤 직접 확인(`Reviews/2026-09-18_Integration_AuthLogMasking.md`) |
+| L | 배포 기록: `459c5d3 → 73b0ec8`(2026-09-18, UNITY-42 증거 획득 API, `Server/` 4개 파일, 백업 `~/backup-2026-09-18-evidence/`, 테스트 77/77, 디스크 70%) → `4393e4a`(2026-09-18, UNITY-220 로그 마스킹, `Server/` 2개 파일, 백업 `~/backup-2026-09-18-authlog/`, 79/79, 디스크 70%, sparse pull 두 번째 실측 정상). `api.test.js` 에 거절 순서 `NOT_ACQUIRED`↔`ITEM_ALREADY_USED` 를 구분하는 테스트가 없다(S3 D2, UNITY-97 라운드에서 추가) |
 
 ---
 **관련 문서**: `100_game_design.md` · `202_interrogation.md` · `203_suspect_items.md` · `204_rooms_notebook.md` · `201_common.md` · `207_suspect_prompt_rules.md` · `Specs/Interrogation_Engine_v2.md` · `Specs/Interrogation_Client_v2.md` · `Specs/Evidence_Per_Session.md`
