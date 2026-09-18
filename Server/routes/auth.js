@@ -68,7 +68,6 @@ export default function createAuthRouter(pool) {
 
     // [2] 로그인 API (POST /api/auth/login)
     router.post('/login', async (req, res, next) => {
-        console.log('[Login Request Received]', req.body); 
         const reqId = `LOG_${Date.now().toString().slice(-4)}`;
         console.log(`\n--- [${reqId}] 로그인 요청 시작 ---`);
         console.time(`[${reqId}] 전체 처리 시간`);
