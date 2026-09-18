@@ -6,7 +6,7 @@ import path from "node:path";
 import os from "node:os";
 import { createStateStore, createInitialSuspectState } from "../lib/state.js";
 import { SUSPECTS } from "../data/suspects.js";
-import { EVIDENCE_PER_SESSION } from "../lib/tension.js";
+import { EVIDENCE_PER_SESSION, QUESTIONS_PER_ROUND, EVIDENCE_PER_ROUND } from "../lib/tension.js";
 
 async function tmpFile(name = "state.json") {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), "crimescene-state-"));
@@ -21,15 +21,18 @@ test("파일 없음 -> 캐릭터별 시작 긴장도로 초기화하고 파일 �
         const s = store.get(id);
         assert.equal(s.tension, SUSPECTS[id].startTension);
         assert.equal(s.sessions_used, 0);
-        assert.equal(s.session_active, false);
-        assert.equal(s.questions_left, 0);
-        assert.equal(s.evidence_left, 0);
+        assert.equal(s.session_active, true);
+        assert.equal(s.questions_left, QUESTIONS_PER_ROUND);
+        assert.equal(s.evidence_left, EVIDENCE_PER_ROUND);
         assert.deepEqual(s.used_item_ids, []);
         assert.deepEqual(s.leaked_secrets, []);
         assert.deepEqual(s.history, []);
     }
     const written = JSON.parse(await fs.readFile(file, "utf8"));
-    assert.equal(written.version, 2);
+    assert.equal(written.version, 3);
+    assert.equal(written.round, 1);
+    assert.equal(written.phase, "interrogating");
+    assert.equal(written.locked_suspect_id, null);
     assert.equal(written.suspects.swan.tension, 25);
 });
 
@@ -88,19 +91,21 @@ test("필드가 빠진 파일은 기본값으로 보완", async () => {
     await store.load();
     const r = store.get("reporter");
     assert.equal(r.tension, 70);
-    assert.equal(r.evidence_left, 0);
+    assert.equal(r.evidence_left, EVIDENCE_PER_ROUND);
     assert.deepEqual(r.history, []);
     assert.equal(store.get("swan").tension, 25);
 });
 
-// Evidence_Per_Session 6장 1번: 증거 횟수는 세션 단위다. 세션 밖인 새 상태는 0 이고, 세션이 시작될 때 상수만큼 채워진다.
-test("새 상태의 evidence_left 는 0, 세션당 제출 횟수 상수는 1", () => {
-    assert.equal(EVIDENCE_PER_SESSION, 1);
+// 라운드제 (Interrogation_Rounds.md 3-1): 게임 시작부터 1라운드가 열려 있으므로 새 상태는 증거 1·질문 8 로 채워져 있다.
+test("새 상태의 evidence_left 는 1·questions_left 는 8, 라운드당 제출 횟수 상수는 1 (옛 이름은 별칭)", () => {
+    assert.equal(EVIDENCE_PER_ROUND, 1);
+    assert.equal(EVIDENCE_PER_SESSION, EVIDENCE_PER_ROUND);
     for (const id of Object.keys(SUSPECTS)) {
-        assert.equal(createInitialSuspectState(SUSPECTS[id]).evidence_left, 0);
+        assert.equal(createInitialSuspectState(SUSPECTS[id]).evidence_left, 1);
+        assert.equal(createInitialSuspectState(SUSPECTS[id]).questions_left, 8);
     }
     const store = createStateStore({ filePath: null });
-    assert.equal(store.get("swan").evidence_left, 0);
+    assert.equal(store.get("swan").evidence_left, 1);
 });
 
 test("reset: 해당 용의자만 초기값, 지목 기록도 지움, 다른 용의자는 유지", async () => {

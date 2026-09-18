@@ -1,0 +1,82 @@
+// 테스트 공용: 가짜 generate·DB 풀, 앱 기동, 라운드 강제 종료. (package.json 의 test/*.test.js 에 걸리지 않는 이름)
+import { createApp } from "../index.js";
+import { createStateStore } from "../lib/state.js";
+import { ROUNDS } from "../lib/tension.js";
+
+export const silent = { log() {}, warn() {}, error() {} };
+
+// 가짜 generate: 큐에서 응답을 꺼내 돌려준다. 호출 인자를 기록한다.
+export function fakeGenerate(queue = []) {
+    const calls = [];
+    const fn = async (args) => {
+        calls.push(args);
+        const next = queue.length ? queue.shift() : { pressure: 5, reply: "글쎄요.", emotion: "normal", leakedSecretIndex: -1 };
+        if (next instanceof Error) throw next;
+        if (typeof next === "function") return next(args);
+        return { text: JSON.stringify(next), isRetried: false };
+    };
+    fn.calls = calls;
+    fn.queue = queue;
+    return fn;
+}
+
+// 가짜 items 테이블 (증거 획득 테스트용). 실제 DB 의 일부만 흉내 낸다.
+export const FAKE_ITEMS = [
+    { item_id: "dress", room_id: "room_keep", item_name: "드레스", desc_after: "찢긴 드레스", is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "yearbook", room_id: "room_lodging", item_name: "졸업앨범", desc_after: "졸업앨범", is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "park_tb", room_id: "room_lodging", item_name: "박미녀 태블릿", desc_after: "태블릿", is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "insulin", room_id: "room_lodging", item_name: "인슐린", desc_after: "인슐린", is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "fixed_vase", room_id: "room_keep", item_name: "고정 꽃병", desc_after: "꽃병", is_takeable: 0, is_used_in_int: 0 }
+];
+
+// 가짜 DB 풀: 쿼리 기록 + items 조회만 응답
+export function fakePool(items = FAKE_ITEMS) {
+    const queries = [];
+    return {
+        queries,
+        async query(sql, params) {
+            queries.push({ sql, params });
+            if (sql.startsWith("UPDATE interrogation_log")) return [{ affectedRows: 1 }];
+            if (sql.startsWith("INSERT")) return [{ affectedRows: 1 }];
+            if (sql.includes("FROM items WHERE item_id = ?")) {
+                const want = String(params[0]).toLowerCase();
+                return [items.filter(i => i.item_id.toLowerCase() === want).map(i => ({ item_id: i.item_id, is_takeable: i.is_takeable }))];
+            }
+            if (sql.includes("FROM items")) return [items.map(i => ({ ...i }))];
+            return [[]];
+        }
+    };
+}
+
+export async function startServer({ generate, pool, random, env = {}, store } = {}) {
+    const st = store || createStateStore({ filePath: null });
+    const gen = generate || fakeGenerate();
+    const app = createApp({ store: st, generate: gen, pool: pool || fakePool(), random: random || (() => 0.99), logger: silent, env });
+    const server = await new Promise(resolve => {
+        const s = app.listen(0, () => resolve(s));
+    });
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const call = async (method, path, body) => {
+        const res = await fetch(base + path, {
+            method,
+            headers: { "content-type": "application/json" },
+            body: body === undefined ? undefined : JSON.stringify(body)
+        });
+        return { status: res.status, body: await res.json() };
+    };
+    const close = () => new Promise(resolve => server.close(resolve));
+    return { store: st, generate: gen, call, close };
+}
+
+// 질문을 다 쓴 것처럼 현재 라운드를 끝낸다 (다섯 명 질문·증거 0, 잠금 해제, break 또는 final). API 로 40회를 돌리지 않는 테스트용.
+export async function endRoundDirectly(store) {
+    return store.updateGame(draft => {
+        for (const s of Object.values(draft.suspects)) {
+            s.questions_left = 0;
+            s.evidence_left = 0;
+            s.session_active = false;
+        }
+        draft.locked_suspect_id = null;
+        draft.phase = draft.round >= ROUNDS ? "final" : "break";
+    });
+}

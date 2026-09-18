@@ -64,6 +64,9 @@ public class Inter_Trigger : MonoBehaviour
         // 심문 진행·종료 중에는 재진입을 막는다
         if (interrogationManager.IsInterrogating) return;
 
+        // 기록 화면·수첩 등 다른 UI 가 열려 있으면 앉지 않는다 (겹침 방지, S3 F4)
+        if (UIFocus.IsAnyOpen) return;
+
         SetPromptVisible(false);
         interrogationManager.StartInterrogation();
     }
