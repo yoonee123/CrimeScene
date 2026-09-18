@@ -77,3 +77,34 @@ test("증거 등급 표: 값이 유효하고 미등록 조합은 irrelevant", ()
     assert.equal(getEvidenceTier("nobody", "dress"), "irrelevant");
     assert.equal(getEvidenceTier("beautiful", ""), "irrelevant");
 });
+
+// 명세 Suspect_Persona_Cover 3-4·5장: persona 는 겉 이야기만. 비밀 사다리 내용(금지 어구)이 있으면 안 된다.
+// 같은 어구가 pressurePoints[].keywords 에는 남아 있어야 한다(질문 매칭용).
+const FORBIDDEN_IN_PERSONA = {
+    beautiful: ["한강남", "성전환", "성형", "소화기", "교살", "띠로", "캐리어", "앰플", "호르몬", "신분"],
+    director: ["3,800", "3800", "투자금", "파산", "18:40", "18시 40", "짐 보관소", "뒤지", "몰래", "꽃병", "불륜"],
+    reporter: ["스타킹", "다리 사진", "수집", "18:15", "18시 15", "예약 기사", "미리 송고", "가방을 뒤진"],
+    screening: ["내연", "이별", "18:05", "협박", "2억", "한강남", "조작", "합의"],
+    swan: ["분노조절", "치료제", "복용", "찢", "칼", "뺨", "쫓겨", "약을 찾으러"]
+};
+
+test("persona 에 비밀 사다리 금지 어구가 없다 (5명)", () => {
+    assert.deepEqual(Object.keys(FORBIDDEN_IN_PERSONA).sort(), [...SUSPECT_IDS].sort());
+    for (const id of SUSPECT_IDS) {
+        const persona = SUSPECTS[id].persona;
+        for (const phrase of FORBIDDEN_IN_PERSONA[id]) {
+            assert.ok(!persona.includes(phrase), `${id} persona 에 금지 어구 "${phrase}" 가 있다`);
+        }
+        assert.ok(persona.includes("# 겉으로 내세우는 이야기"), `${id} persona 에 겉 이야기 절이 없다`);
+    }
+});
+
+test("persona 겉 이야기 형식: 진범만 '진범' 을 알고, 5명 모두 살인을 부인한다", () => {
+    for (const id of SUSPECT_IDS) {
+        const persona = SUSPECTS[id].persona;
+        assert.ok(persona.startsWith("# Role:"), id);
+        assert.ok(persona.includes("# 말투"), id);
+        assert.equal(persona.includes("진범"), SUSPECTS[id].isKiller, `${id}: 진범 언급은 진범만`);
+        assert.ok(/부인한다|인정하지 않는다/.test(persona), `${id}: 부인 문장`);
+    }
+});

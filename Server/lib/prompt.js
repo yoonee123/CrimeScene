@@ -64,7 +64,10 @@ export function tensionBand(tension) {
 
 const TIER_LABEL = { decisive: "결정적", related: "관련", irrelevant: "무관" };
 
-// 시스템 프롬프트: persona -> 압박 포인트 표 -> 흘린 비밀 -> 이번 턴 지시 -> 밴드 규칙 -> 출력 규칙
+// ④ 이번 턴 지시 공통 줄 (명세 Suspect_Persona_Cover 3-2): persona 는 겉 이야기만 담으므로, 그 밖의 사실을 새로 인정·창작하지 못하게 막는다.
+export const NO_NEW_FACTS_RULE = '- 위에 적힌 "겉으로 내세우는 이야기"와 "이미 흘린 비밀" 밖의 사실을 새로 인정하거나 지어내지 않는다. 모르는 것을 물으면 부인하거나 둘러댄다.';
+
+// 시스템 프롬프트: persona -> 압박 포인트 표(topic·weight 만, hint 는 넣지 않는다) -> 흘린 비밀 -> 이번 턴 지시 -> 밴드 규칙 -> 출력 규칙
 export function buildSystemPrompt({ suspect, state, leakAllowed, nextSecret, evidence = null }) {
     const lines = [];
     lines.push(suspect.persona.trim());
@@ -72,7 +75,7 @@ export function buildSystemPrompt({ suspect, state, leakAllowed, nextSecret, evi
 
     lines.push("# 압박 포인트 (수사관의 질문이 이 주제를 정면으로 찌르면 pressure 를 높게, 무관하면 낮게 매긴다)");
     suspect.pressurePoints.forEach((p, i) => {
-        lines.push(`${i + 1}. ${p.topic} (최대 +${p.weight}): ${p.hint}`);
+        lines.push(`${i + 1}. ${p.topic} (최대 +${p.weight})`);
     });
     lines.push("");
 
@@ -95,6 +98,7 @@ export function buildSystemPrompt({ suspect, state, leakAllowed, nextSecret, evi
     } else {
         lines.push("- 비밀을 새로 흘리지 않는다. 흔들리더라도 논리적으로 답하라. leakedSecretIndex 는 -1.");
     }
+    lines.push(NO_NEW_FACTS_RULE);
     if (evidence) {
         if (evidence.silent) {
             lines.push("- 수사관이 말없이 물건을 내밀었다. 물건에 반응해 답하라. pressure 는 0 으로 둔다.");
