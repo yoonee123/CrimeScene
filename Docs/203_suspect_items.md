@@ -53,3 +53,10 @@ ItemSlot 클릭 → ChatManager.SelectItemForAttack(name, id)  (해제: ClearSel
 
 ---
 **관련 문서**: `100_game_design.md` · `202_interrogation.md` · `206_server.md` · `201_common.md`
+
+## 라운드제 영향 (2026-09-18, UNITY-221)
+
+- **"N번 심문한 용의자" 의 N 은 이제 "그 용의자를 심문한 라운드 수"(0~2)** 다. 값 출처(`chat_count`)는 그대로 — 서버가 라운드 첫 질문 때 맞춘다(`206_server.md` 1장 R8)
+- `POST /api/suspects/interrogate`(심문 버튼)는 이제 **아무것도 소비하지 않는다.** 다른 용의자 심문 중(잠금)이면 409 `SUSPECT_LOCKED` 가 오며 동작에는 영향이 없다
+- **선택 창 회색 처리**는 `Assets/Jeong` 의 `SuspectSelectRoundGate` 를 씬의 `SuspectUI` 루트에 덧붙여서 한다(`SuspectManager.cs`·프리팹 원본 무수정). **가정: 슬롯 i = `/api/suspects` 응답 i번째, `suspectEntrances` 도 같은 순서**(2026-09-18 통합에서 일치 확인). 한지호가 순서를 바꾸면 틀어진다 — 바꿀 때 알려 달라
+- 지목 UI(UNITY-71): 최소 지목이 쉬는 시간 화면에 먼저 들어갔다. 한지호 UI 는 `RoundBreakPanel.useExternalAccuseUI` 를 켜고 `onAccuseRequested` 에 연결해 대체한다. `GET /api/round` 의 `can_accuse` 로 버튼을 열고, 결과로 `GameFlowManager.RequestEnding(isKiller)` 를 부른다

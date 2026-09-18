@@ -18,40 +18,61 @@
 | `routes/auth.js` | 회원가입·로그인·아이디 찾기·비밀번호 재설정 (PR #75) |
 | `test/*.test.js` | `node --test` |
 
-## 1. 심문 세션 규칙
+## 1. 심문 라운드 규칙 (2026-09-18 배포 `fd94d66`, UNITY-221, `Specs/Interrogation_Rounds.md`)
 
-용의자 한 명에 대해 **세션 2회**, 세션마다 **질문 8회**. 질문과 증거 제출 모두 1회로 센다. 상수는 `lib/tension.js`.
+심문은 **게임 전체 라운드 2회**다. 한 라운드 = 용의자 다섯 명 각자 **질문 8회·증거 1회**. 질문과 증거 제출 모두 1회로 센다. 상수는 `lib/tension.js`.
 
 | 상수 | 값 | 의미 |
 |---|---|---|
-| `QUESTIONS_PER_SESSION` | 8 | 세션당 질문 수 |
-| `SESSIONS_PER_SUSPECT` | 2 | 용의자당 세션 수 |
-| `EVIDENCE_PER_SESSION` | 1 | **세션당** 증거 제출 횟수 (2026-09-17 배포, PR #162 · UNITY-211 · `Specs/Evidence_Per_Session.md`). 용의자당 세션이 2회라 한 용의자에게 낼 수 있는 증거는 최대 2개이고 한 세션에 몰아 낼 수 없다 |
+| `QUESTIONS_PER_ROUND` | 8 | 라운드당 용의자별 질문 수. **환경변수 `QUESTIONS_PER_ROUND`(1~8 정수, 그 밖은 8 + 경고)로 줄일 수 있다** — 로컬 테스트·촬영용, EC2 `.env` 에는 넣지 않는다. 기동 로그 `[round] 라운드당 질문 N` |
+| `ROUNDS` | 2 | 라운드 수 |
+| `EVIDENCE_PER_ROUND` | 1 | 라운드당 용의자별 증거 제출 횟수 |
 
-**`evidence_left` 는 세션에 묶인 값이다.** 세션을 시작할 때 1 로 채우고(이어 가기 `resumed: true` 는 채우지 않는다), 세션이 끝나면 — 종료 호출이든 질문 소진 자동 종료든 초기화든 — 0 으로 되돌린다. 세션이 활성이 아닐 때의 값은 항상 0 이다. 같은 증거를 같은 용의자에게 다시 낼 수 없다는 금지(`used_item_ids`)는 세션을 넘어 유지된다. 거절 사유는 같은 증거 반복이면 `ITEM_ALREADY_USED` 가 우선하고, 다른 증거인데 횟수가 없으면 `NO_EVIDENCE_LEFT` 다.
+옛 이름 `QUESTIONS_PER_SESSION`·`SESSIONS_PER_SUSPECT`·`EVIDENCE_PER_SESSION` 은 같은 값의 별칭으로 남아 있다.
 
-**세션을 열지 않으면 채팅이 거부된다.** `/api/chat` 은 `session_active == false` 이거나 `questions_left <= 0` 이면 409 `NO_QUESTIONS_LEFT` 를 돌려준다 (`index.js:189`).
+**게임 단계** (루트 상태 `round`·`phase`):
+
+```
+round 1 · interrogating ─(다섯 명 질문 0)→ round 1 · break ─(POST /api/round/next)→ round 2 · interrogating ─(다섯 명 질문 0)→ round 2 · final
+```
+
+| # | 규칙 |
+|---|---|
+| R1 | 질문은 `phase == interrogating` 이고 그 용의자 `questions_left > 0` 일 때만. 아니면 409 `NO_QUESTIONS_LEFT`(`extra` 에 `round`·`phase`) |
+| R2 | 질문 1회에 `questions_left -1`. 0 이면 그 용의자 `session_active=false`·`evidence_left=0` |
+| R3 | 다섯 명 모두 0 이면 같은 쓰기 안에서 round 1 → `break`, round 2 → `final`. 응답 `round_ended: true` |
+| R4 | `POST /api/round/next` 는 `break` 에서만. round+1·`interrogating`·다섯 명 질문 8·증거 1·`session_start_tension = 현재 tension`·잠금 해제. 아니면 409 `ROUND_NOT_BREAK` |
+| R5 | 긴장도 하한은 **라운드 시작 긴장도**. 공식은 그대로 |
+| R6 | 긴장도·누설 사다리·`used_item_ids`·기록은 라운드를 넘어 이어진다 |
+| R7 | 지목 가능 = `round >= 2` 또는 `phase == break`. 아니면 409 `ROUND_NOT_FINISHED`(`extra.remaining`) |
+| R8 | `sessions_used` = **그 용의자를 심문한 라운드 수**. 그 라운드 첫 질문에서 +1 하고 `interrogation_log.chat_count` 를 맞춘다(한지호 선택 창 "N번 심문한 용의자") |
+| R9 | `reset-tension`(용의자별): 그 용의자 초기 상태(질문 8·증거 1), 루트 `1 · interrogating`·잠금 해제, 지목 기록 삭제 |
+| R10 | **심문 중 잠금:** 한 용의자에게 첫 질문이 처리되면 루트 `locked_suspect_id` 가 그 용의자가 되고, 그 용의자 질문이 0 이 되면 풀린다. 잠금 중 다른 용의자의 `/api/chat`·`/api/interrogation/start` 는 409 `SUSPECT_LOCKED`. 증거 거절 응답은 잠그지 않는다 |
+
+**경합.** `/api/chat` 은 Gemini 호출 전과, 응답을 받은 뒤 쓰기 큐 안에서 R1·R10 을 두 번 검사한다(동시 요청은 하나만 통과, `rounds.test.js` 17·18). `/api/round/next` 도 큐 안에서 phase 를 다시 본다.
+
+**`evidence_left`.** 라운드 시작(초기 상태·R4·초기화) 때 1, 그 용의자 질문이 0 이 되면 0. 같은 증거를 같은 용의자에게 다시 낼 수 없다는 금지(`used_item_ids`)는 라운드를 넘어 유지된다. 거절 사유 우선순위는 2-2 의 2번.
 
 ## 2. API
 
-### 2-1. 심문 세션
+### 2-1. 심문 상태·라운드
 
 | 메서드·경로 | 요청 | 응답 | 호출자 |
 |---|---|---|---|
-| `POST /api/interrogation/start` | `{suspect_id}` | `{success, resumed, message, ...상태요약}` | (직접 호출자 없음) |
-| **`POST /api/suspects/interrogate`** | `{suspect_id}` | **위와 동일 — 같은 핸들러의 별칭** (`index.js:388`) | `SuspectManager` 심문 버튼 |
-| `POST /api/interrogation/end` | `{suspect_id}` | `{success, ended, ...상태요약}` | 없음 |
-| `GET /api/interrogation/state/:suspect_id` | — | `{success, ...상태요약, state}` | (조회 전용, 세션을 소비하지 않는다) |
+| `POST /api/interrogation/start` | `{suspect_id}` | `{success, resumed:true, message, ...상태요약}` — **아무것도 소비·충전하지 않는다**(조회 겸 잠금 검사). 잠금 중 다른 용의자면 409 `SUSPECT_LOCKED` | `ChatManager.BeginSession`(착석 때) |
+| **`POST /api/suspects/interrogate`** | `{suspect_id}` | 위와 같은 핸들러의 별칭 | `SuspectManager` 심문 버튼(한지호) |
+| `POST /api/interrogation/end` | `{suspect_id}` | `{success, ended:false, ...상태요약}` — **아무것도 바꾸지 않는다** | 없음 |
+| `GET /api/interrogation/state/:suspect_id` | — | `{success, ...상태요약, state}` | 조회 전용 |
+| **`GET /api/round`** | — | `{success, round, rounds, phase, questions_per_round, round_questions_left, can_accuse, locked_suspect_id, accusation:{done, suspect_id}, suspects:[{suspect_id, questions_left, evidence_left}]}` — `isKiller` 는 없다 | `RoundState` |
+| **`POST /api/round/next`** | — | R4. 성공 시 `GET /api/round` 와 같은 모양 | `RoundState.RequestNextRound`(쉬는 시간 화면 "2라운드 시작") |
+| **`GET /api/interrogation/history/:id`** | — | `{success, suspect_id, turns:[{round, role, text, item_id}]}` — 긴장도·누설·감정 없음. 옛 기록 `round:null` | `RoundBreakPanel`(쉬는 시간 기록 화면) |
 
-> **`/api/suspects/interrogate` 는 v1 의 "심문 횟수 +1" 이 아니다.** v2 에서 세션 시작 핸들러의 별칭이 됐고, `interrogation_log.chat_count` 는 이 핸들러가 `sessions_used` 값으로 덮어쓴다 (`syncChatCount`, `index.js:99`). 지호의 `SuspectManager` 가 이 경로를 그대로 부르고 있어 세션은 정상적으로 열린다.
-
-**이미 활성 세션이 있으면 새 세션을 소비하지 않고 이어 간다** (`resumed: true`, `index.js:126`). 질문을 다 쓰면 서버가 스스로 `session_active` 를 false 로 내린다 (`index.js:270`). 그래서 UI 를 닫을 때 `end` 를 부를 필요가 없고, 부르면 질문이 남아 있어도 세션 하나가 소비된다.
-
-**상태 요약** (`summarizeState`, `index.js:32`):
+**상태 요약** (`summarizeState`):
 
 ```json
 { "suspect_id": "beautiful", "sessions_used": 1, "sessions_left": 1, "session_active": true,
-  "questions_left": 8, "evidence_left": 1, "tension": 10, "bpm": 72 }
+  "questions_left": 8, "evidence_left": 1, "tension": 10, "bpm": 72,
+  "round": 1, "phase": "interrogating", "locked_suspect_id": null }
 ```
 
 ### 2-2. 심문 `POST /api/chat`
@@ -69,23 +90,24 @@
   "tension": 35, "tensionDelta": 15, "bpm": 85, "evidenceValid": false, "deceptive": true,
   "caseResolved": false, "isRetried": false,
   "questions_left": 7, "evidence_left": 1, "session_active": true,
-  "leaked": false, "pressure": 12, "evidenceDelta": 0, "evidenceRejected": false }
+  "leaked": false, "pressure": 12, "evidenceDelta": 0, "evidenceRejected": false,
+  "round": 1, "phase": "interrogating", "round_questions_left": 39, "round_ended": false }
 ```
 
 처리 순서:
 
-1. 세션 확인. 없거나 질문이 없으면 409 `NO_QUESTIONS_LEFT`
+1. 라운드·잠금 확인(R1·R10). 409 `NO_QUESTIONS_LEFT` / `SUSPECT_LOCKED`
 2. **증거 거절 검사** — **획득하지 않은 증거**(루트 상태 `acquired_item_ids` 에 없음, 2026-09-18 UNITY-42)이거나 `evidence_left <= 0` 이거나 이미 낸 증거(`used_item_ids`)면 Gemini 를 부르지 않고 `evidenceRejected: true` 로 200 응답. **질문을 소비하지 않고 긴장도도 바뀌지 않는다.** `rejectReason` 우선순위는 `NOT_ACQUIRED` → `ITEM_ALREADY_USED` → `NO_EVIDENCE_LEFT`. `NOT_ACQUIRED` 의 `response` 는 용의자 대사가 아니라 고정 안내 "그 증거는 아직 확보하지 못했습니다."(클라이언트는 자기 문구로 안내창에 띄운다)
 3. 압박 점수 계산 + 증거 등급(`EVIDENCE_TIERS`)으로 증거 델타
 4. 시스템·사용자 프롬프트 조립 후 Gemini 호출
 5. 긴장도 갱신, 누설 주사위, `questions_left -= 1`, 증거를 냈으면 `evidence_left -= 1` + `used_item_ids` 에 추가
-6. `questions_left == 0` 이면 `session_active = false`
+6. 쓰기 큐 안에서 R1·R10 재검사 → 잠금 걸기(첫 질문)·`questions_left == 0` 이면 `session_active = false`·잠금 해제 → 라운드 종료 판정(R3). 이 라운드 첫 질문이면 `sessions_used +1`·`chat_count` 동기화(R8)
 
 ### 2-3. 지목 `POST /api/accuse`
 
 `{suspect_id}` → `{success, suspect_id, isKiller, ending}` (`ending` 은 `"true_ending"` 또는 `"false_ending"`).
 
-- **모든 용의자의 세션 2회를 다 쓴 뒤에만** 가능하다. 남아 있으면 409 `INTERROGATIONS_REMAINING` 과 함께 남은 목록을 준다
+- **1라운드가 끝난 뒤 언제든**(쉬는 시간·2라운드 도중·2라운드 뒤, R7). 그 전이면 409 `ROUND_NOT_FINISHED` 와 질문이 남은 용의자 목록. 클라이언트는 쉬는 시간 화면의 최소 지목(`RoundBreakPanel`)이 부른다(2026-09-18, 한지호 UNITY-71 이 오면 교체)
 - 이미 지목했으면 409 `ALREADY_ACCUSED`
 - **지목은 상태 파일에 영구 기록된다.** 서버를 재시작해도 남는다. 두 번째 플레이를 하려면 초기화가 필요하다 (`POST /api/reset-tension`, 계획 항목 N "다시 하기")
 
@@ -113,9 +135,10 @@
 |---|---|---|
 | `SUSPECT_ID_REQUIRED` / `UNKNOWN_SUSPECT` | 400 | 용의자 ID 누락·미등록 |
 | `EMPTY_REQUEST` | 400 | `message` 와 `item_id` 가 모두 비었을 때 |
-| `NO_QUESTIONS_LEFT` | 409 | 세션이 없거나 질문 소진 |
-| `NO_SESSIONS_LEFT` | 409 | 용의자의 세션 2회 소진 |
-| `INTERROGATIONS_REMAINING` | 409 | 지목 조건 미달 |
+| `NO_QUESTIONS_LEFT` | 409 | 심문 단계가 아니거나 그 용의자의 이번 라운드 질문 소진 |
+| `SUSPECT_LOCKED` | 409 | 다른 용의자를 심문 중(R10). `extra.locked_suspect_id`·`questions_left` |
+| `ROUND_NOT_BREAK` | 409 | 쉬는 시간이 아닌데 `/api/round/next` |
+| `ROUND_NOT_FINISHED` | 409 | 1라운드 전 지목 |
 | `ALREADY_ACCUSED` | 409 | 지목 중복 |
 
 > **클라이언트 주의.** `UnityWebRequest` 는 4xx 를 `ProtocolError` 로 분류한다. `request.result` 만 보고 "통신 실패" 로 처리하면 서버가 알려 준 이유가 버려진다. `downloadHandler.text` 에 본문이 들어 있으므로 `code` 로 분기해야 한다 (`Specs/Interrogation_Client_v2.md` 4-5).
@@ -124,20 +147,20 @@
 
 `lib/state.js` 의 `createStateStore({ filePath })`. 기본 경로는 `Server/data/interrogation_state.json` 이고 환경변수 `INTERROGATION_STATE_FILE` 로 바꿀 수 있다. pm2 의 cwd 와 무관하도록 `index.js` 기준 절대 경로로 잡는다.
 
-용의자별로 보관하는 값 (`STATE_VERSION = 2`):
+용의자별로 보관하는 값 (`STATE_VERSION = 3`, 2026-09-18):
 
 `suspect_id`, `tension`, `sessions_used`, `session_active`, `questions_left`, `session_start_tension`, `evidence_left`, `used_item_ids`, `leaked_secrets`, `history`
 
 루트에는 **`acquired_item_ids: string[]`**(현장에서 획득한 증거, 2026-09-18 UNITY-42)이 있다. 용의자별 초기화(`reset-tension`)는 이 목록을 건드리지 않고, `POST /api/inventory/reset` 만 비운다. 옛 상태 파일(필드 없음)은 로드 때 빈 배열로 보정된다.
 
-루트에는 `accusation: { done, suspect_id, isKiller, at }` 이 들어간다.
+루트에는 `accusation: { done, suspect_id, isKiller, at }` 과 **`round`·`phase`·`locked_suspect_id`**(UNITY-221)가 들어간다. 기록 한 줄(`history`)에는 `round` 가 붙는다. 옛 파일(round 없음)은 `1 · interrogating · null` 로 채우고 용의자 필드는 그대로 두므로, **배포 뒤 5명 초기화가 필요하다**(2026-09-18 배포 때 했다).
 
 - **재시작해도 유지된다.** v1 처럼 인메모리가 아니다
 - 모든 클라이언트가 같은 파일을 공유한다. 여러 명이 동시에 테스트하면 서로 영향을 준다
 
 **초기화 (다시 하기의 근거).** `POST /api/reset-tension` 은 `suspect_id` 가 **필수**다. 전체를 한 번에 지우는 API 는 없으므로 **용의자 5명(`beautiful`, `director`, `reporter`, `screening`, `swan`)을 각각 호출**한다.
 
-`reset(id)` 는 그 용의자 상태를 초기화하면서 **루트의 지목 기록(`accusation`)도 함께 지운다** (`lib/state.js:188`). 그래서 5회 호출이면 두 번째 플레이가 가능해진다. 계획 항목 N(다시 하기, UNITY-207)은 서버 변경 없이 클라이언트가 5회 호출하는 것으로 끝난다.
+`reset(id)` 는 그 용의자 상태를 초기화하면서 **루트의 지목 기록(`accusation`)도 함께 지우고 라운드를 `1 · interrogating`·잠금 해제로 돌린다.** 그래서 5회 호출이면 두 번째 플레이가 가능해진다. 계획 항목 N(다시 하기, UNITY-207)은 서버 변경 없이 클라이언트가 5회 호출하는 것으로 끝난다.
 
 ## 4. DB (MySQL)
 
@@ -185,17 +208,17 @@ npm start        # node server.js, PORT 기본 3000
 | # | 내용 |
 |---|---|
 | ~~A~~ | ~~`users` 테이블 없음 → 회원가입·로그인 실패~~ — **해소** (2026-09-18 확인: 실제 계정 로그인 성공). DDL 저장소 반영만 남음(UNITY-6) |
-| ~~B~~ | ~~클라이언트가 409 를 통신 에러로 표시~~ — **해결 (2026-09-16, PR #118).** 8번째 답변 직후 `이 세션의 질문을 모두 사용했습니다.`, 세션 소진 시 `이 용의자는 더 이상 심문할 수 없습니다.` 를 안내 영역에 띄우고 입력을 잠근다 |
-| C | 클라이언트가 `/api/accuse` 를 부르지 않는다 → 체포·엔딩 미연결 (UNITY-71) |
+| ~~B~~ | ~~클라이언트가 409 를 통신 에러로 표시~~ — **해결 (2026-09-16, PR #118).** 안내 영역에 사유를 띄우고 입력을 잠근다(문구는 2026-09-18 라운드제로 바뀜 — `202_interrogation.md`) |
+| C | ~~클라이언트가 `/api/accuse` 를 부르지 않는다~~ — 최소 지목이 쉬는 시간 화면에 들어갔다(2026-09-18, UNITY-221). 엔딩 구역이 씬에 없어 `RequestEnding` 은 경고만 남긴다(엔딩 영상 채연주). 한지호 지목 UI(UNITY-71)는 이것을 대체한다 |
 | ~~D~~ | ~~`items.item_id` 의 `fire extinguisher` 공백~~ — **해소** (2026-09-17 확인: DB 값이 `fire_extinguisher`) |
 | E | `EVIDENCE_TIERS` 가 서버 상수 — DB 이관 시 이중 소스 주의 |
 | F | HTTP 평문. 로그인 토큰이 평문으로 오간다 (발표 후 과제) |
-| G | 같은 세션에 증거 요청이 **동시에** 오면 둘 다 수락될 수 있다(횟수 검사와 갱신 사이에 LLM 대기가 낀다. 질문 횟수·긴장도에도 같은 경합). 클라이언트는 `ChatManager` 의 `isProcessing` 가드로 응답 대기 중 재전송을 막고 있어 우리 클라이언트 경로로는 나지 않는다. 서버 직렬화는 발표 범위 밖 (`Reviews/2026-09-17_S3_EvidencePerSession.md` F1) |
+| G | ~~질문·증거 횟수 경합~~ — 쓰기 큐 안 재검사로 막혔다(2026-09-18, UNITY-221). **긴장도만** 같은 용의자 동시 요청 시 한 번분 반영되는 경합이 남는다(`Reviews/2026-09-18_S3_InterrogationRounds.md` F9, 클라이언트 직렬화로 실제로는 안 남). 옛 기술: 같은 세션에 증거 요청이 **동시에** 오면 둘 다 수락될 수 있다(횟수 검사와 갱신 사이에 LLM 대기가 낀다. 질문 횟수·긴장도에도 같은 경합). 클라이언트는 `ChatManager` 의 `isProcessing` 가드로 응답 대기 중 재전송을 막고 있어 우리 클라이언트 경로로는 나지 않는다. 서버 직렬화는 발표 범위 밖 (`Reviews/2026-09-17_S3_EvidencePerSession.md` F1) |
 | H | 증거 거절 응답의 대사(`rejectReply`)가 사유와 무관하게 "이미 본 증거" 투다. `NO_EVIDENCE_LEFT` 에서는 어색하다. 클라이언트는 거절 시 말풍선 없이 안내 문구만 띄우므로 화면에는 드러나지 않는다 |
 | ~~I~~ | ~~EC2 디스크 98%~~ — **해소** (2026-09-17~18, UNITY-219): 여유 2.2G·69% (apt 캐시 정리 + sparse-checkout). 그 과정에서 지워진 `.env`·상태 파일·`node_modules` 는 복구했고 **재시작 검증도 통과**했다(2026-09-18: DB API·Gemini·심문 상태 보존 확인). `.git` 1.3G 는 남아 있다. 경과는 `Reviews/2026-09-17_Integration_EC2SparseCheckout.md` |
 | J | ~~서버 코드가 `main` 보다 뒤다 / sparse 상태 pull 미실측~~ **해소 (2026-09-18, 배포 커밋 `459c5d3`, PR #192·#195).** `JWT_SECRET` 을 2026-09-18 에 새 값으로 넣었으므로 그 전에 발급된 로그인 토큰은 무효다(지금은 토큰을 검증하는 API 가 없어 영향 없음) |
 | ~~K~~ | ~~로그인 요청의 비밀번호가 pm2 `out.log` 에 평문으로 남는다~~ — **해소 (2026-09-18, UNITY-220, PR #210).** `auth.js` 의 요청 본문 로그 1줄 삭제, 콘솔 출력에 비밀번호가 없는지 확인하는 테스트 2건(`test/auth.test.js`). 배포 `4393e4a` 뒤 `pm2 flush crime-server` 로 기존 로그(out 63KB·error 93KB)를 비웠고 사용자가 로그인 1회 뒤 직접 확인(`Reviews/2026-09-18_Integration_AuthLogMasking.md`) |
-| L | 배포 기록: `459c5d3 → 73b0ec8`(2026-09-18, UNITY-42 증거 획득 API, `Server/` 4개 파일, 백업 `~/backup-2026-09-18-evidence/`, 테스트 77/77, 디스크 70%) → `4393e4a`(2026-09-18, UNITY-220 로그 마스킹, `Server/` 2개 파일, 백업 `~/backup-2026-09-18-authlog/`, 79/79, 디스크 70%, sparse pull 두 번째 실측 정상). `api.test.js` 에 거절 순서 `NOT_ACQUIRED`↔`ITEM_ALREADY_USED` 를 구분하는 테스트가 없다(S3 D2, UNITY-97 라운드에서 추가) |
+| L | 배포 기록: `459c5d3 → 73b0ec8`(2026-09-18, UNITY-42 증거 획득 API, `Server/` 4개 파일, 백업 `~/backup-2026-09-18-evidence/`, 테스트 77/77, 디스크 70%) → `4393e4a`(2026-09-18, UNITY-220 로그 마스킹, `Server/` 2개 파일, 백업 `~/backup-2026-09-18-authlog/`, 79/79, 디스크 70%, sparse pull 두 번째 실측 정상) → `fd94d66`(2026-09-18, UNITY-221 심문 라운드제, `Server/` 7개 파일, 백업 `~/backup-2026-09-18-rounds/`, 96/96, 디스크 70%, 배포 뒤 5명 초기화). `api.test.js` 에 거절 순서 `NOT_ACQUIRED`↔`ITEM_ALREADY_USED` 를 구분하는 테스트가 없다(S3 D2, UNITY-97 라운드에서 추가) |
 
 ---
 **관련 문서**: `100_game_design.md` · `202_interrogation.md` · `203_suspect_items.md` · `204_rooms_notebook.md` · `201_common.md` · `207_suspect_prompt_rules.md` · `Specs/Interrogation_Engine_v2.md` · `Specs/Interrogation_Client_v2.md` · `Specs/Evidence_Per_Session.md`
