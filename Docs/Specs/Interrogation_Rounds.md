@@ -4,7 +4,7 @@ role: S2
 ---
 # 명세: 심문 라운드제 — 전원을 8회씩 심문하면 쉬는 시간, 그다음 2라운드
 
-- 작성: `[브레인] CrimeScene` 세션, 2026-09-18. **상태: 확정**(⚠ 항목은 제안값). 근거: 2026-09-18 사용자 결정 넷(아래 2장) + 보강 둘(2장 5·6, 같은 날 브리핑 뒤)
+- 작성: `[브레인] CrimeScene` 세션, 2026-09-18. **상태: 확정**(⚠ 항목은 제안값). 근거: 2026-09-18 사용자 결정 넷(아래 2장) + 보강 셋(2장 5·6·7, 같은 날 브리핑 뒤)
 - Jira **UNITY-221**. 관련: UNITY-71(지목 → 엔딩, 한지호), UNITY-207(다시 하기), UNITY-193(페르소나, 무관)
 - 담당: 정서윤. 범위: **`Server/`(상태·API·테스트) + `Assets/Jeong/Scripts/`(수정 1개, 신규 2개)**. 씬 UI 배치는 통합(7장). 팀원 코드는 8장 요청
 - 바뀌는 기획 정본: `100_game_design.md` 5장 규칙 1·2·9 (브레인이 이 명세와 함께 고친다)
@@ -32,6 +32,7 @@ role: S2
 
 5. **최소 지목을 이 명세에 넣는다.** 한지호 지목 UI(UNITY-71)가 오기 전에도 게임이 엔딩까지 가야 한다. 쉬는 시간 화면 안에 용의자 5명 버튼 + 확인 → `POST /api/accuse` → 결과 → `GameFlowManager.RequestEnding`. 한지호 UI 가 오면 그쪽으로 바꿔 끼운다(4-4)
 6. **라운드당 질문 수를 서버 환경변수로 줄일 수 있게 한다.** 로컬 테스트·영상 촬영용. 기본 8, EC2 는 설정하지 않는다(3-2)
+7. **한 용의자를 앉히고 질문을 시작하면 8회를 다 채울 때까지 자리에서 일어날 수 없다.** 실제 심문처럼 한 사람을 끝까지 신문한 뒤 다음 사람을 부른다 — 번갈아 부르지 않는다. 순서(누구부터)는 플레이어가 고른다. 서버가 규칙을 갖고(R10), 클라이언트는 닫기를 막는다(4-5)
 
 라운드 수는 **2**(지금 세션 수와 같다). 용의자당 총 질문 16·증거 2 는 바뀌지 않으므로 긴장도·누설 수치 검토(`Reviews/2026-09-18_Design_EvidenceTiming.md`, `207_suspect_prompt_rules.md` 압박 밴드)는 그대로 유효하다. 바뀌는 것은 **순서의 강제**와 **쉬는 시간**뿐이다.
 
@@ -82,6 +83,7 @@ round 1 · interrogating ──(다섯 명 질문 0)──▶ round 1 · break �
 | R7 | **지목 가능 = `round >= 2` 또는 `phase == break`.** 아니면 `/api/accuse` 409 `ROUND_NOT_FINISHED`, `extra.remaining = [{suspect_id, questions_left}]`(질문이 남은 용의자만). `ALREADY_ACCUSED` 는 그대로 |
 | R8 | `sessions_used` 는 "이 용의자를 심문한 라운드 수"로 뜻을 바꾼다: 그 라운드에서 **그 용의자의 첫 질문**이 처리될 때 `+1`, 그때 `interrogation_log.chat_count` 동기화(`syncChatCount`, 실패는 경고만 — 지금과 같다). 한지호 선택 UI 의 "N번 심문" 표시가 계속 맞게 된다. `sessions_left = ROUNDS - round` (break 이면 `ROUNDS - round` 그대로) |
 | R9 | 초기화 `POST /api/reset-tension`(용의자별): 그 용의자를 초기 상태(질문 8·증거 1)로, **루트를 `round:1, phase:"interrogating"` 으로**, 지목 기록 삭제(지금과 같다). 다섯 명을 모두 돌려야 일관된 1라운드가 된다 — 다시 하기(UNITY-207)는 원래 다섯 명을 다 돌린다 |
+| R10 | **심문 중 잠금(2장 7):** 루트에 `locked_suspect_id`(없으면 null). `interrogating` 에서 어떤 용의자의 질문이 처리될 때 잠금이 null 이면 그 용의자로 잠근다. 그 용의자 `questions_left` 가 0 이 되면 null 로 푼다. 잠금이 있는 동안 **다른 용의자**에 대한 `/api/chat` 은 409 `SUSPECT_LOCKED`(`extra.locked_suspect_id`, `extra.questions_left`), `/api/interrogation/start` 도 같은 409. 잠긴 용의자 본인의 start 는 200. 잠금은 첫 **질문**에서 걸린다 — 앉기만 하고 묻지 않았으면 걸리지 않는다(잘못 고른 용의자는 바로 돌려보낼 수 있다). 증거 거절(질문을 소비하지 않는 응답)은 잠그지 않는다. 라운드 전환·초기화 때 null |
 
 ### 3-4. API
 
@@ -91,13 +93,13 @@ round 1 · interrogating ──(다섯 명 질문 0)──▶ round 1 · break �
 | `POST /api/interrogation/end` | 남은 질문을 지우지 **않는다.** 상태만 돌려준다(`ended: false`). 심문창을 닫아도 라운드의 질문은 남는다 |
 | `POST /api/chat` | R1~R3. 성공 응답에 `round`, `phase`, `round_questions_left`(다섯 명 합), `round_ended`(이 요청으로 R3 가 일어났으면 true) 추가. 기존 필드 그대로 |
 | `GET /api/interrogation/state/:id` | `round`, `phase` 추가 |
-| **`GET /api/round`** (신규) | `{ success, round, rounds: 2, phase, round_questions_left, can_accuse, accusation: {done, suspect_id}, suspects: [{suspect_id, questions_left, evidence_left}] }` — `suspects` 는 `SUSPECT_IDS` 순서. `accusation.isKiller` 는 넣지 않는다(엔딩 전 정답 노출 금지) |
+| **`GET /api/round`** (신규) | `{ success, round, rounds: 2, phase, round_questions_left, can_accuse, locked_suspect_id, accusation: {done, suspect_id}, suspects: [{suspect_id, questions_left, evidence_left}] }` — `suspects` 는 `SUSPECT_IDS` 순서. `accusation.isKiller` 는 넣지 않는다(엔딩 전 정답 노출 금지) |
 | **`POST /api/round/next`** (신규) | R4. 성공 시 `GET /api/round` 와 같은 모양 |
 | **`GET /api/interrogation/history/:id`** (신규) | 쉬는 시간 기록 화면용. `{ success, suspect_id, turns: [{round, role, text, item_id}] }` — `role` 은 `player`/`suspect`, `item_id` 는 플레이어 줄만(없으면 null). **긴장도·누설·감정은 넣지 않는다**(5장 규칙 8, 수치 비노출). 옛 `/api/interrogation-log/:id` 는 디버그용으로 그대로 둔다 |
 | `POST /api/accuse` | R7 |
 | `POST /api/reset-tension` | R9 |
 
-`summarizeState` 에 `round`, `phase` 를 더해 start·end·state·reset 응답이 같이 갖게 한다.
+`summarizeState` 에 `round`, `phase`, `locked_suspect_id` 를 더해 start·end·state·reset 응답이 같이 갖게 한다.
 
 ### 3-5. 테스트 (`Server/test/`)
 
@@ -115,6 +117,10 @@ round 1 · interrogating ──(다섯 명 질문 0)──▶ round 1 · break �
 10. 옛 상태 파일(round 없음) 로드 → `round 1 · interrogating`
 11. 라운드 전환 동시성: 마지막 두 용의자의 마지막 질문을 동시에 보내도 phase 가 한 번만 break 가 된다(쓰기 큐)
 12. `QUESTIONS_PER_ROUND=2` 로 만든 앱: 초기 충전·`/api/round/next`·초기화가 모두 2, 다섯 명 2회씩(10회)에 break. `0`·`9`·`abc` 는 8 로 떨어진다
+13. 잠금: A 에 1회 질문 → B 에 질문·start 모두 409 `SUSPECT_LOCKED`(`locked_suspect_id == A`), A start 는 200. A 8회째에 잠금 해제 → B 가능
+14. 앉기만(start) 하고 질문 없이 → 다른 용의자 start 200 (잠금 없음)
+15. 증거 거절(미획득·재제출) 응답은 잠금을 걸지 않는다
+16. 잠금은 상태 파일에 남는다(앱을 다시 만들어도 유지), 초기화·라운드 전환에서 null
 
 테스트 수 전/후를 보고서에 적는다.
 
@@ -186,6 +192,15 @@ round 1 · interrogating ──(다섯 명 질문 0)──▶ round 1 · break �
 
 `Ending` 구역은 아직 씬에 없다(엔딩 영상 채연주). 없으면 `RequestZone` 이 경고만 하고 결과 문구가 남는다 — 이번 범위에서는 그걸로 충분하다.
 
+### 4-5. 자리에서 못 일어남 (`Inter_Manager.cs`·`Inter_UI.cs`·`ChatManager.cs`, 2장 7)
+
+1. `Inter_Manager.EndInterrogation()` 이 유일한 종료 경로다. 여기에 조건을 더한다: **현재 용의자가 잠긴 용의자이고 그 용의자 `questions_left > 0` 이면 종료하지 않는다.** 판단은 `RoundState`(서버 값)로 한다
+2. 막혔을 때 채팅창에 시스템 문구 한 줄: **"아직 질문이 N개 남았습니다. 심문을 끝까지 마쳐야 자리에서 일어날 수 있습니다."** 닫기 버튼은 보이게 두되(누르면 이 문구), 문구가 연속으로 쌓이지 않게 한다
+3. 8회째 답을 받으면 닫기가 풀린다. 이때 채팅창에 **"심문을 마쳤습니다. 자리에서 일어날 수 있습니다."** (라운드가 끝난 경우엔 4-2 의 break/final 문구가 대신한다)
+4. **탈출구:** 서버와 통신이 안 되는 상태(마지막 요청이 통신 실패, 또는 `RoundState` 가 한 번도 조회되지 않음)면 막지 않는다 — 시연 중 서버 장애로 갇히지 않게. 서버 잠금은 남으므로 다시 앉으면 같은 용의자다
+5. `BeginSession` 이 409 `SUSPECT_LOCKED` 를 받으면 입력을 잠그고 **"<잠긴 용의자 이름>의 심문을 먼저 마쳐야 합니다."** 이 경우는 닫기를 막지 않는다(잠긴 사람이 아니므로)
+6. 상시 표시(`hudText`)는 잠금 중 `1라운드 · <이름> 심문 중 · 남은 질문 5`
+
 ## 5. 경계 — 하지 않는 것
 
 - 지목 UI 의 디자인·연출(UNITY-71, 한지호). 이 명세는 기능만 되는 최소 화면(4-4)과 바꿔 끼울 연결점을 둔다
@@ -197,7 +212,7 @@ round 1 · interrogating ──(다섯 명 질문 0)──▶ round 1 · break �
 
 ## 6. S2 산출물
 
-- 코드: `Server/index.js`, `Server/lib/state.js`, `Server/lib/tension.js`, `Server/test/*`, `Assets/Jeong/Scripts/ChatManager.cs`, 신규 `RoundState.cs`·`RoundBreakPanel.cs`(4-4 를 나누면 `AccusePanel.cs`)(+ `.meta` 는 유니티가 만든다 — 배치모드 컴파일로 생성·확인)
+- 코드: `Server/index.js`, `Server/lib/state.js`, `Server/lib/tension.js`, `Server/test/*`, `Assets/Jeong/Scripts/ChatManager.cs`, `Inter_Manager.cs`, `Inter_UI.cs`(필요하면), 신규 `RoundState.cs`·`RoundBreakPanel.cs`(4-4 를 나누면 `AccusePanel.cs`)(+ `.meta` 는 유니티가 만든다 — 배치모드 컴파일로 생성·확인)
 - 보고서 `Docs/Reviews/2026-09-18_S2_InterrogationRounds.md`: 테스트 수 전/후, 배치모드 컴파일 결과(`error CS` 0), **통합이 만들 UI 목록**(오브젝트 이름·부모·연결할 필드), 옛 상태 파일 처리 결과
 - 작업 보드: 착수 `start UNITY-221 --role S2`, 끝 `set UNITY-221 IMPLEMENTED --role S2`
 
@@ -206,9 +221,9 @@ round 1 · interrogating ──(다섯 명 질문 0)──▶ round 1 · break �
 1. 서버 먼저: 머지 → EC2 배포(`206_server.md` 6장 절차) → **5명 `POST /api/reset-tension`** 으로 새 상태 → `GET /api/round` 가 `round 1 · interrogating`
 2. 씬(Main_Scene, 심문실 구역): `RoundState` 오브젝트(상시), `RoundBreakPanel` UI(Canvas 아래, 처음 꺼짐). `GameFlowManager` roots 규칙상 **상시 UI 에 넣지 않는다** — 심문실 구역에 둔다
 3. 최소 지목 화면(4-4)을 쉬는 시간 화면 아래에 만든다. `useExternalAccuseUI` 는 끈다
-4. Play 확인: 한 용의자 8회 → 잠금 문구, 다섯 명 전부 소진(**로컬 서버를 `QUESTIONS_PER_ROUND=1` 로 띄워** 5회로 줄인다. EC2 는 건드리지 않는다) → 심문창 닫으면 쉬는 시간 화면 → 기록 탭 → 2라운드 시작 → 지목 → 결과 문구
+4. Play 확인: 한 용의자에게 1회 질문 → 닫기가 막히는 문구 → 8회 → 닫기 풀림·잠금 문구, 다섯 명 전부 소진(**로컬 서버를 `QUESTIONS_PER_ROUND=1` 로 띄워** 5회로 줄인다. EC2 는 건드리지 않는다) → 심문창 닫으면 쉬는 시간 화면 → 기록 탭 → 2라운드 시작 → 지목 → 결과 문구
 
 ## 8. 팀원 요청 (사용자가 전달)
 
-- **한지호:** ① 지목 UI(UNITY-71): 최소 지목 화면(4-4)이 먼저 들어간다. 한지호 UI 는 그걸 대체한다 — 쉬는 시간 화면의 `useExternalAccuseUI` 를 켜고 `onAccuseRequested` 에 연결, `GET /api/round` 의 `can_accuse` 로 버튼을 열고, `POST /api/accuse` 결과로 `GameFlowManager.RequestEnding(isKiller)` 를 부른다(409 `ROUND_NOT_FINISHED`·`ALREADY_ACCUSED` 처리). ② 용의자 선택 UI 에서 `GET /api/round` 의 `suspects[].questions_left == 0` 인 용의자를 흐리게(선택). ③ "N번 심문" 은 이제 "심문한 라운드 수" 다(값 출처 `chat_count` 그대로)
+- **한지호:** ① 지목 UI(UNITY-71): 최소 지목 화면(4-4)이 먼저 들어간다. 한지호 UI 는 그걸 대체한다 — 쉬는 시간 화면의 `useExternalAccuseUI` 를 켜고 `onAccuseRequested` 에 연결, `GET /api/round` 의 `can_accuse` 로 버튼을 열고, `POST /api/accuse` 결과로 `GameFlowManager.RequestEnding(isKiller)` 를 부른다(409 `ROUND_NOT_FINISHED`·`ALREADY_ACCUSED` 처리). ② 용의자 선택 UI 에서 `GET /api/round` 의 `suspects[].questions_left == 0` 인 용의자를 흐리게(선택). `locked_suspect_id` 가 있으면 그 용의자만 고를 수 있게(선택 — 없어도 서버가 409 로 막는다). ③ "N번 심문" 은 이제 "심문한 라운드 수" 다(값 출처 `chat_count` 그대로)
 - **채연주:** 쉬는 시간 BGM 이 있으면 좋다(선택, 범위 밖)
