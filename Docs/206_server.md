@@ -75,7 +75,7 @@
 처리 순서:
 
 1. 세션 확인. 없거나 질문이 없으면 409 `NO_QUESTIONS_LEFT`
-2. **증거 거절 검사** — `evidence_left <= 0` 이거나 이미 낸 증거(`used_item_ids`)면 Gemini 를 부르지 않고 `evidenceRejected: true` 로 200 응답. **질문을 소비하지 않고 긴장도도 바뀌지 않는다.** `rejectReason` 은 `NO_EVIDENCE_LEFT` 또는 `ITEM_ALREADY_USED`
+2. **증거 거절 검사** — **획득하지 않은 증거**(루트 상태 `acquired_item_ids` 에 없음, 2026-09-18 UNITY-42)이거나 `evidence_left <= 0` 이거나 이미 낸 증거(`used_item_ids`)면 Gemini 를 부르지 않고 `evidenceRejected: true` 로 200 응답. **질문을 소비하지 않고 긴장도도 바뀌지 않는다.** `rejectReason` 우선순위는 `NOT_ACQUIRED` → `ITEM_ALREADY_USED` → `NO_EVIDENCE_LEFT`. `NOT_ACQUIRED` 의 `response` 는 용의자 대사가 아니라 고정 안내 "그 증거는 아직 확보하지 못했습니다."(클라이언트는 자기 문구로 안내창에 띄운다)
 3. 압박 점수 계산 + 증거 등급(`EVIDENCE_TIERS`)으로 증거 델타
 4. 시스템·사용자 프롬프트 조립 후 Gemini 호출
 5. 긴장도 갱신, 누설 주사위, `questions_left -= 1`, 증거를 냈으면 `evidence_left -= 1` + `used_item_ids` 에 추가
@@ -97,8 +97,10 @@
 | `GET /api/suspects` | — | `{success, total_suspects, suspects:[...]}` (`ORDER BY suspect_id`) | `SuspectManager` |
 | `GET /api/suspects/interrogate-count` | — | `{interrogations:[{suspect_id, chat_count}]}` | `SuspectManager` |
 | `GET /api/interrogation-log/:suspectId` | — | 인메모리 통계 로그 (대사 원문 없음) | 없음 |
-| `GET /api/inventory` | — | `{success, total_items, inventory:[...]}` | `ItemInventoryManager`, `RoomInventoryManager` |
+| `GET /api/inventory` | — | `{success, total_items, acquired_count, inventory:[...]}` — 항목마다 DB 필드 + **`is_acquired`(0/1, 2026-09-18)** | `ItemInventoryManager`, `RoomInventoryManager`, `EvidenceState` |
 | `POST /api/inventory/use` | `{item_id}` | `is_used_in_int = TRUE` | 없음 |
+| **`POST /api/inventory/acquire`** | `{item_id}` | `{success, item_id(DB 표기), already, acquired_item_ids}`. 빈 값 400 `ITEM_ID_REQUIRED`, DB 에 없음 404 `ITEM_NOT_FOUND`, `is_takeable=0` 409 `NOT_TAKEABLE`, 이미 있으면 200 `already:true`(멱등). 대소문자 무시 | `EvidenceState.Acquire` (현장 획득) |
+| **`POST /api/inventory/reset`** | — | `{success, acquired_item_ids: []}` — 획득 목록만 비운다(DB `is_used_in_int` 는 그대로, ⚠ "다시 하기" 때 별도) | `EvidenceState.ResetAll` (다시 하기, 미연결) |
 | `GET /api/test-db` | — | `{db_time}` | 없음 |
 | `POST /api/auth/register` · `/login` · `/find-id` · `/reset-password` | — | `routes/auth.js` (bcrypt + JWT) | `AuthManager` (Jiho) |
 | `GET /` | — | 상태 문자열 | |
@@ -125,6 +127,8 @@
 용의자별로 보관하는 값 (`STATE_VERSION = 2`):
 
 `suspect_id`, `tension`, `sessions_used`, `session_active`, `questions_left`, `session_start_tension`, `evidence_left`, `used_item_ids`, `leaked_secrets`, `history`
+
+루트에는 **`acquired_item_ids: string[]`**(현장에서 획득한 증거, 2026-09-18 UNITY-42)이 있다. 용의자별 초기화(`reset-tension`)는 이 목록을 건드리지 않고, `POST /api/inventory/reset` 만 비운다. 옛 상태 파일(필드 없음)은 로드 때 빈 배열로 보정된다.
 
 루트에는 `accusation: { done, suspect_id, isKiller, at }` 이 들어간다.
 
@@ -190,7 +194,8 @@ npm start        # node server.js, PORT 기본 3000
 | H | 증거 거절 응답의 대사(`rejectReply`)가 사유와 무관하게 "이미 본 증거" 투다. `NO_EVIDENCE_LEFT` 에서는 어색하다. 클라이언트는 거절 시 말풍선 없이 안내 문구만 띄우므로 화면에는 드러나지 않는다 |
 | ~~I~~ | ~~EC2 디스크 98%~~ — **해소** (2026-09-17~18, UNITY-219): 여유 2.2G·69% (apt 캐시 정리 + sparse-checkout). 그 과정에서 지워진 `.env`·상태 파일·`node_modules` 는 복구했고 **재시작 검증도 통과**했다(2026-09-18: DB API·Gemini·심문 상태 보존 확인). `.git` 1.3G 는 남아 있다. 경과는 `Reviews/2026-09-17_Integration_EC2SparseCheckout.md` |
 | J | ~~서버 코드가 `main` 보다 뒤다 / sparse 상태 pull 미실측~~ **해소 (2026-09-18, 배포 커밋 `459c5d3`, PR #192·#195).** `JWT_SECRET` 을 2026-09-18 에 새 값으로 넣었으므로 그 전에 발급된 로그인 토큰은 무효다(지금은 토큰을 검증하는 API 가 없어 영향 없음) |
-| K | **로그인 요청의 비밀번호가 pm2 `out.log` 에 평문으로 남는다**(`Server/routes/auth.js`, 2026-09-18 통합 세션 관찰). 로그에서 요청 본문을 마스킹하거나 찍지 않게 고쳐야 한다(Jira 별도 티켓) |
+| K | **로그인 요청의 비밀번호가 pm2 `out.log` 에 평문으로 남는다**(`Server/routes/auth.js`, 2026-09-18 통합 세션 관찰). 로그에서 요청 본문을 마스킹하거나 찍지 않게 고쳐야 한다(Jira UNITY-220) |
+| L | 배포 기록: `459c5d3 → 73b0ec8`(2026-09-18, UNITY-42 증거 획득 API, `Server/` 4개 파일, 백업 `~/backup-2026-09-18-evidence/`, 테스트 77/77, 디스크 70%). `api.test.js` 에 거절 순서 `NOT_ACQUIRED`↔`ITEM_ALREADY_USED` 를 구분하는 테스트가 없다(S3 D2, UNITY-97 라운드에서 추가) |
 
 ---
 **관련 문서**: `100_game_design.md` · `202_interrogation.md` · `203_suspect_items.md` · `204_rooms_notebook.md` · `201_common.md` · `207_suspect_prompt_rules.md` · `Specs/Interrogation_Engine_v2.md` · `Specs/Interrogation_Client_v2.md` · `Specs/Evidence_Per_Session.md`
