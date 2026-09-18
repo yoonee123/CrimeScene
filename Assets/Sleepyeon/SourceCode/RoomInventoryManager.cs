@@ -61,6 +61,7 @@ public class RoomInventoryManager : MonoBehaviour
     [System.Serializable]
     public struct RoomContentMapping
     {
+        [Tooltip("DB 방 식별자: room_stay, room_lodging, room_panel, room_keep, room_press")]
         public string roomId;              
         public GameObject roomPageObject;   
         public Transform contentTransform;  
@@ -277,16 +278,44 @@ public class RoomInventoryManager : MonoBehaviour
         }
     }
 
+    // 📌 [수정 핵심] DB 정본 식별자 및 구버전 UI 탭 이름 간 호환성 강화 매칭 로직
     private bool IsRoomMatch(string mapRoomId, string targetRoomId)
     {
         if (string.IsNullOrEmpty(mapRoomId) || string.IsNullOrEmpty(targetRoomId)) return false;
 
-        string m = mapRoomId.Trim().ToLower();
-        string t = targetRoomId.Trim().ToLower();
+        string m = NormalizeRoomId(mapRoomId);
+        string t = NormalizeRoomId(targetRoomId);
 
-        return m == t || 
-               m == "room_" + t || 
-               t == "room_" + m;
+        return m == t;
+    }
+
+    // 방 이름 정규화 (구버전 씬 탭 식별자와 DB 정본 식별자 자동 변환)
+    private string NormalizeRoomId(string originalId)
+    {
+        if (string.IsNullOrEmpty(originalId)) return "";
+
+        string normalized = originalId.Trim().ToLower();
+
+        // 접두어 제거
+        if (normalized.StartsWith("room_"))
+        {
+            normalized = normalized.Substring(5);
+        }
+
+        // 구버전 클라이언트 ID -> DB 정본 ID 자동 매핑
+        switch (normalized)
+        {
+            case "room": 
+            case "waiting": 
+                return "stay"; // room_room, room_waiting -> room_stay (숙박실)
+
+            case "panel": 
+            case "corridor": 
+                return "panel"; // 배전반/복도
+
+            default: 
+                return normalized;
+        }
     }
 
     private void PopulateRoomContent(RoomContentMapping mapping)
