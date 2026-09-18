@@ -41,7 +41,8 @@ ItemSlot 클릭 → ChatManager.SelectItemForAttack(name, id)  (해제: ClearSel
 | L4 | `SuspectManager` 가 상시 활성이라 `chat_count` 를 씬 로드 시 1회만 조회 | 선택 UI 열릴 때 재조회 |
 | — | `ItemInventoryManager.cs:121` 주석의 URL 이 `/api/items/use` (실제 `/api/inventory/use`) | 주석 수정 |
 | L1 | `InputFieldEnterSubmit.cs` CP949 인코딩 | UTF-8 재저장 |
-| **L5** | **(2026-09-18 사용자 실측) `Login.unity` 회원가입 패널의 라벨 `Text (TMP)`("아 이 디 : / 비밀번호 : / 닉네임 …", 200×50)이 형제 중 마지막이라 맨 위에 그려지고 Raycast Target 이 켜져 있어 `Input_Username` 위쪽 24px·`Input_Password` 아래쪽 21px 를 왼쪽 134px 폭만큼 덮는다. 두 칸은 오른쪽 끝 조금만 눌린다(닉네임 칸은 멀쩡)** | 그 라벨의 **Raycast Target 해제** (한지호). 로그인 패널의 캐럿이 가끔 안 뜨는 현상은 씬 파일에서 원인을 못 찾음 — 재현 조건 확인 중 |
+| **L5** | **(2026-09-18 사용자 실측) `Login.unity` 회원가입 패널의 라벨 `Text (TMP)`("아 이 디 : / 비밀번호 : / 닉네임 …", 200×50)이 형제 중 마지막이라 맨 위에 그려지고 Raycast Target 이 켜져 있어 `Input_Username` 위쪽 24px·`Input_Password` 아래쪽 21px 를 왼쪽 134px 폭만큼 덮는다. 두 칸은 오른쪽 끝 조금만 눌린다(닉네임 칸은 멀쩡)** | 그 라벨의 **Raycast Target 해제** (한지호). 로그인 기능 자체는 정상(실제 계정 로그인 → `Main_Scene` 로드 확인 2026-09-18) |
+| **L6** | **(요청, 2026-09-18 사용자)** 로그인·회원가입 입력 칸에서 **Tab 키로 다음 칸으로 이동**이 안 된다. `StandaloneInputModule` 은 Tab 을 다루지 않으므로 스크립트가 필요하다 | 한지호: `Update` 에서 Tab 입력 시 `EventSystem.current.currentSelectedGameObject` 의 `Selectable.FindSelectableOnDown()`(Shift+Tab 은 `OnUp`) 을 `Select()` 하는 스크립트 하나를 `Login.unity` 에 붙인다. 입력 칸 순서는 각 `TMP_InputField` 의 Navigation 을 Explicit 으로 지정하면 확실하다. `InputFieldEnterSubmit` 옆에 두면 된다 |
 
 ## 5. 테스트 체크리스트
 
