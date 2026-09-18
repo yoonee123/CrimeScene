@@ -172,6 +172,9 @@ public class RoundState : MonoBehaviour
     /// <summary>채팅 응답의 라운드 필드를 요청 없이 반영한다</summary>
     public void ApplyChatResponse(int round, string phase, int roundQuestionsLeft)
     {
+        // 채팅 응답을 받았다 = 서버와 통신된다. 앞선 조회 실패로 남은 탈출구 플래그를 푼다 (S3 F3)
+        LastRequestFailed = false;
+
         if (round <= 0 || string.IsNullOrEmpty(phase)) return; // 라운드 필드가 없는 옛 서버 응답
 
         RoundPhase previous = Phase;

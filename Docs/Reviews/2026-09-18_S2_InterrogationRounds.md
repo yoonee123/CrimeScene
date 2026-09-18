@@ -157,3 +157,39 @@
 - `Docs/206_server.md`: 세션 규칙 → 라운드 규칙(R1~R10), 새 API 3개(`GET /api/round`·`POST /api/round/next`·`GET /api/interrogation/history/:id`), start·end 동작 변경, 에러 코드 `NO_SESSIONS_LEFT`·`INTERROGATIONS_REMAINING` 삭제·`ROUND_NOT_FINISHED`·`ROUND_NOT_BREAK`·`SUSPECT_LOCKED` 추가, 환경변수 `QUESTIONS_PER_ROUND`, 상태 파일 v3(`round`·`phase`·`locked_suspect_id`, 기록 줄 `round`), `GET /api/round` 의 `questions_per_round` 필드
 - `Docs/202_interrogation.md`: 닫기 = 돌려보내기, 일어나기 버튼, 좌석 대기, ESC 동작, 자동 돌려보내기, 새 스크립트 3개
 - `Docs/203_suspect_items.md`: "N번 심문" = 심문한 라운드 수, 선택 창 회색 처리(`SuspectSelectRoundGate`), 슬롯 순서 = `/api/suspects` 순서 가정
+
+## 12. S3 결함 수정 (2026-09-18)
+
+- 입력: S3 보고서 `Docs/Reviews/2026-09-18_S3_InterrogationRounds.md`(origin/main `976ee5e`), 브레인 채택 결정(2026-09-18). 명세 밖 동작 둘(응답 대기 중 돌려보내기 보류, ESC = 돌려보내기 요청)은 채택되어 그대로 둔다
+- 같은 브랜치 `feat/interrogation-rounds`(이전 head `b28910b`)에 이어서 커밋. 작업 보드 UNITY-221 은 IMPLEMENTED 그대로(상태 명령 실행하지 않음)
+- 줄 번호는 이 커밋 기준
+
+| 결함 | 수정 | 파일·줄 |
+|---|---|---|
+| **F1** 응답 없으면 갇힘 | 채팅 요청에 타임아웃 인스펙터 필드 `chatRequestTimeoutSeconds = 45`(0 이하면 없음). 타임아웃은 `ConnectionError` 라 기존 식대로 `LastRequestFailed = true` → `IsDismissBlocked` 탈출구가 열린다. 타임아웃이면 대기 말풍선을 지우고 시스템 안내 "서버 응답이 없습니다. 다시 질문하거나 돌려보낼 수 있습니다." (그 밖의 통신 실패 문구는 그대로). `Inter_Manager` 는 응답 대기 중 돌려보내기를 요청받으면 `dismissPendingOnReply` 를 세우고, 요청이 끝났을 때 통신 실패(타임아웃 포함)면 `RequestDismiss` 로 탈출구 판단을 다시 한다. 답을 받았으면 보류만 푼다(플레이어가 답을 읽고 다시 닫는다) | `ChatManager.cs:29-30`(필드), `:50-51`(문구), `:484-485`(timeout), `:522-529`(타임아웃 분기), `:550-556`(`IsTimedOut`); `Inter_Manager.cs:68-69`, `:205-215`(`ResolvePendingDismiss`), `:437`(보류 표시), `:460`(돌려보내기 시 해제) |
+| **F2** 2라운드 시작 중 닫기 | 요청 중에는 쉬는 시간 화면의 닫기 버튼(`OnClickClose` 가드 + `interactable=false`)과 L 을 막는다. 내부 `Close()`(일어나기 루틴 등)는 막지 않는다. 추가로 `Inter_Manager` 가 `RoundState.OnPhaseChanged(Interrogating)` 를 구독해, 좌석 대기이고 선택 UI·쉬는 시간 화면이 모두 닫혀 있으면 선택 UI 를 연다 | `RoundBreakPanel.cs:158`, `:202`, `:288-293`, `:537`, `:543`; `Inter_Manager.cs:183-203` |
+| **F3** 낡은 `LastRequestFailed` | `RoundState.ApplyChatResponse`(채팅 성공·증거 거절 둘 다 거침) 첫 줄에서 `LastRequestFailed = false` | `RoundState.cs:175-176` |
+| **F4** 기록 창 위로 착석 | `Inter_Trigger` 는 `UIFocus.IsAnyOpen` 이면 E 를 무시. `EnterSeatWaiting` 은 쉬는 시간 화면이 열려 있으면 선택 UI 를 열지 않는다(닫히면 `NotifyBreakPanelClosed` 가 연다) | `Inter_Trigger.cs:67-68`; `Inter_Manager.cs:546-550` |
+| **F5** ESC 가 수첩·입력창을 안 봄 | `CanDismissByInput` 이 `escapeBlockingPanels` 와 별개로 `NotebookToggle.IsOpen` 과 채팅 입력창 포커스를 직접 본다. TMP 입력창이 ESC 로 포커스를 먼저 풀 수 있어 `LateUpdate` 에 남긴 직전 프레임 포커스도 함께 본다 | `Inter_Manager.cs:173-181`, `:264-267` |
+| **F6** 선택 창 열린 직후 공백 | `OnEnable` 의 `RestoreAll()`·`slotSuspectIds = null` 삭제. 열 때 이전에 받은 슬롯 순서 + `RoundState` 캐시로 먼저 적용하고, 응답이 오면 다시 적용. 데이터가 없으면 `Apply` 는 마지막 적용 값을 그대로 둔다(`RestoreAll` 제거) | `SuspectSelectRoundGate.cs:55-66`, `:120-130` |
+| **F7** 공개 `EndInterrogation` 가드 | 착석 뒤 용의자가 앉아 있거나 입장·퇴장 중이면 무시하고 경고 한 줄. `StandUp` 은 가드 없는 `BeginStandUp` 을 불러 그대로 동작 | `Inter_Manager.cs:308`, `:314-331` |
+| **F8** 큐 안 재검사 테스트 공백 | 경합 테스트 둘 추가. 라운드 17: 잠금 없을 때 swan·director 첫 질문 동시(generate 30ms·60ms) → 200 하나·409 `SUSPECT_LOCKED` 하나, 진 쪽 질문 8·기록 0·`sessions_used` 0, 잠금은 이긴 쪽. 라운드 18: swan 질문 1 에서 동시 둘 → 200 하나·409 `NO_QUESTIONS_LEFT` 하나, 질문 0·기록 2줄·잠금 null. 둘 다 generate 가 2회 불렸는지(= 두 요청 모두 앞 검사 통과) 먼저 확인한다 | `Server/test/rounds.test.js:418-470` |
+| F9 | 범위 밖(브레인 결정). 손대지 않음 | — |
+
+### 12-1. 검증
+
+| 항목 | 결과 |
+|---|---|
+| `cd Server && npm test` | **96 / 96 통과**(94 → 96), 실패 0 |
+| `node --test test/rounds.test.js` 5회 반복 | 5회 모두 18 / 18 (경합 테스트 흔들림 없음) |
+| F8 변이: `index.js` chat `updateGame` 안의 `assertNotLocked(g, id, draft.suspects)` 제거(M1) | **라운드 17 만 실패** (17 통과·1 실패) |
+| F8 변이: 같은 곳 `assertCanAsk(g, s)` 제거(M6) | **라운드 18 만 실패** (17 통과·1 실패) |
+| 변이 뒤 원복 | `git diff -- Server/index.js` 비어 있음 확인 |
+| 배치모드 컴파일 (2022.3.62f3, 워크트리) | 종료 코드 0, `error CS` **0**, `Assembly-CSharp.dll` 생성. 임포트 부산물 `.vscode/settings.json` 은 되돌림 |
+
+### 12-2. 남은 한계 (통합·브레인 참고)
+
+1. F6: 게임을 켠 뒤 **처음** 선택 창을 여는 순간에는 슬롯 순서(`/api/suspects`)를 아직 받지 않았으므로 응답 전 공백이 남는다(이전 값 = 아무것도 가리지 않음). 1라운드 첫 선택에는 다 쓴 용의자가 없으므로 실제로는 해가 없다. 2차 방어(질문 0 문구 → 돌려보내기)는 그대로
+2. F1: 타임아웃이 난 질문을 서버가 뒤늦게 처리했을 수 있다(서버 Gemini 호출에는 타임아웃이 없다). 그 경우 서버는 그 용의자로 잠그고, 탈출구로 돌려보낸 뒤 다른 용의자를 부르면 서버가 409 `SUSPECT_LOCKED` 로 막고 안내 문구를 보여 준다. 규칙은 깨지지 않는다
+3. F2: `RoundState` 가 요청 도중 꺼지면 콜백이 오지 않아 `nextRoundInFlight` 가 true 로 남고 닫기가 막힐 수 있다(요청 중 구역 전환이 있어야 하므로 가능성 낮음. S3 참고 3번과 같은 부류)
+4. Play Mode 는 확인하지 않았다(워크트리에 에디터 없음). 통합 확인 항목은 S3 보고서 6장 그대로이고, 여기에 더해: 채팅 요청 중 서버를 멈추고(또는 `chatRequestTimeoutSeconds` 를 작게) 닫기를 눌러 두면 타임아웃 뒤 용의자가 돌려보내지는지

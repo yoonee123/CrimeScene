@@ -26,6 +26,8 @@ public class ChatManager : MonoBehaviour
 
     [Header("서버")]
     [SerializeField] private string serverBaseUrl = "http://15.165.65.99:3000";
+    [Tooltip("채팅 요청(/api/chat) 타임아웃(초). 넘으면 통신 실패로 처리해 돌려보내기 탈출구(명세 4-5 5)가 동작한다. 0 이하면 타임아웃 없음")]
+    [SerializeField] private int chatRequestTimeoutSeconds = 45;
     private const string ChatEndpoint = "/api/chat";
     private const string ResetTensionEndpoint = "/api/reset-tension";
     private const string StartSessionEndpoint = "/api/interrogation/start";
@@ -45,6 +47,8 @@ public class ChatManager : MonoBehaviour
     private const string ItemAlreadyUsedMessage = "이미 제시한 증거입니다.";
     private const string NotAcquiredMessage = "아직 확보하지 못한 증거입니다.";
     private const string NetworkErrorMessage = "미안해요. 지금은 대답할 수 없을거 같아요.";
+    // 채팅 요청 타임아웃 안내 (S3 F1). 용의자 대사가 아니므로 시스템 안내로 보여 준다
+    private const string ChatTimeoutMessage = "서버 응답이 없습니다. 다시 질문하거나 돌려보낼 수 있습니다.";
 
     // 감정 애니메이션을 적용할 용의자. BindSuspect 로만 바뀐다.
     private SuspectEntrance boundSuspect;
@@ -477,6 +481,8 @@ public class ChatManager : MonoBehaviour
         request.uploadHandler = new UploadHandlerRaw(jsonToSend);
         request.downloadHandler = new DownloadHandlerBuffer();
         request.SetRequestHeader("Content-Type", "application/json");
+        // 응답이 오지 않으면 심문석에 갇히지 않도록 타임아웃을 둔다 (S3 F1). 타임아웃은 통신 실패(LastRequestFailed)로 처리된다
+        if (chatRequestTimeoutSeconds > 0) request.timeout = chatRequestTimeoutSeconds;
 
         float timer = 0f;
         bool textChangedToDelay = false;
@@ -513,6 +519,15 @@ public class ChatManager : MonoBehaviour
                 // (4xx 에서도 downloadHandler 에 본문이 들어 있다)
                 HandleChatRejected(request.downloadHandler.text, bubble, payload);
             }
+            else if (IsTimedOut(request, timer))
+            {
+                Debug.LogError($"<color=red><b>[통신 에러]</b></color> 채팅 응답 타임아웃({chatRequestTimeoutSeconds}초): {request.error}");
+
+                // LastRequestFailed 가 true 이므로 돌려보내기 탈출구(Inter_Manager.IsDismissBlocked)가 열린다.
+                // 용의자 대사가 아니므로 대기 말풍선을 지우고 시스템 안내로 보여 준다.
+                DestroyBubble(bubble);
+                if (payload.suspect_id == currentSuspectId) ShowSystemNotice(ChatTimeoutMessage);
+            }
             else
             {
                 Debug.LogError($"<color=red><b>[통신 에러]</b></color> Node.js 서버 연결 실패: {request.error}");
@@ -530,6 +545,14 @@ public class ChatManager : MonoBehaviour
             request.Dispose();
             isProcessing = false;
         }
+    }
+
+    // 채팅 요청이 타임아웃으로 끝났는지. UnityWebRequest 는 타임아웃을 ConnectionError("Request timeout")로 돌려준다
+    private bool IsTimedOut(UnityWebRequest request, float elapsed)
+    {
+        if (chatRequestTimeoutSeconds <= 0 || request.result != UnityWebRequest.Result.ConnectionError) return false;
+        if (!string.IsNullOrEmpty(request.error) && request.error.IndexOf("timeout", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        return elapsed >= chatRequestTimeoutSeconds - 0.5f;
     }
 
     // 🎯 [3] 서버 응답 파싱 및 애니메이션/UI 적용 함수

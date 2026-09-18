@@ -28,7 +28,7 @@ public class SuspectSelectRoundGate : MonoBehaviour
     // SuspectManager 가 찾는 슬롯 안 버튼 이름 (Assets/Jiho/Scripts/SuspectManager.cs)
     private const string InterrogateButtonName = "interrogate_Button";
 
-    // 슬롯 i 의 suspect_id. 이번에 연 창에서 아직 받지 못했으면 null
+    // 슬롯 i 의 suspect_id. 한 번도 받지 못했으면 null. 창을 다시 열 때도 지우지 않는다 (S3 F6)
     private List<string> slotSuspectIds;
     private RoundState subscribedRoundState;
     private Coroutine fetchRoutine;
@@ -53,13 +53,14 @@ public class SuspectSelectRoundGate : MonoBehaviour
         if (suspectManager == null) Debug.LogWarning("[SuspectSelectRoundGate] SuspectManager 를 찾지 못해 회색 처리를 하지 않습니다.", this);
     }
 
-    // 선택 창이 열릴 때마다: 라운드 상태 재조회 + /api/suspects 직접 한 번. 둘 다 오면 적용한다
+    // 선택 창이 열릴 때마다: 라운드 상태 재조회 + /api/suspects 직접 한 번. 응답이 오면 다시 적용한다.
+    // 응답 전에는 마지막으로 적용한 값을 유지한다 — 열린 직후 다 쓴 용의자를 누르지 못하게 (S3 F6).
+    // 이전에 받은 슬롯 순서와 RoundState 캐시가 있으면 그것으로 먼저 적용한다
     private void OnEnable()
     {
-        slotSuspectIds = null;
-        RestoreAll(); // 받기 전에는 아무것도 가리지 않는다
-
         Subscribe();
+        Apply();
+
         RoundState.Instance?.Refresh();
 
         if (fetchRoutine != null) StopCoroutine(fetchRoutine);
@@ -119,18 +120,14 @@ public class SuspectSelectRoundGate : MonoBehaviour
 
     /// <summary>
     /// 슬롯마다 phase == interrogating 이고 questions_left == 0 이면 흐리게·누를 수 없게, 아니면 원래대로.
-    /// 둘 중 하나라도 아직 없으면(서버 무응답 포함) 전부 원래대로 둔다.
+    /// 둘 중 하나라도 아직 없으면(서버 무응답 포함) 마지막으로 적용한 값을 그대로 둔다 — 한 번도 적용하지 않았으면 아무것도 가리지 않은 상태다.
     /// </summary>
     public void Apply()
     {
         if (suspectManager == null || suspectManager.prePlacedSlots == null) return;
 
         RoundState round = RoundState.Instance;
-        if (slotSuspectIds == null || round == null || !round.IsReady)
-        {
-            RestoreAll();
-            return;
-        }
+        if (slotSuspectIds == null || round == null || !round.IsReady) return;
 
         List<GameObject> slots = suspectManager.prePlacedSlots;
         for (int i = 0; i < slots.Count; i++)
@@ -141,12 +138,6 @@ public class SuspectSelectRoundGate : MonoBehaviour
                 && round.QuestionsLeft(suspectId) == 0;
             SetSlotDone(slots[i], done);
         }
-    }
-
-    private void RestoreAll()
-    {
-        if (suspectManager == null || suspectManager.prePlacedSlots == null) return;
-        foreach (GameObject slot in suspectManager.prePlacedSlots) SetSlotDone(slot, false);
     }
 
     private void SetSlotDone(GameObject slot, bool done)

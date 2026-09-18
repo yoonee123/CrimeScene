@@ -415,3 +415,56 @@ test("라운드 16: 잠금은 상태 파일에 남고(앱 재생성 뒤 유지),
         assert.equal(written.round, 2);
     } finally { await t.close(); }
 });
+
+// S3 F8: LLM 대기 중 경합. Gemini 호출 전 검사를 둘 다 통과한 요청이 쓰기 큐 안 재검사(R1·R10)에서 걸러지는지 고정한다.
+// 먼저 부른 generate 가 먼저 끝나게(30ms·60ms) 해 두 요청이 모두 앞 검사를 통과한 뒤 큐에 들어가게 한다.
+function staggeredGenerate() {
+    let n = 0;
+    return fakeGenerate(Array(2).fill(() => {
+        const wait = ++n === 1 ? 30 : 60;
+        return new Promise(resolve => setTimeout(() => resolve({ text: JSON.stringify({ pressure: 1, reply: "네", emotion: "normal", leakedSecretIndex: -1 }), isRetried: false }), wait));
+    }));
+}
+
+test("라운드 17: 잠금 없을 때 A·B 첫 질문 동시 -> 200 하나·409 SUSPECT_LOCKED 하나, 진 쪽 상태 불변 (쓰기 큐 안 R10 재검사)", async () => {
+    const s = await startServer({ generate: staggeredGenerate() });
+    try {
+        const [a, b] = await Promise.all([
+            s.call("POST", "/api/chat", { suspect_id: "swan", message: "첫 질문" }),
+            s.call("POST", "/api/chat", { suspect_id: "director", message: "첫 질문" })
+        ]);
+        assert.equal(s.generate.calls.length, 2, "두 요청 모두 Gemini 호출 전 검사를 통과해야 경합이다");
+        assert.deepEqual([a.status, b.status].sort(), [200, 409]);
+        const [won, lost] = a.status === 200 ? [["swan", a], ["director", b]] : [["director", b], ["swan", a]];
+        assert.equal(lost[1].body.code, "SUSPECT_LOCKED");
+        assert.equal(s.store.getGame().locked_suspect_id, won[0]);
+
+        const loser = s.store.get(lost[0]);
+        assert.equal(loser.questions_left, QUESTIONS_PER_ROUND);
+        assert.equal(loser.history.length, 0);
+        assert.equal(loser.sessions_used, 0);
+        const winner = s.store.get(won[0]);
+        assert.equal(winner.questions_left, QUESTIONS_PER_ROUND - 1);
+        assert.equal(winner.history.length, 2);
+    } finally { await s.close(); }
+});
+
+test("라운드 18: 같은 용의자 마지막 질문 둘 동시 -> 200 하나·409 NO_QUESTIONS_LEFT 하나, 한 턴만 반영 (쓰기 큐 안 R1 재검사)", async () => {
+    const s = await startServer({ generate: staggeredGenerate() });
+    try {
+        await s.store.updateGame(d => { d.suspects.swan.questions_left = 1; });
+        const [a, b] = await Promise.all([
+            s.call("POST", "/api/chat", { suspect_id: "swan", message: "마지막 1" }),
+            s.call("POST", "/api/chat", { suspect_id: "swan", message: "마지막 2" })
+        ]);
+        assert.equal(s.generate.calls.length, 2, "두 요청 모두 Gemini 호출 전 검사를 통과해야 경합이다");
+        assert.deepEqual([a.status, b.status].sort(), [200, 409]);
+        assert.equal((a.status === 409 ? a : b).body.code, "NO_QUESTIONS_LEFT");
+
+        const swan = s.store.get("swan");
+        assert.equal(swan.questions_left, 0);
+        assert.equal(swan.history.length, 2);
+        assert.equal(swan.sessions_used, 1);
+        assert.equal(s.store.getGame().locked_suspect_id, null);
+    } finally { await s.close(); }
+});

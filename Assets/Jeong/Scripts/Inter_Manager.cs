@@ -62,6 +62,15 @@ public class Inter_Manager : MonoBehaviour
     private Coroutine autoDismissRoutine;
     private SuspectEntrance[] cachedEntrances;
     private ChatManager subscribedChatManager;
+    private RoundState subscribedRoundState;
+    private NotebookToggle notebookToggle;
+
+    // 응답 대기 중에 돌려보내기를 요청했는지 (S3 F1). 요청이 통신 실패(타임아웃 포함)로 끝나면 탈출구 판단으로 넘어간다
+    private bool dismissPendingOnReply;
+
+    // 직전 프레임에 채팅 입력창에 포커스가 있었는지 (S3 F5).
+    // TMP_InputField 가 ESC 로 포커스를 먼저 풀 수 있어 이번 프레임 값만으로는 입력 중 ESC 를 놓친다
+    private bool chatInputFocusedLastFrame;
 
     /// <summary>
     /// 심문 시작(StartInterrogation)부터 복귀 연출 완료까지 true
@@ -139,10 +148,15 @@ public class Inter_Manager : MonoBehaviour
     {
         if (subscribedChatManager != null) subscribedChatManager.OnResponseReceived -= HandleChatResponse;
         subscribedChatManager = null;
+        if (subscribedRoundState != null) subscribedRoundState.OnPhaseChanged -= HandleRoundPhaseChanged;
+        subscribedRoundState = null;
     }
 
     private void Update()
     {
+        EnsureRoundStateSubscribed();
+        ResolvePendingDismiss();
+
         if (endWithEscapeKey && Input.GetKeyDown(KeyCode.Escape) && CanDismissByInput())
         {
             RequestDismiss();
@@ -154,6 +168,49 @@ public class Inter_Manager : MonoBehaviour
             bool show = IsSeatWaiting;
             if (standUpButton.activeSelf != show) standUpButton.SetActive(show);
         }
+    }
+
+    private void LateUpdate()
+    {
+        chatInputFocusedLastFrame = IsChatInputFocused();
+    }
+
+    private bool IsChatInputFocused()
+    {
+        return chatManager != null && chatManager.inputField != null && chatManager.inputField.isFocused;
+    }
+
+    // RoundState 는 Start 뒤에 생길 수 있어 Update 에서 늦게 구독한다
+    private void EnsureRoundStateSubscribed()
+    {
+        RoundState round = RoundState.Instance;
+        if (round == null || round == subscribedRoundState) return;
+
+        if (subscribedRoundState != null) subscribedRoundState.OnPhaseChanged -= HandleRoundPhaseChanged;
+        round.OnPhaseChanged += HandleRoundPhaseChanged;
+        subscribedRoundState = round;
+    }
+
+    // 2라운드가 시작됐는데 좌석 대기에서 선택 UI 도 쉬는 시간 화면도 열려 있지 않으면 선택 UI 를 연다 (S3 F2)
+    private void HandleRoundPhaseChanged(RoundPhase phase)
+    {
+        if (phase != RoundPhase.Interrogating || !IsSeatWaiting) return;
+        if (suspectSelectUI != null && suspectSelectUI.activeInHierarchy) return;
+        if (roundBreakPanel != null && roundBreakPanel.IsOpen) return;
+
+        OpenSuspectSelectUI();
+        UpdatePlayerControlState();
+    }
+
+    // 응답 대기 중 보류한 돌려보내기를 응답이 끝난 뒤 처리한다 (S3 F1).
+    // 통신 실패(타임아웃 포함)로 끝났으면 탈출구 판단(RequestDismiss -> IsDismissBlocked)으로 넘긴다.
+    // 답을 받았으면 보류만 푼다 — 플레이어가 답을 읽고 다시 닫는다.
+    private void ResolvePendingDismiss()
+    {
+        if (!dismissPendingOnReply || chatManager == null || chatManager.IsProcessing) return;
+
+        dismissPendingOnReply = false;
+        if (chatManager.LastRequestFailed) RequestDismiss();
     }
 
     // 8회째 답을 받으면 자동으로 돌려보내기 위해 채팅 응답을 구독한다
@@ -204,6 +261,11 @@ public class Inter_Manager : MonoBehaviour
         if (!isSuspectSeated && !IsAnySuspectBusy(GetEntrances())) return false;
         if (roundBreakPanel != null && roundBreakPanel.IsOpen) return false;
 
+        // 수첩·채팅 입력 중 ESC 는 그쪽의 닫기다. escapeBlockingPanels 연결과 별개로 직접 확인한다 (S3 F5)
+        if (notebookToggle == null) notebookToggle = FindObjectOfType<NotebookToggle>();
+        if (notebookToggle != null && notebookToggle.IsOpen) return false;
+        if (chatInputFocusedLastFrame || IsChatInputFocused()) return false;
+
         if (escapeBlockingPanels != null)
         {
             for (int i = 0; i < escapeBlockingPanels.Length; i++)
@@ -243,15 +305,26 @@ public class Inter_Manager : MonoBehaviour
     /// </summary>
     public void StandUp()
     {
-        EndInterrogation();
+        BeginStandUp();
     }
 
     /// <summary>
     /// 심문 종료(기립). 선택 UI·쉬는 시간 화면 숨김 -> (남은 용의자 있으면 퇴장) -> 플레이어 기립 -> 조작 복구 -> 트리거 재활성 -> 상태 초기화.
     /// 종료·돌려보내기 진행 중이거나 플레이어 착석 연출이 끝나기 전에는 무시한다.
-    /// 라운드제 이후 이 경로는 "일어나기" 버튼(StandUp)만 부른다. 잠긴 용의자가 앉은 채로 일어나는 길은 없다 (버튼은 좌석 대기에서만 보인다).
+    /// 라운드제 이후 일어나기는 "일어나기" 버튼(StandUp)으로 한다. 이 공개 메서드는 좌석 대기(앉은 용의자 없음)에서만 동작한다 —
+    /// 씬에서 버튼을 여기에 직접 연결해도 잠긴 용의자를 두고 일어나지 못하게 (S3 F7).
     /// </summary>
     public void EndInterrogation()
+    {
+        if (isInterrogating && isPlayerSeated && !isEnding && IsSuspectPresent)
+        {
+            Debug.LogWarning("[Inter_Manager] 용의자가 앉아 있어 EndInterrogation 을 무시합니다. 돌려보내기는 RequestDismiss(Inter_UI.OnClickClose), 일어나기는 StandUp 을 쓰세요.");
+            return;
+        }
+        BeginStandUp();
+    }
+
+    private void BeginStandUp()
     {
         if (!isInterrogating || isEnding || isDismissing || endRoutine != null)
             return;
@@ -361,6 +434,7 @@ public class Inter_Manager : MonoBehaviour
         // 응답을 기다리는 중에 돌려보내면 그 질문이 서버에서 잠금을 걸어 버린다. 답을 받은 뒤 다시 판단한다.
         if (chatManager != null && chatManager.IsProcessing)
         {
+            dismissPendingOnReply = true;
             chatManager.ShowSystemNotice(WaitingReplyMessage);
             return;
         }
@@ -383,6 +457,7 @@ public class Inter_Manager : MonoBehaviour
         if (!isInterrogating || isEnding || isDismissing || !isPlayerSeated) return;
 
         StopAutoDismiss();
+        dismissPendingOnReply = false;
         isDismissing = true;
         dismissRoutine = StartCoroutine(DismissSuspectRoutine());
     }
@@ -467,6 +542,11 @@ public class Inter_Manager : MonoBehaviour
         {
             SetSuspectSelectVisible(false);
             roundBreakPanel.Open();
+        }
+        else if (roundBreakPanel != null && roundBreakPanel.IsOpen)
+        {
+            // 선 채로 연 기록 화면이 남아 있으면 겹치지 않게 선택 UI 를 열지 않는다. 닫히면 NotifyBreakPanelClosed 가 연다 (S3 F4)
+            SetSuspectSelectVisible(false);
         }
         else
         {

@@ -155,7 +155,7 @@ public class RoundBreakPanel : MonoBehaviour
         }
         if (nextRoundButton != null) nextRoundButton.onClick.AddListener(OnClickNextRound);
         if (accuseButton != null) accuseButton.onClick.AddListener(OnClickAccuse);
-        if (closeButton != null) closeButton.onClick.AddListener(Close);
+        if (closeButton != null) closeButton.onClick.AddListener(OnClickClose);
         if (accuseConfirmButton != null) accuseConfirmButton.onClick.AddListener(OnClickAccuseConfirm);
         if (accuseCancelButton != null) accuseCancelButton.onClick.AddListener(OnClickAccuseCancel);
 
@@ -199,7 +199,7 @@ public class RoundBreakPanel : MonoBehaviour
         {
             if (IsOpen)
             {
-                if (!accuseInFlight) Close();
+                if (!accuseInFlight && !nextRoundInFlight) Close();
             }
             else if (CanOpenByKey())
             {
@@ -283,6 +283,13 @@ public class RoundBreakPanel : MonoBehaviour
         UIFocus.Release(this);
 
         if (interManager != null) interManager.NotifyBreakPanelClosed();
+    }
+
+    // 닫기 버튼. "2라운드 시작" 요청 중에는 닫지 않는다 — 응답 전에 닫으면 phase 가 아직 Break 라 선택 UI 로 돌아가지 못한다 (S3 F2)
+    private void OnClickClose()
+    {
+        if (nextRoundInFlight) return;
+        Close();
     }
 
     // L 키: 용의자가 앉아 있거나 입장·퇴장 중, 착석·기립 연출 중, 수첩이 열려 있으면 무시한다.
@@ -527,11 +534,13 @@ public class RoundBreakPanel : MonoBehaviour
         if (round == null || nextRoundInFlight) return;
 
         nextRoundInFlight = true;
+        if (closeButton != null) closeButton.interactable = false; // 요청 중에는 닫지 않는다 (S3 F2)
         RefreshView();
         SetStatus("");
         round.RequestNextRound(ok =>
         {
             nextRoundInFlight = false;
+            if (closeButton != null) closeButton.interactable = true;
             if (ok)
             {
                 Close();
