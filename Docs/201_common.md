@@ -14,7 +14,7 @@
 | 기타 패키지 | Timeline, Visual Scripting, Test Framework, glTFast, Unity MCP(로컬 개발용, 7장) |
 | 어셈블리 | asmdef 없음 — 전부 Assembly-CSharp. 네임스페이스 없음(전역) |
 | 테스트 | 없음. 추가 시 `Assets/Tests/EditMode`, `Assets/Tests/PlayMode` |
-| 빌드 씬 | ⚠ 저장소의 `EditorBuildSettings` 는 아직 존재하지 않는 `Assets/Scenes/SampleScene.unity` 만 가리킨다(2026-07-16 이후 변경 없음). 실제 빌드는 되고 있으므로 **누군가의 로컬 설정이 커밋되지 않았다.** 로그인 씬 + `Main_Scene` 등록 상태를 커밋해야 팀원 누구나 같은 빌드를 만들 수 있다 (UNITY-208) |
+| 빌드 씬 | `Assets/Jiho/Login.unity`(0) · `Assets/Main/Main_Scene.unity`(1). 존재하지 않던 `SampleScene` 항목은 제거됨 (UNITY-208, PR #182, 2026-09-18). 바꿀 일이 있으면 통합 세션이 커밋한다 |
 | 씬 개수 | **두 개로 고정**(2026-09-15 확정) — `Assets/Jiho/Login.unity`, `Assets/Main/Main_Scene.unity`. 오프닝·현장·심문·엔딩은 `Main_Scene` 안에서 오브젝트를 켜고 끈다. **씬 전환을 새로 만들지 않는다** (`Planning/Plan_Presentation_2026-10-27.md` 1-1) |
 
 ## 2. 폴더 소유권 (1인 1폴더)
@@ -52,18 +52,18 @@
 | `InterUI` | `Inter_UI`, `CanvasMouseController` | 자식 `InterPanel`(`CloseButton` → `Inter_UI.OnClickClose`, `UserInputField`, `SendButton`), `BpmPanel`, `InteractText`(비활성), `NoticeBox`. `Inter_UI.interrogationManager` ← `InterrogationManager` |
 | `ItemSlotPrefab` ×23 | `ItemSlot` (프리팹 인스턴스) | `ItemInventoryManager.prePlacedSlots` 에 순서대로 연결된 고정 슬롯 (증거 23종) |
 | `SuspectUI` | `CanvasMouseController` | 용의자 선택 캔버스 |
-| `Player (Interrogation)` (활성) | `PlayerController`, `PlayerFootsteps` | 자식 `Main Camera` |
-| `Player (Office)` (**비활성**) | `PlayerController`, `PlayerFootsteps` | `CanvasMouseController` 2개가 이쪽을 가리킴 (⚠ 재연결 필요, S3 H2) |
+| `Player (Interrogation)` (활성) | `PlayerController`, `PlayerFootsteps` | 자식 `Main Camera`. 시작 구역(`startZone = Interrogation`)의 플레이어 |
+| `Player (Office)` (**비활성**) | `PlayerController`, `PlayerFootsteps` | Opening 구역의 플레이어 — `GameFlowManager` 가 켠다. `CanvasMouseController` 2개가 이쪽을 가리킴 (⚠ 재연결 필요, S3 H2) |
 | `InterragationRoom` 프리팹 | `Inter_Trigger`, `SuspectEntrance` ×5, 의자 | Jeong/Prefabs |
 | `Office Room` 프리팹 (**루트만 비활성**) | `OpeningSequence`, `PhoneTrigger`, `ShowTextOnInput` | 정본 `Assets/Main/Office Room.prefab`(2026-09-17 PR #168, 끝 공백 제거·guid 유지). 자식 `INTERACTION` 은 활성으로 저장. 루트와 `Player (Office)` 를 켜면 오프닝이 돈다. `OpeningSequence.playerObject`·`playerCamera` 는 씬에서 `Player (Office)` 로 덮어써 연결돼 있다. 음원 3종은 재연결됨(UNITY-218, PR #174). 남은 문제는 `205_audio_sequence.md` 2장 |
 | `'@AudioSystem'` | `AudioManager` | `ambienceSource` 미연결 |
 | `InterUI/InterPanel/SessionInfoText` | (`Inter_UI.sessionInfoText`) | **2026-09-16 신설 (PR #118).** 남은 질문·증거 수 표시 |
 | `InterUI/InterPanel/SessionNoticeText` | (`Inter_UI.noticeText`) | **2026-09-16 신설.** 질문 소진·세션 소진·증거 거절 안내. 기본 비활성. **`InterPanel/NoticeBox` 와 다른 오브젝트다** — `NoticeBox` 는 `ItemInventoryManager` 전용이라 재사용하면 `HideNotice()` 가 잠금 사유까지 지운다 |
 | **수첩** | `NotebookManager`, `NotebookToggle` | **2026-09-14 통합 (PR #87·#88). Tab 키로 열고 닫는다.** 심문 중에도 열린다 |
-| `GameManager` | **없음 (빈 오브젝트)** | 흐름 관리자를 여기에 붙인다 (UNITY-206) |
+| `GameManager` | `GameFlowManager` | **2026-09-18 통합 (PR #182, UNITY-206).** `zones` 2항목 — Interrogation = `roots` [`InterragationRoom`] + `Player (Interrogation)`, Opening = `roots` [`Office Room`] + `Player (Office)`. `startZone = Interrogation` 으로 저장. `InterUI`·`SuspectUI` 는 어느 구역의 `roots` 에도 넣지 않는다(넣으면 재진입 때 선택 창이 열린 채 시작 — `Specs/Game_Flow_Manager.md` 4-1). Field·Ending 구역과 `ZoneTriggerVolume` 은 아직 없다. 전환은 Play 중 컴포넌트 우클릭 `검증: … 으로` 메뉴로 확인 |
 | 미포함 | `RoomInventoryManager`, `Stopwatch`, `DoorController`, `HelperDialogueTrigger` | Sleep_yeon_Scene / Sleepyeon 프리팹에만 존재 |
 
-- 카메라: `Player (Interrogation)/Main Camera` 가 `MainCamera` 태그. Office 플레이어를 켜면 태그 카메라가 2개가 되므로 먼저 정리 필요
+- 카메라: 두 플레이어 모두 자식 카메라가 `MainCamera` 태그지만 **시작 구역의 플레이어만 활성**이고, 전환 때 `GameFlowManager` 가 이전 플레이어를 끈 뒤 다음을 켜므로 활성 카메라·`AudioListener` 는 항상 1개다(2026-09-18 실측). 플레이어를 손으로 둘 다 켜지 않는다
 - 씬 하나에 모든 것을 넣는 구조이므로, 팀원 씬은 **개인 테스트 전용**이고 빌드에 넣지 않는다
 
 ## 4. 공유 데이터 계약 (변경 시 전원 공유)

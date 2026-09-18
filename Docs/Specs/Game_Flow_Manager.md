@@ -80,6 +80,7 @@ public class ZoneEntry {
 
 - **코드의 기본값은 `Interrogation` 으로 둔다**(원칙 3). 발표용 값은 `Opening` 이며, 통합 세션이 오프닝 구역을 연결하고 왕복을 확인한 뒤 인스펙터에서 바꾼다(9장 3번)
 - 같은 오브젝트가 여러 구역의 `roots` 에 들어가도 된다(공용 UI 등). 전환 때 **다음 구역에도 들어 있는 오브젝트는 끄지 않는다**
+- **`roots` 에는 "그 구역에 있는 동안 항상 켜져 있는 것"만 넣는다 (2026-09-18 확정, 통합 실측).** 관리자는 `roots` 를 무조건 켜므로, 평소 꺼 둔 채 다른 스크립트가 필요할 때 켜는 UI(`InterUI`·`SuspectUI`)를 넣으면 구역에 다시 들어올 때 선택 창이 열린 채 시작하고 플레이어가 막힌다. 그런 UI 는 `roots` 에서 빼고 자기 관리자(`Inter_Manager`·`SuspectManager`)가 켜고 끈다. 통합 지시서 2-2 의 "`InterUI`·`SuspectUI` 를 넣는다"는 이 이유로 폐기했다. 현재 연결: Interrogation = [`InterragationRoom`] + `Player (Interrogation)`, Opening = [`Office Room`] + `Player (Office)`
 - `zones` 에 없는 구역을 요청하면 `Debug.LogWarning` 을 남기고 무시한다(예외를 던지지 않는다)
 
 ### 4-2. 전환 순서 (`RequestZone`)
@@ -171,3 +172,4 @@ public class LoginSceneLoader : MonoBehaviour {
 2. **로그인 성공 → `Main_Scene` 로드는 정서윤이 만든다**(5-2 `LoginSceneLoader`). `AuthManager` 는 고치지 않는다
 3. **오프닝을 시연에 넣는다.** 발표용 `startZone` 은 `Opening` 이고 `Restart()` 도 오프닝으로 돌아간다. 코드 기본값은 `Interrogation` 으로 두고 통합 세션이 인스펙터에서 바꾼다(4-1)
 4. **심문실에서 현장으로 돌아가는 동선은 없다.** 현장에서 타임어택으로 증거를 찾고 심문실에서 쓰는 한 방향 구조다(`100_game_design.md` 1.1). `RequestZone` 자체는 방향을 막지 않는다 — 되돌아가는 호출부를 만들지 않는 것으로 지킨다
+5. **(2026-09-18 통합 결과)** 씬에는 Interrogation·Opening 두 구역만 연결했고 `startZone` 은 **`Interrogation` 으로 저장**했다(9-3 의 "통합 세션이 Opening 으로 바꾼다"는 보류). 이유: 오프닝 → 현장 출구가 아직 없어(`205_audio_sequence.md` 2장) Opening 에서 시작하면 검증 메뉴 없이는 빠져나올 수 없고, 팀원 전원이 Play 마다 오프닝 40초를 봐야 한다. Opening 으로 바꾸는 시점은 오프닝 → 현장 전환이 붙은 뒤다. 미결(브레인): 구역 전환 때 열린 수첩을 닫을지(권고: 닫는다 — `UIFocus.ReleaseAll` 뒤 다음 프레임에 `NotebookToggle.SyncFocus` 가 다시 잡아 새 플레이어가 막힌다)

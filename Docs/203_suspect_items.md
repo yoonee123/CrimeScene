@@ -11,6 +11,7 @@
 | `ItemInventoryManager` | `OnEnable` 시 `GET /api/inventory` → `ItemSlot.Setup` 으로 슬롯 바인딩. 안내 박스(`ShowNotice/HideNotice`), 경고 토스트 5초. `PostUseItem(itemId)` → `POST /api/inventory/use` | `PostUseItem`, `ShowNotice`, `HideNotice`, `ShowWarningToast`, 필드 `chatManager` |
 | `ItemSlot` | 슬롯 1개. 클릭 토글 → `ChatManager.SelectItemForAttack / ClearSelectedItem`. 사용된 아이템(`is_used_in_int==1`)은 비활성. 한 번에 하나만 선택(static `currentSelectedSlot`) | `Setup(id, name, icon, used, manager)`, `OnSlotClicked()`, 중첩 DTO `ItemData` |
 | `InputFieldEnterSubmit` | TMP 입력창에서 Enter 로 전송 버튼 클릭 | — |
+| (`Assets/Jeong`) `LoginSceneLoader` | **`Login.unity` 의 `AuthManager` 오브젝트에 붙어 있다 (PR #182, 2026-09-18).** `loginButton` 이 `AuthManager` 의 로그인 버튼(`loginButton`)을 가리키며, 클릭마다 `PlayerPrefs` 의 `AuthToken` 키를 지운 뒤 키가 새로 생기면 `Main_Scene` 을 로드한다. **로그인 버튼 오브젝트를 바꾸면 이 로더의 `loginButton` 도 같이 바꿔야 한다.** `AuthManager` 는 고치지 않는다(`202_interrogation.md` 1장) | — |
 
 ## 2. 슬롯 바인딩 방식
 
@@ -40,6 +41,7 @@ ItemSlot 클릭 → ChatManager.SelectItemForAttack(name, id)  (해제: ClearSel
 | L4 | `SuspectManager` 가 상시 활성이라 `chat_count` 를 씬 로드 시 1회만 조회 | 선택 UI 열릴 때 재조회 |
 | — | `ItemInventoryManager.cs:121` 주석의 URL 이 `/api/items/use` (실제 `/api/inventory/use`) | 주석 수정 |
 | L1 | `InputFieldEnterSubmit.cs` CP949 인코딩 | UTF-8 재저장 |
+| **L5** | **(2026-09-18 사용자 실측) `Login.unity` 회원가입 패널의 라벨 `Text (TMP)`("아 이 디 : / 비밀번호 : / 닉네임 …", 200×50)이 형제 중 마지막이라 맨 위에 그려지고 Raycast Target 이 켜져 있어 `Input_Username` 위쪽 24px·`Input_Password` 아래쪽 21px 를 왼쪽 134px 폭만큼 덮는다. 두 칸은 오른쪽 끝 조금만 눌린다(닉네임 칸은 멀쩡)** | 그 라벨의 **Raycast Target 해제** (한지호). 로그인 패널의 캐럿이 가끔 안 뜨는 현상은 씬 파일에서 원인을 못 찾음 — 재현 조건 확인 중 |
 
 ## 5. 테스트 체크리스트
 
