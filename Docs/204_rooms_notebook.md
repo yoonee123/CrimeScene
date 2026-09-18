@@ -24,7 +24,7 @@
 - 아이템 → 방 배정은 `GetRoomIdFromItemId` switch (`100_game_design.md` 4.2 표). ⚠ DB `room_id` 가 있으므로 switch 대신 DB 값을 쓰는 방향 검토
 - 상세 패널 요약문은 코드 안 switch (`case "alimony": …` 23건). DB `desc_after` 의 앞부분을 줄인 문장이며 `item_id` 23개와 인물명은 DB 와 일치한다(2026-09-17 확인). 방 배치는 DB `room_id` 로 거른다 — 방은 `room_stay`·`room_keep`·`room_lodging`·`room_panel`·`room_press` 5곳이다 (`100_game_design.md` 4장)
 - 아이콘 매핑: `iconMappings[]`(matchKey → Sprite). `Resources/ItemIcons` 와 중복 경로 (⚠ 하나로)
-- 획득 상태 `acquiredItemIds` 는 현재 **서버 응답의 전체 아이템을 획득으로 간주**한다. `AcquireItem` 호출부 없음 → 탐색으로 획득하는 흐름 ⚠ 미구현
+- 획득 상태 `acquiredItemIds` 는 현재 **서버 응답의 전체 아이템을 획득으로 간주**한다(⚠ 김서연 수정 요청: `is_acquired == 1` 인 것만 넣기, DTO `ItemData` 에 `int is_acquired` 추가 — `Specs/Evidence_Acquisition.md` 8장). **획득의 정본은 서버**다(2026-09-18 UNITY-42): `GET /api/inventory` 의 `is_acquired`, 현장에서 줍는 흐름은 `Assets/Jeong` 의 `EvidencePickup` → `EvidenceState.Acquire` 이고, 성공하면 `EvidenceState` 가 이 클래스의 공개 API `AcquireItem(itemId)` 를 호출한다(호환 브리지, 이 클래스 무수정). 수첩 증거 페이지(UNITY-46)의 데이터 소스는 `EvidenceState.AcquiredIds`·`TryGetItem`·`OnChanged`
 
 ## 3. 조력자·문 흐름 (`InterragationRoom.prefab`, Sleepyeon 버전)
 
