@@ -146,9 +146,9 @@
 | `suspects` | `suspect_id` PK, `name`, `profile`, `relations`, `arrest_status` INT |
 | `interrogation_log` | `suspect_id`, `chat_count` INT (= `sessions_used`) |
 | `items` | `item_id` PK, `room_id`, `item_name`, `desc_after`, `is_takeable` BOOL, `is_used_in_int` BOOL |
-| `users` | ⚠ **아직 없다.** 회원가입·로그인이 실제로 실패한다 (UNITY-6) |
+| `users` | `user_id` PK, `username`, `password_hash`(bcrypt), `nickname`, `real_name`, `phone_number` (`routes/auth.js` 의 INSERT 기준). RDS 에 있고 실제 로그인이 된다(2026-09-18 확인). DDL 은 아직 저장소에 없다(UNITY-6) |
 
-⚠ 확인 필요: DDL 을 `Server/schema.sql` 로 저장소에 넣을 것 (UNITY-6). `items.item_id` 의 `fire extinguisher` 는 공백이 들어가 아이콘 파일(`fire_extinguisher.png`)·서버 연관도 표와 맞지 않는다 (`Planning/Briefing_2026-09-15.md` 4장).
+⚠ 확인 필요: DDL 을 `Server/schema.sql` 로 저장소에 넣을 것 (UNITY-6, 한지호에게 받는다). ~~`items.item_id` 의 `fire extinguisher` 공백~~ 은 해소됐다(2026-09-17 확인, DB·클라이언트 모두 `fire_extinguisher`).
 
 ## 5. 증거 연관도
 
@@ -184,7 +184,7 @@ npm start        # node server.js, PORT 기본 3000
 
 | # | 내용 |
 |---|---|
-| A | `users` 테이블 없음 → 회원가입·로그인 실패 (UNITY-6) |
+| ~~A~~ | ~~`users` 테이블 없음 → 회원가입·로그인 실패~~ — **해소** (2026-09-18 확인: 실제 계정 로그인 성공). DDL 저장소 반영만 남음(UNITY-6) |
 | ~~B~~ | ~~클라이언트가 409 를 통신 에러로 표시~~ — **해결 (2026-09-16, PR #118).** 8번째 답변 직후 `이 세션의 질문을 모두 사용했습니다.`, 세션 소진 시 `이 용의자는 더 이상 심문할 수 없습니다.` 를 안내 영역에 띄우고 입력을 잠근다 |
 | C | 클라이언트가 `/api/accuse` 를 부르지 않는다 → 체포·엔딩 미연결 (UNITY-71) |
 | ~~D~~ | ~~`items.item_id` 의 `fire extinguisher` 공백~~ — **해소** (2026-09-17 확인: DB 값이 `fire_extinguisher`) |
