@@ -1,7 +1,7 @@
 // 5-B API: 가짜 generate 로 세션 409·질문 소진·증거 거절·재제출 거절·지목 조건·생성 실패 시 상태 불변
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createApp, summarizeState } from "../index.js";
+import { createApp, summarizeState, NOT_ACQUIRED_MESSAGE } from "../index.js";
 import { createStateStore } from "../lib/state.js";
 import { SUSPECTS, SUSPECT_IDS } from "../data/suspects.js";
 import { QUESTIONS_PER_SESSION, EVIDENCE_PER_SESSION, tensionToBpm, LEAK_BPM_SPIKE } from "../lib/tension.js";
@@ -23,8 +23,17 @@ function fakeGenerate(queue = []) {
     return fn;
 }
 
-// 가짜 DB 풀: 쿼리 기록만
-function fakePool() {
+// 가짜 items 테이블 (증거 획득 테스트용). 실제 DB 의 일부만 흉내 낸다.
+const FAKE_ITEMS = [
+    { item_id: "dress", room_id: "room_keep", item_name: "드레스", desc_after: "찢긴 드레스", is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "yearbook", room_id: "room_lodging", item_name: "졸업앨범", desc_after: "졸업앨범", is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "park_tb", room_id: "room_lodging", item_name: "박미녀 태블릿", desc_after: "태블릿", is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "insulin", room_id: "room_lodging", item_name: "인슐린", desc_after: "인슐린", is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "fixed_vase", room_id: "room_keep", item_name: "고정 꽃병", desc_after: "꽃병", is_takeable: 0, is_used_in_int: 0 }
+];
+
+// 가짜 DB 풀: 쿼리 기록 + items 조회만 응답
+function fakePool(items = FAKE_ITEMS) {
     const queries = [];
     return {
         queries,
@@ -32,6 +41,11 @@ function fakePool() {
             queries.push({ sql, params });
             if (sql.startsWith("UPDATE interrogation_log")) return [{ affectedRows: 1 }];
             if (sql.startsWith("INSERT")) return [{ affectedRows: 1 }];
+            if (sql.includes("FROM items WHERE item_id = ?")) {
+                const want = String(params[0]).toLowerCase();
+                return [items.filter(i => i.item_id.toLowerCase() === want).map(i => ({ item_id: i.item_id, is_takeable: i.is_takeable }))];
+            }
+            if (sql.includes("FROM items")) return [items.map(i => ({ ...i }))];
             return [[]];
         }
     };
@@ -237,6 +251,7 @@ test("chat: 증거 등급 반영, 세션당 1회 제한,같은 item 재제출 �
     const s = await startServer({ generate });
     try {
         await s.call("POST", "/api/interrogation/start", { suspect_id: "swan" }); // 시작 25
+        for (const id of ["dress", "park_tb", "insulin"]) await s.store.acquire(id); // 획득 선행 (미획득은 NOT_ACQUIRED)
         // 결정적 증거만 제출 (메시지 없음): round(1.0 * 15 * 0.75) = 11
         const r1 = await s.call("POST", "/api/chat", { suspect_id: "swan", message: "", is_item: true, item_id: "dress" });
         assert.equal(r1.status, 200);
@@ -296,6 +311,7 @@ test("증거 세션 단위 2·3: start 후 evidence_left 1, 1회 제출하면 0 
         assert.equal(st.body.evidence_left, 1);
         assert.equal(s.store.get("beautiful").evidence_left, 1);
 
+        await s.store.acquire("yearbook");
         const r = await s.call("POST", "/api/chat", { suspect_id: "beautiful", message: "이건 뭐죠", is_item: true, item_id: "yearbook" });
         assert.equal(r.status, 200);
         assert.equal(r.body.evidenceRejected, false);
@@ -311,6 +327,7 @@ test("증거 세션 단위 4: 같은 세션의 두 번째 증거는 NO_EVIDENCE_
     const s = await startServer({ generate });
     try {
         await s.call("POST", "/api/interrogation/start", { suspect_id: "beautiful" });
+        for (const id of ["yearbook", "dress"]) await s.store.acquire(id);
         const r1 = await s.call("POST", "/api/chat", { suspect_id: "beautiful", message: "이건 뭐죠", is_item: true, item_id: "yearbook" });
         const before = s.store.get("beautiful");
 
@@ -333,6 +350,7 @@ test("증거 세션 단위 5·6: 종료하면 0, 두 번째 세션에서 다시 
     const s = await startServer({ generate });
     try {
         await s.call("POST", "/api/interrogation/start", { suspect_id: "beautiful" });
+        for (const id of ["yearbook", "dress"]) await s.store.acquire(id);
         await s.call("POST", "/api/chat", { suspect_id: "beautiful", message: "이건 뭐죠", is_item: true, item_id: "yearbook" });
 
         // 증거를 쓰지 않고 끝내도 비활성 세션의 표시값은 0 (director 로 확인)
@@ -402,6 +420,7 @@ test("증거 세션 단위 7: 활성 세션 중 start 재호출(resumed)은 evid
     const s = await startServer({ generate });
     try {
         await s.call("POST", "/api/interrogation/start", { suspect_id: "beautiful" });
+        for (const id of ["yearbook", "dress"]) await s.store.acquire(id);
         await s.call("POST", "/api/chat", { suspect_id: "beautiful", message: "이건 뭐죠", is_item: true, item_id: "yearbook" });
 
         for (const p of ["/api/interrogation/start", "/api/suspects/interrogate"]) {
@@ -575,6 +594,7 @@ test("reset-tension: 해당 용의자 전체 초기화, 지목 기록 해제", a
     const s = await startServer();
     try {
         await s.call("POST", "/api/interrogation/start", { suspect_id: "swan" });
+        await s.store.acquire("dress");
         await s.call("POST", "/api/chat", { suspect_id: "swan", message: "질문", is_item: true, item_id: "dress" });
         const r = await s.call("POST", "/api/reset-tension", { suspect_id: "swan" });
         assert.equal(r.status, 200);
@@ -622,5 +642,164 @@ test("interrogation-log 호환 경로와 DB 경로 ORDER BY", async () => {
         assert.equal(log.body.total_logs, 0);
         await s.call("GET", "/api/suspects");
         assert.ok(pool.queries.at(-1).sql.includes("ORDER BY suspect_id"));
+    } finally { await s.close(); }
+});
+
+// ==========================================
+// 증거 획득 (Docs/Specs/Evidence_Acquisition.md 3-2·3-3)
+// ==========================================
+test("inventory: 항목마다 is_acquired(0/1), 루트 acquired_count. acquire 뒤 1 로 바뀐다", async () => {
+    const s = await startServer();
+    try {
+        const g1 = await s.call("GET", "/api/inventory");
+        assert.equal(g1.status, 200);
+        assert.equal(g1.body.success, true);
+        assert.equal(g1.body.total_items, FAKE_ITEMS.length);
+        assert.equal(g1.body.acquired_count, 0);
+        assert.equal(g1.body.inventory.length, FAKE_ITEMS.length);
+        for (const row of g1.body.inventory) {
+            assert.equal(row.is_acquired, 0, row.item_id);
+            // 기존 필드는 그대로
+            for (const k of ["item_id", "room_id", "item_name", "desc_after", "is_takeable", "is_used_in_int"]) assert.ok(k in row, k);
+        }
+
+        const a = await s.call("POST", "/api/inventory/acquire", { item_id: "dress" });
+        assert.equal(a.status, 200);
+        assert.deepEqual(a.body, { success: true, item_id: "dress", already: false, acquired_item_ids: ["dress"] });
+
+        const g2 = await s.call("GET", "/api/inventory");
+        assert.equal(g2.body.acquired_count, 1);
+        assert.equal(g2.body.inventory.find(r => r.item_id === "dress").is_acquired, 1);
+        assert.equal(g2.body.inventory.find(r => r.item_id === "yearbook").is_acquired, 0);
+    } finally { await s.close(); }
+});
+
+test("inventory/acquire: 400 ITEM_ID_REQUIRED, 404 ITEM_NOT_FOUND, 409 NOT_TAKEABLE, 재획득은 200 already:true (멱등)", async () => {
+    const s = await startServer();
+    try {
+        for (const body of [{}, { item_id: "" }, { item_id: "   " }, { item_id: null }]) {
+            const r = await s.call("POST", "/api/inventory/acquire", body);
+            assert.equal(r.status, 400, JSON.stringify(body));
+            assert.equal(r.body.code, "ITEM_ID_REQUIRED");
+            assert.equal(r.body.success, false);
+        }
+
+        const nf = await s.call("POST", "/api/inventory/acquire", { item_id: "no_such_item" });
+        assert.equal(nf.status, 404);
+        assert.equal(nf.body.code, "ITEM_NOT_FOUND");
+        assert.deepEqual(s.store.getAcquired(), []);
+
+        const nt = await s.call("POST", "/api/inventory/acquire", { item_id: "fixed_vase" });
+        assert.equal(nt.status, 409);
+        assert.equal(nt.body.code, "NOT_TAKEABLE");
+        assert.deepEqual(s.store.getAcquired(), []);
+
+        const a1 = await s.call("POST", "/api/inventory/acquire", { item_id: "yearbook" });
+        assert.equal(a1.status, 200);
+        assert.equal(a1.body.already, false);
+        const a2 = await s.call("POST", "/api/inventory/acquire", { item_id: "yearbook" });
+        assert.equal(a2.status, 200);
+        assert.equal(a2.body.already, true);
+        assert.deepEqual(a2.body.acquired_item_ids, ["yearbook"]);
+        assert.deepEqual(s.store.getAcquired(), ["yearbook"]);
+
+        // 대소문자가 달라도 DB 표기(정본)로 한 번만 저장된다
+        const a3 = await s.call("POST", "/api/inventory/acquire", { item_id: "YearBook" });
+        assert.equal(a3.status, 200);
+        assert.equal(a3.body.already, true);
+        assert.equal(a3.body.item_id, "yearbook");
+        assert.deepEqual(s.store.getAcquired(), ["yearbook"]);
+    } finally { await s.close(); }
+});
+
+test("inventory/reset: 획득 목록만 비운다. 용의자 상태·DB 는 건드리지 않는다", async () => {
+    const pool = fakePool();
+    const s = await startServer({ pool });
+    try {
+        await s.call("POST", "/api/inventory/acquire", { item_id: "dress" });
+        await s.call("POST", "/api/inventory/acquire", { item_id: "yearbook" });
+        await s.call("POST", "/api/interrogation/start", { suspect_id: "swan" });
+        const before = s.store.get("swan");
+        const queriesBefore = pool.queries.length;
+
+        const r = await s.call("POST", "/api/inventory/reset");
+        assert.equal(r.status, 200);
+        assert.deepEqual(r.body, { success: true, acquired_item_ids: [] });
+        assert.deepEqual(s.store.getAcquired(), []);
+        assert.deepEqual(s.store.get("swan"), before);
+        assert.equal(pool.queries.length, queriesBefore, "reset 은 DB 를 부르지 않는다");
+
+        const g = await s.call("GET", "/api/inventory");
+        assert.equal(g.body.acquired_count, 0);
+        assert.ok(g.body.inventory.every(row => row.is_acquired === 0));
+    } finally { await s.close(); }
+});
+
+test("chat: 미획득 증거는 NOT_ACQUIRED 거절 — Gemini 미호출, 질문·긴장도·상태 불변, 고정 안내 문구. 획득 뒤에는 통과", async () => {
+    const generate = fakeGenerate([{ pressure: 0, reply: "그, 그건...", emotion: "panic", leakedSecretIndex: -1 }]);
+    const s = await startServer({ generate });
+    try {
+        await s.call("POST", "/api/interrogation/start", { suspect_id: "swan" });
+        const before = s.store.get("swan");
+
+        const rej = await s.call("POST", "/api/chat", { suspect_id: "swan", message: "이건 뭐죠?", is_item: true, item_id: "dress" });
+        assert.equal(rej.status, 200);
+        assert.equal(rej.body.success, true);
+        assert.equal(rej.body.evidenceRejected, true);
+        assert.equal(rej.body.rejectReason, "NOT_ACQUIRED");
+        assert.equal(rej.body.response, NOT_ACQUIRED_MESSAGE);
+        assert.notEqual(rej.body.response, SUSPECTS.swan.rejectReply);
+        assert.equal(rej.body.tension, before.tension);
+        assert.equal(rej.body.tensionDelta, 0);
+        assert.equal(rej.body.bpm, tensionToBpm(before.tension));
+        assert.equal(rej.body.questions_left, QUESTIONS_PER_SESSION);
+        assert.equal(rej.body.evidence_left, EVIDENCE_PER_SESSION);
+        assert.equal(rej.body.evidenceValid, false);
+        assert.equal(rej.body.caseResolved, false);
+        assert.deepEqual(s.store.get("swan"), before);
+        assert.equal(generate.calls.length, 0);
+
+        // 획득하면 같은 요청이 통과한다 (Gemini 1회 호출, 질문 소비)
+        await s.call("POST", "/api/inventory/acquire", { item_id: "dress" });
+        const ok = await s.call("POST", "/api/chat", { suspect_id: "swan", message: "이건 뭐죠?", is_item: true, item_id: "dress" });
+        assert.equal(ok.status, 200);
+        assert.equal(ok.body.evidenceRejected, false);
+        assert.equal(ok.body.evidenceValid, true);
+        assert.equal(ok.body.questions_left, QUESTIONS_PER_SESSION - 1);
+        assert.equal(generate.calls.length, 1);
+    } finally { await s.close(); }
+});
+
+test("chat: 거절 우선순위 NOT_ACQUIRED -> ITEM_ALREADY_USED -> NO_EVIDENCE_LEFT", async () => {
+    const generate = fakeGenerate();
+    const s = await startServer({ generate });
+    try {
+        await s.call("POST", "/api/interrogation/start", { suspect_id: "swan" });
+        await s.call("POST", "/api/inventory/acquire", { item_id: "dress" });
+        await s.call("POST", "/api/chat", { suspect_id: "swan", message: "", is_item: true, item_id: "dress" }); // evidence_left 0, used [dress]
+        assert.equal(s.store.get("swan").evidence_left, 0);
+
+        // 횟수 소진 상태에서 미획득 증거 -> NOT_ACQUIRED 가 먼저
+        const r1 = await s.call("POST", "/api/chat", { suspect_id: "swan", message: "", is_item: true, item_id: "park_tb" });
+        assert.equal(r1.body.rejectReason, "NOT_ACQUIRED");
+        assert.equal(r1.body.response, NOT_ACQUIRED_MESSAGE);
+
+        // 횟수 소진 + 재제출 -> ITEM_ALREADY_USED
+        const r2 = await s.call("POST", "/api/chat", { suspect_id: "swan", message: "", is_item: true, item_id: "dress" });
+        assert.equal(r2.body.rejectReason, "ITEM_ALREADY_USED");
+        assert.equal(r2.body.response, SUSPECTS.swan.rejectReply);
+
+        // 횟수 소진 + 획득한 새 증거 -> NO_EVIDENCE_LEFT
+        await s.call("POST", "/api/inventory/acquire", { item_id: "park_tb" });
+        const r3 = await s.call("POST", "/api/chat", { suspect_id: "swan", message: "", is_item: true, item_id: "park_tb" });
+        assert.equal(r3.body.rejectReason, "NO_EVIDENCE_LEFT");
+        assert.equal(r3.body.response, SUSPECTS.swan.rejectReply);
+
+        // 획득 판정은 대소문자를 무시한다
+        const r4 = await s.call("POST", "/api/chat", { suspect_id: "swan", message: "", is_item: true, item_id: "Dress" });
+        assert.equal(r4.body.rejectReason, "ITEM_ALREADY_USED");
+
+        assert.equal(generate.calls.length, 1);
+        assert.equal(s.store.get("swan").questions_left, QUESTIONS_PER_SESSION - 1);
     } finally { await s.close(); }
 });

@@ -172,3 +172,94 @@ test("동시 update: 메모리 전용 저장소(filePath null)에서도 두 용�
     assert.equal(store.get("swan").tension, 77);
     assert.equal(store.get("director").tension, 66);
 });
+
+// ==========================================
+// 증거 획득 목록 (Docs/Specs/Evidence_Acquisition.md 3-1·3-3)
+// ==========================================
+test("acquired_item_ids: 초기값 빈 배열, 파일에도 빈 배열로 저장", async () => {
+    const file = await tmpFile();
+    const store = createStateStore({ filePath: file, logger: { log() {}, warn() {} } });
+    await store.load();
+    assert.deepEqual(store.getAcquired(), []);
+    const written = JSON.parse(await fs.readFile(file, "utf8"));
+    assert.deepEqual(written.acquired_item_ids, []);
+    // 메모리 전용도 같다
+    assert.deepEqual(createStateStore({ filePath: null }).getAcquired(), []);
+});
+
+test("acquire: 멱등, 저장 후 새 저장소로 복원. getAcquired 는 복제본", async () => {
+    const file = await tmpFile();
+    const a = createStateStore({ filePath: file, logger: { log() {}, warn() {} } });
+    await a.load();
+    assert.deepEqual(await a.acquire("dress"), ["dress"]);
+    assert.deepEqual(await a.acquire("yearbook"), ["dress", "yearbook"]);
+    assert.deepEqual(await a.acquire("dress"), ["dress", "yearbook"]);
+    await assert.rejects(() => a.acquire(""));
+    await assert.rejects(() => a.acquire(undefined));
+
+    const copy = a.getAcquired();
+    copy.push("hacked");
+    assert.deepEqual(a.getAcquired(), ["dress", "yearbook"]);
+
+    await a.flush();
+    const b = createStateStore({ filePath: file, logger: { log() {}, warn() {} } });
+    await b.load();
+    assert.deepEqual(b.getAcquired(), ["dress", "yearbook"]);
+});
+
+test("normalizeRoot: 파일에 acquired_item_ids 가 없거나 배열이 아니면 빈 배열, 문자열이 아닌 항목·중복은 버린다", async () => {
+    const file = await tmpFile();
+    const a = createStateStore({ filePath: file, logger: { log() {}, warn() {} } });
+    await a.load();
+    await a.flush();
+
+    // 옛 파일(필드 없음)
+    const raw = JSON.parse(await fs.readFile(file, "utf8"));
+    delete raw.acquired_item_ids;
+    await fs.writeFile(file, JSON.stringify(raw), "utf8");
+    const b = createStateStore({ filePath: file, logger: { log() {}, warn() {} } });
+    await b.load();
+    assert.deepEqual(b.getAcquired(), []);
+
+    // 손상된 값
+    raw.acquired_item_ids = ["dress", 3, null, "", "dress", "yearbook"];
+    await fs.writeFile(file, JSON.stringify(raw), "utf8");
+    const c = createStateStore({ filePath: file, logger: { log() {}, warn() {} } });
+    await c.load();
+    assert.deepEqual(c.getAcquired(), ["dress", "yearbook"]);
+
+    raw.acquired_item_ids = "dress";
+    await fs.writeFile(file, JSON.stringify(raw), "utf8");
+    const d = createStateStore({ filePath: file, logger: { log() {}, warn() {} } });
+    await d.load();
+    assert.deepEqual(d.getAcquired(), []);
+});
+
+test("resetAcquired: 비운다. 용의자 상태·지목 기록은 유지", async () => {
+    const file = await tmpFile();
+    const store = createStateStore({ filePath: file, logger: { log() {}, warn() {} } });
+    await store.load();
+    await store.acquire("dress");
+    await store.update("swan", s => { s.tension = 70; });
+    await store.setAccusation({ done: true, suspect_id: "swan", isKiller: false, at: "t" });
+
+    assert.deepEqual(await store.resetAcquired(), []);
+    assert.deepEqual(store.getAcquired(), []);
+    assert.equal(store.get("swan").tension, 70);
+    assert.equal(store.getAccusation().done, true);
+
+    await store.flush();
+    const written = JSON.parse(await fs.readFile(file, "utf8"));
+    assert.deepEqual(written.acquired_item_ids, []);
+    assert.equal(written.suspects.swan.tension, 70);
+});
+
+test("reset(suspectId) 는 획득 목록을 건드리지 않는다", async () => {
+    const store = createStateStore({ filePath: null });
+    await store.acquire("dress");
+    await store.acquire("yearbook");
+    await store.update("swan", s => { s.tension = 90; });
+    await store.reset("swan");
+    assert.equal(store.get("swan").tension, SUSPECTS.swan.startTension);
+    assert.deepEqual(store.getAcquired(), ["dress", "yearbook"]);
+});
