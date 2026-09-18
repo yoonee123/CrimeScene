@@ -358,7 +358,7 @@ public class RoomInventoryManager : MonoBehaviour
 
                     if (!string.IsNullOrEmpty(fullDesc))
                     {
-                        // 아이템 ID별 원하는 끊기 문구 지정
+                        // 아이템 ID별 요약 문구 지정 (UNITY-199 정본 인물명 반영 및 UNITY-195 fire_extinguisher 키값 수정)
                         switch (currentItem.item_id)
                         {
                             case "alimony": summaryDesc = "채원장의 위자료 문서..."; break;
@@ -368,7 +368,7 @@ public class RoomInventoryManager : MonoBehaviour
                             case "endorphin": summaryDesc = "노트북 내에 숨겨진 비밀 폴더..."; break;
                             case "energy_drink": summaryDesc = "김백조의 메이크업 박스 속에..."; break;
                             case "engagement": summaryDesc = "서열 3위 재벌가 딸과의..."; break;
-                            case "fire_extinguisher": summaryDesc = "범행 현장에 배치되어 있던..."; break;
+                            case "fire_extinguisher": summaryDesc = "범행 현장에 배치되어 있던..."; break; // UNITY-195 수정 (fire extinguisher -> fire_extinguisher)
                             case "glass_chop": summaryDesc = "짐 보관소 바닥에 어지럽게 널린..."; break;
                             case "hong_notebook": summaryDesc = "프레스룸에 있던 정기자의 노트북..."; break;
                             case "insulin": summaryDesc = "한미녀의 숙소 서랍장에서 발견된..."; break;
