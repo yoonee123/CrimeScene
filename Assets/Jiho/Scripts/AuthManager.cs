@@ -4,6 +4,7 @@
 using System.Collections;
 using System.Text;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.Networking;
 using UnityEngine.UI;
 using TMPro;
@@ -77,6 +78,57 @@ public class AuthManager : MonoBehaviour
 
         if (switchToFindIdTabButton != null) switchToFindIdTabButton.onClick.AddListener(ShowFindIdTab);
         if (switchToResetPasswordTabButton != null) switchToResetPasswordTabButton.onClick.AddListener(ShowResetPasswordTab);
+
+        // 시작 시 로그인 패널 첫 번째 칸 포커스
+        FocusInputField(loginUsernameInput);
+    }
+
+    // [추가] Tab 키 입력 처리 (Next / Previous Selectable 탐색)
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.Tab))
+        {
+            EventSystem system = EventSystem.current;
+            if (system == null) return;
+
+            GameObject currentSelected = system.currentSelectedGameObject;
+
+            if (currentSelected != null)
+            {
+                Selectable currentSelectable = currentSelected.GetComponent<Selectable>();
+
+                if (currentSelectable != null)
+                {
+                    Selectable nextSelectable = null;
+
+                    // Shift + Tab: 이전 UI (Up)
+                    if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
+                    {
+                        nextSelectable = currentSelectable.FindSelectableOnUp();
+                    }
+                    // Tab: 다음 UI (Down)
+                    else
+                    {
+                        nextSelectable = currentSelectable.FindSelectableOnDown();
+                    }
+
+                    if (nextSelectable != null)
+                    {
+                        nextSelectable.Select();
+                    }
+                }
+            }
+        }
+    }
+
+    // [추가] 입력 칸 포커스 지정 헬퍼 메서드
+    private void FocusInputField(TMP_InputField inputField)
+    {
+        if (inputField != null)
+        {
+            inputField.Select();
+            inputField.ActivateInputField();
+        }
     }
 
     // [1] 회원가입 버튼 클릭 이벤트
@@ -344,12 +396,14 @@ public class AuthManager : MonoBehaviour
     {
         ClearStatusText(); // 패널 이동 시 텍스트 즉시 삭제
         SetPanelActive(true, false, false);
+        FocusInputField(loginUsernameInput); // 로그인 창 첫 번째 칸 포커스
     }
 
     public void ShowRegisterPanel()
     {
         ClearStatusText(); // 패널 이동 시 텍스트 즉시 삭제
         SetPanelActive(false, true, false);
+        FocusInputField(regUsernameInput); // 회원가입 창 첫 번째 칸 포커스
     }
 
     public void ShowFindAccountPanel()
@@ -364,6 +418,7 @@ public class AuthManager : MonoBehaviour
         ClearStatusText(); // 탭 이동 시 텍스트 즉시 삭제
         if (findIdSubPanel != null) findIdSubPanel.SetActive(true);
         if (resetPasswordSubPanel != null) resetPasswordSubPanel.SetActive(false);
+        FocusInputField(findIdRealNameInput); // 아이디 찾기 첫 번째 칸 포커스
     }
 
     public void ShowResetPasswordTab()
@@ -371,6 +426,7 @@ public class AuthManager : MonoBehaviour
         ClearStatusText(); // 탭 이동 시 텍스트 즉시 삭제
         if (findIdSubPanel != null) findIdSubPanel.SetActive(false);
         if (resetPasswordSubPanel != null) resetPasswordSubPanel.SetActive(true);
+        FocusInputField(resetPasswordUsernameInput); // 비밀번호 재설정 첫 번째 칸 포커스
     }
 
     private void SetPanelActive(bool login, bool register, bool find)
