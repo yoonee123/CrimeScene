@@ -64,7 +64,9 @@
 | `GameManager/RoundState` | `RoundState` | **2026-09-18 통합 (UNITY-221, 씬 PR #225).** 라운드 상태 싱글턴. `EvidenceState` 옆 |
 | `RoundUI` (씬 루트) | `RoundBreakPanel` | **2026-09-18 통합.** Screen Space Overlay, **sortingOrder 20**(InterUI·SuspectUI 0, 수첩 10). **`GameFlowManager` roots 밖**(HUD 는 스크립트가 구역을 보고 숨긴다). 자식 `HudText`, `BreakPanel`(처음 꺼짐: 탭 5·`LogScroll`·2라운드 시작·지목하기·닫기), `BreakPanel/AccusePanel`(처음 꺼짐, 최소 지목), **`StandUpButton`**("일어나기", `Inter_Manager.StandUp`) — 선택 창으로 끄고 켜는 것이 `SuspectUI` 캔버스 전체라 그 안에 두면 쉬는 시간 좌석에서 갇히므로 `RoundUI` 에 둔다(통합 판단, 브레인 채택) |
 | `SuspectUI` + `SuspectSelectRoundGate` | (한지호 프리팹 인스턴스에 덧붙임) | **2026-09-18.** 라운드를 마친 용의자 슬롯 회색(0.35)·버튼 비활성. 심문 UI 닫기 버튼 글자는 **"돌려보내기"**. **2026-09-23(UNITY-222)**: 같은 컴포넌트가 슬롯 자식 `Image` 에 초상화(`Resources/SuspectPortraits/<id>`)도 넣는다. 슬롯 `Image` 는 179.78 정사각·`preserveAspect`·스프라이트 비움(런타임 주입). 슬롯 인스턴스 5개의 **`leave_Button` 은 꺼져 있다**(프리팹 원본 무수정) |
-| `Noteebook_Canvas/Panel/Suspects_Page` | `SuspectNotebookTab`(Jeong) | **2026-09-23 통합 (UNITY-222, PR #238).** 수첩의 **마지막 탭**(`Tabs_/Suspects` 버튼). `NotebookManager.tabPages`·`tabButtons` 에 6번째로 등록(`memoInputs` 는 원래 0개라 무관). 서버 `GET /api/suspects` 의 이름·`profile`·`relations` + 초상화. `tabIndex` −1(자동 탐색), `profileText` Auto Size |
+| `GameManager/GameRestart` | `GameRestart`(Jeong) | **2026-09-23 통합 (UNITY-223, PR #255).** 용의자 5명 `reset-tension` + `inventory/reset` 을 순서대로 부르고 씬을 다시 불러온다. `suspectIds` 5칸이 다 차 있어야 시작한다(빈 칸이면 시작 자체를 거부) |
+| `RoundUI/BreakPanel/RestartButton`·`RestartConfirmPanel`·`RestartStatusText` | (`RoundBreakPanel` 필드) | **2026-09-23.** "처음부터 다시" + 확인 화면(처음 꺼짐). 초기화 중에는 확인·취소·닫기·L 키가 모두 잠긴다 |
+| `Noteebook_Canvas/Panel/Suspects_Page` | `SuspectNotebookTab`(Jeong) | **2026-09-23 통합 (UNITY-222 PR #238, UNITY-224 PR #255 로 재배치).** 왼쪽 = 상단 초상화 + 하단 설명 카드(방 탭 상세보기 복제), 오른쪽 = 스크롤 목록(썸네일·이름·요약). 탭 버튼 배경은 수첩 스프라이트를 마스크로 잘라 만든 `TabBg`(배경 그림에 탭 모양이 5개뿐이라 6번째는 그렇게 만들었다). 옛 기술: 수첩의 **마지막 탭**(`Tabs_/Suspects` 버튼). `NotebookManager.tabPages`·`tabButtons` 에 6번째로 등록(`memoInputs` 는 원래 0개라 무관). 서버 `GET /api/suspects` 의 이름·`profile`·`relations` + 초상화. `tabIndex` −1(자동 탐색), `profileText` Auto Size |
 | `Assets/Resources/SuspectPortraits/` | (PNG 5장) | **2026-09-23.** 512×512 `Sprite`. 에디터 메뉴 `CrimeScene/용의자 초상화 찍기 (보조 조명 강제)` 로 재생성한다 — 기본 메뉴는 어둡다. 도구는 `Assets/Jeong/Editor/SuspectPortraitCapture.cs`, 규칙은 `Specs/Suspect_Portraits_Notebook.md` 3-1·3-2. 지금 저장소 사진은 도구 출력과 바이트 단위로 같다 |
 | `GameManager/EvidenceState`, `GameManager/EvidenceToast` | `EvidenceState`, `EvidenceToast` | **2026-09-18 통합 (PR #202, UNITY-42).** 획득 상태 창구와 획득 안내. `EvidenceToast.label` ← `Field/FieldUI/EvidenceToastText`, `pickupRoot` ← `Field` (`202_interrogation.md` 1장) |
 | **`Field`** 프리팹 인스턴스 (**비활성**, 월드 (200,0,0)) | `EvidencePickup` ×23 | **현장 모의 배치 (PR #202, UNITY-213).** 정본 `Assets/Jeong/Prefabs/Field_Mock.prefab`. 바닥 Plane + 방 5칸(`Room_room_keep` 짐 보관소 x=-20 · `Room_room_lodging` 숙소 -10 · `Room_room_stay` 대기실 0 · `Room_room_panel` 심사 사무실 10 · `Room_room_press` 프레스룸 20, 색 재질 `Assets/Jeong/Materials/Field_*.mat`, TMP 월드 라벨) + 증거 큐브 23개(이름 = `item_id`, 트리거 콜라이더 1.5, `EvidencePickup`). `FieldUI` 캔버스(sortingOrder 5): `EvidencePrompt` "[E] 조사하기"·`EvidenceToastText` 둘 다 초기 비활성. 에셋이 오면 큐브를 교체하고 컴포넌트만 옮긴다 |
@@ -198,3 +200,10 @@ class ItemData { string item_id; string room_id; string item_name; string desc_a
 
 ---
 **관련 문서**: `SUMMARY.md` · `100_game_design.md` · `202`~`207` · `CLAUDE.md`(세션 하네스)
+
+## 폰트 규약 (2026-09-23, UNITY-225)
+
+- **TMP 폰트 에셋은 Static 이다.** `PRETENDARD-BLACK SDF`(본문)와 `LiberationSans SDF - Fallback` 둘 다. Dynamic 이던 동안에는 플레이만 해도 아틀라스에 글자가 쌓여 `.asset` 이 바뀌었고, 매 PR·머지에 섞여 매번 되돌려야 했다
+- 지금 Pretendard 에는 **한글 11,172자 전체**가 4096 한 장(30pt)에 들어 있다. 한글은 더 넣을 것이 없다
+- 새 글자(특수 기호 등)가 필요하면: 같은 에셋에 글자를 더한 뒤 **다시 Static 으로 되돌리고, 폰트 에셋만 단독 커밋**한다. 다른 변경과 섞지 않는다
+- 그래도 폰트 에셋이 `git status` 에 뜨면 **커밋하지 말고 되돌린다**(누군가 Dynamic 으로 바꿔 놓았는지 확인)

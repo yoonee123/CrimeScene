@@ -56,3 +56,13 @@ DoorController: 거리 ≤ openDistance && interactText 활성 && M → 문 열�
 
 ---
 **관련 문서**: `100_game_design.md` · `201_common.md` · `206_server.md` · `202_interrogation.md`
+
+## 용의자 탭 (2026-09-23, UNITY-222·224 — `Assets/Jeong`)
+
+수첩의 **여섯 번째 탭**이다. 방 탭과 같은 얼개를 쓰되 좌우가 반대다.
+
+- 왼쪽 페이지: 상단 중앙 초상화, 하단에 설명 카드(**방 탭 상세보기 카드를 복제**해 씀) — 이름·프로필·관계
+- 오른쪽 페이지: 용의자 5명 스크롤 목록(**방 탭 아이템 목록을 복제**해 씀) — 썸네일·이름·한 줄 요약
+- 값은 서버 `GET /api/suspects`(이름·`profile`·`relations`)와 `Assets/Resources/SuspectPortraits/<id>.png`
+- 탭 버튼: 수첩 배경 그림에 탭 모양이 **5개만** 그려져 있어, 여섯 번째는 같은 스프라이트를 `RectMask2D` 로 잘라 붙였다(새 에셋 없음)
+- `NotebookManager`(김서연)는 고치지 않았다 — `tabPages`·`tabButtons` 배열에 한 칸 늘리고 공개 `SwitchTab`·`OpenNotebook` 만 쓴다. `memoInputs` 는 원래 0개라 메모 키가 밀릴 일이 없었다
