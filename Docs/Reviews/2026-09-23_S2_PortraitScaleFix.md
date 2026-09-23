@@ -45,10 +45,10 @@
 `camera.Render()` 직전에 한 줄:
 
 ```
-[SuspectPortraitCapture] director: 배율 2.86 (모델 높이 4.86m, 거리 1.72m), 다른 용의자 렌더러 37개 끔
+[SuspectPortraitCapture] director: 배율 2.74 (모델 높이 4.66m, 거리 1.64m), 다른 용의자 렌더러 N개 끔
 ```
 
-`unitScale` 과 격리한 렌더러 수가 함께 들어간다(명세 3장 6의 기존 저장 로그는 그대로 남는다).
+`unitScale` 과 격리한 렌더러 수가 함께 들어간다(명세 3장 6의 기존 저장 로그는 그대로 남는다). 위 배율·높이는 통합 실측값이고, 렌더러 수는 씬에 따라 달라진다.
 
 ## 3. 복원 보장 방식
 
@@ -103,8 +103,18 @@ Unity.exe -batchmode -quit -nographics -projectPath <워크트리> -logFile <로
 ## 6. 통합이 재촬영 때 볼 것
 
 1. **메뉴 실행**: `CrimeScene/용의자 초상화 찍기`. 어두우면 `(보조 조명 강제)`. 통합 실측에서 남은 문제는 **`beautiful` 만 어둡다** 였다 — 두 메뉴를 비교해 정한다.
-2. **로그 확인**: 5줄 모두 `배율` 이 **2.7~3.0** 근처인지. `beautiful` 은 `lossyScale` 이 81.90 이라 값이 튈 수 있는데, `unitScale` 은 `lossyScale` 이 아니라 **월드 bounds 높이**로 구하므로 다른 4명과 비슷하게 나와야 한다. 배율이 `1.00` 으로 찍히고 그 앞에 "비정상" 경고가 붙으면 bounds 를 못 잰 것이니 그 용의자 사진은 버린다.
-3. **격리 수 확인**: `다른 용의자 렌더러 N개 끔` 의 N 이 0 이면 격리가 안 된 것이다(다른 4명이 이미 꺼져 있었거나, `SuspectEntrance` 가 하나뿐). 그 경우 사진에 남의 머리가 겹쳐 있는지 눈으로 본다.
+2. **로그 확인**: 5줄의 `배율` 을 아래 기대값과 대조한다. 통합이 촬영 전 임시 렌더로 잰 값이고(2026-09-23), 이 구현과 같은 식(`bounds.size.y / 1.7f`)이므로 **그대로 나와야 한다**.
+
+   | 용의자 | 기대 배율 | 휴머노이드 Head 본 |
+   |---|---|---|
+   | `director` | 2.74 | **`Neck2`** |
+   | `beautiful` | 2.77 | `mixamorig*:Head` |
+   | `swan` | 2.88 | `mixamorig*:Head` |
+   | `screening` | 2.91 | **`Neck2`** |
+   | `reporter` | 2.99 | `mixamorig*:Head` |
+
+   `beautiful` 은 `lossyScale` 이 81.90 이라 값이 튈까 싶지만, `unitScale` 은 `lossyScale` 이 아니라 **월드 bounds 높이**로 구하므로 2.77 로 다른 넷과 나란하다(통합 실측 확인). `Neck2` 를 돌려주는 `director`·`screening` 이 `HeadAimLift` 보정이 특히 필요한 둘이다. 배율이 `1.00` 으로 찍히고 그 앞에 "비정상" 경고가 붙으면 bounds 를 못 잰 것이니 그 용의자 사진은 버린다.
+3. **격리 수 확인**: `다른 용의자 렌더러 N개 끔` 의 N 이 0 이면 격리가 안 된 것이다(다른 4명이 이미 꺼져 있었거나, `SuspectEntrance` 가 하나뿐). 그 경우 사진에 남의 머리가 겹쳐 있는지 눈으로 본다 — 통합 실측에서 **격리 전에는 한 장에 얼굴이 3개까지 겹쳐** 나왔고, 격리를 넣으니 5장 모두 깨끗하게 떨어졌다.
 4. **씬이 더러워지지 않았는지**: 촬영 뒤 Hierarchy 에 `__PortraitCamera_*`·`__PortraitLight_*` 가 없고 씬 제목에 `*` 가 붙지 않아야 한다. 붙었다면 꺼져 있던 용의자를 잠시 켠 경우(로그에 경고가 있다) — **저장하지 말 것**.
 5. **사진 5장**: `Assets/Resources/SuspectPortraits/<suspect_id>.png`, Sprite(2D and UI) 타입, 정면 얼굴·배경 단색·다른 용의자 없음.
 6. 프레이밍이 여전히 조금 어긋나면 손댈 곳은 상수 셋이다 — `CameraDistance`(멀고 가까움), `HeadAimLift`(위아래), `CameraFieldOfView`(화각). 셋 다 `unitScale` 이 곱해지므로 **사람 기준 값으로 생각해서 고치면 된다**.
