@@ -25,6 +25,14 @@ public static class SuspectPortraitCapture
     private const float HeadHeightRatio = 0.94f;        // 머리 본이 없을 때 Renderer.bounds 에서 눈높이로 볼 비율
     private const float NearClip = 0.05f;
     private const float BackDepth = 0.8f;               // 머리 뒤 0.8m 까지만 렌더 → 뒤쪽 배경 지오메트리가 안 찍힌다
+
+    // 3-1 실측 보정 (2026-09-23 통합). 용의자 모델은 사람의 2.7~3.0배다(높이 4.65~5.08m).
+    // 위 거리 상수는 1.7m 사람 기준이라 그대로 쓰면 카메라가 머리 메시 안쪽에 들어간다(실측 최단거리 0.000m).
+    // bounds 높이로 배율을 구해 거리·near·far·조준점에 모두 곱한다.
+    private const float ReferenceHumanHeight = 1.7f;
+    private const float HeadAimLift = 0.10f;            // 조준점을 머리 본보다 살짝 위로 — Neck2 를 돌려주는 리그에서 프레임이 턱으로 내려가는 것을 보정
+    private const float MinUnitScale = 0.01f;
+    private const float MaxUnitScale = 1000f;
     private static readonly Color BackgroundColor = new Color32(0x1E, 0x1E, 0x1E, 0xFF); // #1E1E1E 불투명
 
     // 보조 조명 (명세 3-7). 기본은 "씬에 켜진 방향광이 없을 때만" 켠다
@@ -76,7 +84,7 @@ public static class SuspectPortraitCapture
         {
             foreach (SuspectEntrance entrance in targets)
             {
-                string assetPath = CaptureOne(entrance, useFillLight);
+                string assetPath = CaptureOne(entrance, all, useFillLight);
                 if (assetPath != null)
                 {
                     assetPaths.Add(assetPath);
@@ -95,7 +103,7 @@ public static class SuspectPortraitCapture
     }
 
     /// <summary>한 명을 찍어 PNG 로 저장하고 에셋 경로를 돌려준다. 실패하면 null</summary>
-    private static string CaptureOne(SuspectEntrance entrance, bool useFillLight)
+    private static string CaptureOne(SuspectEntrance entrance, SuspectEntrance[] allEntrances, bool useFillLight)
     {
         string id = entrance.SuspectId;
         GameObject subject = entrance.gameObject;
@@ -121,11 +129,25 @@ public static class SuspectPortraitCapture
         GameObject lightObject = null;
         RenderTexture renderTexture = null;
         Texture2D texture = null;
+        List<Renderer> isolatedRenderers = null;
         RenderTexture previousActive = RenderTexture.active;
 
         try
         {
-            if (!TryResolveHead(subject, out Vector3 headPosition))
+            if (!TryGetCombinedBounds(subject, out Bounds subjectBounds))
+            {
+                Debug.LogWarning($"[SuspectPortraitCapture] {id}: Renderer 가 없어 모델 크기를 잴 수 없습니다. 건너뜁니다.");
+                return null;
+            }
+
+            float unitScale = subjectBounds.size.y / ReferenceHumanHeight;
+            if (float.IsNaN(unitScale) || unitScale < MinUnitScale || unitScale > MaxUnitScale)
+            {
+                Debug.LogWarning($"[SuspectPortraitCapture] {id}: 모델 높이 {subjectBounds.size.y:F2}m 로 계산한 배율 {unitScale:F3} 이 비정상이라 1 로 둡니다.");
+                unitScale = 1f;
+            }
+
+            if (!TryResolveHead(subject, subjectBounds, out Vector3 headPosition))
             {
                 Debug.LogWarning($"[SuspectPortraitCapture] {id}: 머리 위치를 찾지 못했습니다(Animator 휴머노이드 본도, Renderer 도 없음). 건너뜁니다.");
                 return null;
@@ -138,18 +160,20 @@ public static class SuspectPortraitCapture
             if (facing.sqrMagnitude < 0.0001f) facing = Vector3.forward;
             facing.Normalize();
 
-            Vector3 cameraPosition = headPosition + facing * CameraDistance;
+            float distance = CameraDistance * unitScale;
+            Vector3 aimPosition = headPosition + Vector3.up * (HeadAimLift * unitScale);
+            Vector3 cameraPosition = aimPosition + facing * distance;
 
             cameraObject = new GameObject($"__PortraitCamera_{id}") { hideFlags = HideFlags.HideAndDontSave };
             cameraObject.transform.position = cameraPosition;
-            cameraObject.transform.rotation = Quaternion.LookRotation(headPosition - cameraPosition, Vector3.up);
+            cameraObject.transform.rotation = Quaternion.LookRotation(aimPosition - cameraPosition, Vector3.up);
 
             Camera camera = cameraObject.AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = BackgroundColor;
             camera.fieldOfView = CameraFieldOfView;
-            camera.nearClipPlane = NearClip;
-            camera.farClipPlane = CameraDistance + BackDepth; // 머리 뒤 배경은 잘라 낸다
+            camera.nearClipPlane = NearClip * unitScale;
+            camera.farClipPlane = distance + BackDepth * unitScale; // 머리 뒤 배경은 잘라 낸다
             camera.orthographic = false;
             camera.allowHDR = false;
             camera.allowMSAA = true;
@@ -159,7 +183,7 @@ public static class SuspectPortraitCapture
             {
                 lightObject = new GameObject($"__PortraitLight_{id}") { hideFlags = HideFlags.HideAndDontSave };
                 lightObject.transform.position = cameraPosition;
-                lightObject.transform.rotation = Quaternion.LookRotation(headPosition - cameraPosition, Vector3.up)
+                lightObject.transform.rotation = Quaternion.LookRotation(aimPosition - cameraPosition, Vector3.up)
                     * Quaternion.Euler(10f, FillLightYawOffset, 0f);
                 Light light = lightObject.AddComponent<Light>();
                 light.type = LightType.Directional;
@@ -179,6 +203,11 @@ public static class SuspectPortraitCapture
                 Debug.LogWarning($"[SuspectPortraitCapture] {id}: 렌더 직전에 비활성 상태여서 배경만 찍힙니다. 저장하지 않고 건너뜁니다.");
                 return null;
             }
+
+            // 5명이 사실상 같은 좌표에 겹쳐 서 있다(실측). 다른 용의자를 끄지 않으면 남의 머리·옷이 함께 찍힌다.
+            // SetActive 가 아니라 Renderer.enabled 라야 씬이 더러워지지 않는다.
+            isolatedRenderers = IsolateOtherSuspects(subject, allEntrances);
+            Debug.Log($"[SuspectPortraitCapture] {id}: 배율 {unitScale:F2} (모델 높이 {subjectBounds.size.y:F2}m, 거리 {distance:F2}m), 다른 용의자 렌더러 {isolatedRenderers.Count}개 끔");
 
             camera.Render();
 
@@ -200,6 +229,8 @@ public static class SuspectPortraitCapture
         }
         finally
         {
+            // 예외로 빠져나가든 중간 return 이든 끈 렌더러를 되돌린다. 뒤의 정리가 던져도 영향받지 않도록 맨 앞에 둔다.
+            RestoreRenderers(isolatedRenderers);
             RenderTexture.active = previousActive;
             if (texture != null) Object.DestroyImmediate(texture);
             if (renderTexture != null)
@@ -213,8 +244,58 @@ public static class SuspectPortraitCapture
         }
     }
 
-    /// <summary>머리 위치: 휴머노이드 Head 본 → 없으면 Renderer 합친 bounds 상단 부근</summary>
-    private static bool TryResolveHead(GameObject subject, out Vector3 headPosition)
+    /// <summary>대상의 Renderer 를 합친 월드 bounds. 하나도 없으면 false</summary>
+    private static bool TryGetCombinedBounds(GameObject subject, out Bounds bounds)
+    {
+        Renderer[] renderers = subject.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0)
+        {
+            bounds = default;
+            return false;
+        }
+
+        bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+        return true;
+    }
+
+    /// <summary>찍는 동안 다른 SuspectEntrance 의 렌더러를 끈다. 끈 것만 돌려주고 finally 에서 되돌린다</summary>
+    private static List<Renderer> IsolateOtherSuspects(GameObject subject, SuspectEntrance[] allEntrances)
+    {
+        List<Renderer> disabled = new List<Renderer>();
+        if (allEntrances == null) return disabled;
+
+        foreach (SuspectEntrance other in allEntrances)
+        {
+            if (other == null) continue;
+            GameObject otherObject = other.gameObject;
+            if (otherObject == subject) continue;
+            // 대상과 부모·자식으로 얽혀 있으면 대상 자신의 렌더러를 끄게 된다. 그런 것은 건드리지 않는다.
+            if (otherObject.transform.IsChildOf(subject.transform)) continue;
+            if (subject.transform.IsChildOf(otherObject.transform)) continue;
+
+            foreach (Renderer renderer in otherObject.GetComponentsInChildren<Renderer>(true))
+            {
+                if (renderer == null || !renderer.enabled) continue;
+                renderer.enabled = false;
+                disabled.Add(renderer);
+            }
+        }
+        return disabled;
+    }
+
+    /// <summary>IsolateOtherSuspects 가 끈 렌더러를 원래대로 되돌린다</summary>
+    private static void RestoreRenderers(List<Renderer> disabled)
+    {
+        if (disabled == null) return;
+        foreach (Renderer renderer in disabled)
+        {
+            if (renderer != null) renderer.enabled = true;
+        }
+    }
+
+    /// <summary>머리 위치: 휴머노이드 Head 본 → 없으면 합친 bounds 상단 부근</summary>
+    private static bool TryResolveHead(GameObject subject, Bounds bounds, out Vector3 headPosition)
     {
         Animator animator = subject.GetComponent<Animator>();
         if (animator == null) animator = subject.GetComponentInChildren<Animator>(true);
@@ -228,15 +309,6 @@ public static class SuspectPortraitCapture
             }
         }
 
-        Renderer[] renderers = subject.GetComponentsInChildren<Renderer>(true);
-        if (renderers.Length == 0)
-        {
-            headPosition = Vector3.zero;
-            return false;
-        }
-
-        Bounds bounds = renderers[0].bounds;
-        for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
         headPosition = new Vector3(bounds.center.x, bounds.min.y + bounds.size.y * HeadHeightRatio, bounds.center.z);
         return true;
     }
