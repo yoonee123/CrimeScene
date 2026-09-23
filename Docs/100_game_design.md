@@ -72,7 +72,7 @@
 | `stay` | `energy_drink` | 메이크업 상자 속 에너지 드링크 | 김백조의 메이크업 박스 속에 있는 에너지 드링크제. 살인현장에 깨져있던 유리조각과 유사하다 |
 | `stay` | `loan_contract` | 대출 계약서 | 채원장의 대출 계약서. 총 5억원을 대출받은 상황. 상환일이 가까움 |
 | `stay` | `makeup_bag` | 김백조의 메이크업 상자 | 피해자(박혜리)의 분장 책상 아래에서 발견된 상자. 내부 비밀 공간에는 다수의 약품(분노조절장애 치료제 등)과 살해 현장의 유… |
-| `stay` | `training` | 채원장의 박미녀 트레이닝 계획표 | 채원장의 차량 다이어리에서 발견된 문서로, 이번 대회 참가자인 한미녀를 진으로 만들기 위해 3,800만 원이라는 거액의 비용을… |
+| `stay` | `training` | 채원장의 한미녀 트레이닝 계획표 | 채원장의 차량 다이어리에서 발견된 문서로, 이번 대회 참가자인 한미녀를 진으로 만들기 위해 3,800만 원이라는 거액의 비용을… |
 | `keep` | `dress` | 피해자의 드레스와 수영복 | 바닥에 흩어져 있거나 걸려 있던 박혜리의 대회용 드레스와 수영복. 김백조가 피해자에게 앙심을 품고 칼로 찢어놓은 것이라고 했음 |
 | `keep` | `fire_extinguisher` | 소화기 | 범행 현장에 배치되어 있던 소화기. 소화기에 약간의 혈흔이 묻어있다. |
 | `keep` | `glass_chop` | 깨진 유리 조각들 | 짐 보관소 바닥에 어지럽게 널린 유리 조각.자세히 분류해 보면 꽃병과는 두께와 색이 다른 '갈색 유리조각'이 섞여 있다. |
@@ -96,7 +96,7 @@
 - 아이콘: `Assets/Resources/ItemIcons/<item_id>.png` (`Item Image02.png`, `ltem lmage 01.png` 는 미사용 잔여 파일)
 - DB `items` 컬럼: `item_id, room_id, item_name, desc_after, is_takeable, is_used_in_int` (`206_server.md`)
 - 클라이언트 `RoomInventoryManager` 의 `item_id` 23개는 DB 와 전부 일치한다. 방 배치는 하드코딩이 아니라 DB `room_id` 로 거른다. 코드 안 요약문(`summaryDesc`)은 DB `desc_after` 의 앞부분을 줄인 것이라 어긋나지 않는다. 옛 문제였던 `"fire extinguisher"`(공백)은 DB·클라이언트 모두 `fire_extinguisher` 로 해소됐다 (2026-09-17 확인)
-- **DB 에 남은 오타 (한지호에게 전달)**: `park_tb` 설명의 "하백조"(→ 김백조), `training` 이름의 "박미녀 트레이닝 계획표"(→ 한미녀), `credit_card` 설명의 "유햑"(→ 유학), `deposit` 설명의 "입급증"(→ 입금증). `park_*` 세 항목(`park_diary`·`park_sp`·`park_tb`)은 id 와 달리 이름이 각각 "한미녀의 다이어리"·"한미녀의 휴대폰"·"박혜리의 태블릿 PC" 다 — id 는 바꾸지 않는다(아이콘·서버 상수가 물려 있다)
+- ~~**DB 에 남은 오타**: `park_tb`·`training`·`credit_card`·`deposit`~~ — **전부 해소 (2026-09-23 한지호 DB 최신화, 실측 확인).** 옛 인물명(박미녀·하백조·홍기자·오원장·박강남)도 `items` 전체에서 사라졌다. `park_*` 세 항목(`park_diary`·`park_sp`·`park_tb`)은 id 와 달리 이름이 각각 "한미녀의 다이어리"·"한미녀의 휴대폰"·"박혜리의 태블릿 PC" 다 — id 는 바꾸지 않는다(아이콘·서버 상수가 물려 있다)
 - 서버 증거 연관도 표(`EVIDENCE_TIERS`)에 **`park_diary` 가 없다**(23개 중 22개만 있다). 연관도 표 확정(UNITY-194) 때 채운다
 
 ### 4.3 용의자별 유효 증거 (서버 `keyItems`)
@@ -120,6 +120,25 @@
 | reporter | engagement, credit_card, hong_notebook, stocking, paparazzi, park_sp |
 | screening | victim_sp, deposit, paparazzi, endorphin |
 | swan | dress, energy_drink, park_tb |
+
+
+### 4.2 DB 대조 결과 (2026-09-23)
+
+한지호 DB 최신화 뒤 클라이언트·서버·문서를 실측 대조했다.
+
+| 항목 | 결과 |
+|---|---|
+| `items` 23종의 `item_id`·`room_id` | 문서 표·`Field_Mock.prefab` 배치와 **일치** |
+| 아이콘 `Assets/Resources/ItemIcons/<item_id>.png` | 23종 모두 있음 |
+| 초상화 `Assets/Resources/SuspectPortraits/<suspect_id>.png` | 5명 모두 있음 |
+| 인물명 | DB·서버 `suspects.js`·클라이언트 문구 모두 새 이름(한미녀·채원장·정기자·장심사·김백조). 옛 이름 잔존 없음(`ChatManager.cs:12` 주석 하나 제외) |
+| 옛 오타 4건 | 해소 |
+
+**남은 불일치 셋 (2026-09-23):**
+
+1. **`suspects.relations` 가 비밀을 드러낸다.** 장심사의 `relations` 가 `전 불륜관계` 다. 이 값은 수첩 용의자 탭에 그대로 보이는데, 박혜리와의 내연 관계는 **긴장도를 올려야 흘러나오는 비밀 ①**이다(`207_suspect_prompt_rules.md`). 수첩이 먼저 알려 주면 심문의 뼈대가 무너진다 → 한지호에게 문구 수정 요청(예: `대회 심사위원으로 만난 사이`)
+2. **`park_diary`(한미녀의 다이어리)가 `EVIDENCE_TIERS` 에 없다.** 서버 상수에 어느 용의자에게도 등급이 없어 누구에게 내도 **무관(−0.5)** 으로 처리된다. 기획 의도와 맞는지 확인 필요
+3. **`swan`(김백조) `profile` 서식**: `26세 여성.작년 …` — 마침표 뒤 공백이 없고 끝에 공백이 붙어 있다. 수첩 목록 요약이 `profile` 의 마침표 뒤를 쓰므로 표시에 영향을 준다(지금은 정상 출력)
 
 ## 5. 심문 룰 (긴장도) — v2 확정 (2026-09-11)
 
