@@ -9,7 +9,8 @@ using UnityEngine.Networking;
 using UnityEngine.UI;
 
 /// <summary>
-/// 쉬는 시간·대화 기록 화면 + 최소 지목 화면 (Docs/Specs/Interrogation_Rounds.md 4-3·4-4).
+/// 쉬는 시간·대화 기록 화면 + 최소 지목 화면 (Docs/Specs/Interrogation_Rounds.md 4-3·4-4)
+/// + "처음부터 다시 하기" 버튼과 확인 화면 (Docs/Specs/Game_Restart_Button.md 4장).
 /// 오브젝트는 통합이 만들고 이 스크립트는 참조만 받는다. 버튼 OnClick 은 이 스크립트가 Awake 에서 붙인다 (인스펙터 OnClick 에 따로 넣지 않는다).
 /// 이 컴포넌트는 항상 켜져 있는 오브젝트(심문실 구역 Canvas 아래)에 붙이고, panel 은 그 자식으로 둔다 — panel 에 붙이면 닫힌 동안 L 키·상시 표시가 돌지 않는다.
 /// 긴장도·심박수·누설 여부는 표시하지 않는다. 진범 ID 는 클라이언트에 두지 않는다 (정답은 /api/accuse 응답으로만 안다).
@@ -68,6 +69,19 @@ public class RoundBreakPanel : MonoBehaviour
     [SerializeField] private bool useExternalAccuseUI = false;
     [SerializeField] private UnityEvent onAccuseRequested = new UnityEvent();
 
+    [Header("처음부터 다시 하기 (Game_Restart_Button.md 4장)")]
+    [Tooltip("\"처음부터 다시\". 라운드·단계와 무관하게 항상 보인다")]
+    [SerializeField] private Button restartButton;
+    [Tooltip("확인 화면. 처음엔 꺼져 있다")]
+    [SerializeField] private GameObject restartConfirmPanel;
+    [SerializeField] private TMP_Text restartConfirmText;
+    [SerializeField] private Button restartConfirmButton;
+    [SerializeField] private Button restartCancelButton;
+    [Tooltip("진행 문구 (선택). 비면 위의 statusText 를 쓴다")]
+    [SerializeField] private TMP_Text restartStatusText;
+    [Tooltip("비어 있으면 씬에서 찾는다")]
+    [SerializeField] private GameRestart gameRestart;
+
     [Header("서버")]
     [SerializeField] private string serverBaseUrl = "http://15.165.65.99:3000";
     private const string HistoryEndpoint = "/api/interrogation/history/";
@@ -79,6 +93,8 @@ public class RoundBreakPanel : MonoBehaviour
     private const string NetworkFailedMessage = "서버에 연결하지 못했습니다. 다시 시도하세요.";
     private const string AccusePromptMessage = "진범으로 지목할 용의자를 고르세요.";
     private const string RoundNotFinishedMessage = "1라운드를 마친 뒤 지목할 수 있습니다.";
+    private const string RestartConfirmMessage = "심문 기록과 주운 증거가 모두 사라집니다. 처음부터 다시 시작할까요?";
+    private const string RestartFailedMessage = "초기화에 실패했습니다. 서버 연결을 확인하고 다시 시도하세요.";
 
     /// <summary>화면이 열려 있는지</summary>
     public bool IsOpen => panel != null && panel.activeSelf;
@@ -93,6 +109,8 @@ public class RoundBreakPanel : MonoBehaviour
     private bool accuseInFlight;
     private bool accuseFinished;
     private bool nextRoundInFlight;
+    private bool restartInFlight;
+    private GameRestart subscribedRestart;
     private bool warnedMissingHud;
 
     // ---------------------------------------------------------------
@@ -158,9 +176,13 @@ public class RoundBreakPanel : MonoBehaviour
         if (closeButton != null) closeButton.onClick.AddListener(OnClickClose);
         if (accuseConfirmButton != null) accuseConfirmButton.onClick.AddListener(OnClickAccuseConfirm);
         if (accuseCancelButton != null) accuseCancelButton.onClick.AddListener(OnClickAccuseCancel);
+        if (restartButton != null) restartButton.onClick.AddListener(OnClickRestart);
+        if (restartConfirmButton != null) restartConfirmButton.onClick.AddListener(OnClickRestartConfirm);
+        if (restartCancelButton != null) restartCancelButton.onClick.AddListener(OnClickRestartCancel);
 
         if (panel != null) panel.SetActive(false);
         if (accusePanel != null) accusePanel.SetActive(false);
+        if (restartConfirmPanel != null) restartConfirmPanel.SetActive(false);
     }
 
     private void Start()
@@ -170,6 +192,7 @@ public class RoundBreakPanel : MonoBehaviour
         if (notebookToggle == null) notebookToggle = FindObjectOfType<NotebookToggle>();
         if (hudText == null) WarnMissingHudOnce();
         EnsureSubscribed();
+        EnsureRestartSubscribed();
     }
 
     private void OnDisable()
@@ -177,6 +200,7 @@ public class RoundBreakPanel : MonoBehaviour
         // 구역 전환 등으로 꺼지면 화면을 닫고 조작 차단을 푼다 (Inter_Manager 에 알리지 않는다 — 그쪽도 꺼지는 중이다)
         if (panel != null && panel.activeSelf) panel.SetActive(false);
         if (accusePanel != null) accusePanel.SetActive(false);
+        if (restartConfirmPanel != null) restartConfirmPanel.SetActive(false);
         UIFocus.Release(this);
     }
 
@@ -188,6 +212,12 @@ public class RoundBreakPanel : MonoBehaviour
             subscribedRoundState.OnPhaseChanged -= HandlePhaseChanged;
         }
         if (subscribedChatManager != null) subscribedChatManager.OnResponseReceived -= HandleChatResponse;
+        if (subscribedRestart != null)
+        {
+            subscribedRestart.OnProgress -= HandleRestartProgress;
+            subscribedRestart.OnFinished -= HandleRestartFinished;
+            subscribedRestart = null;
+        }
         UIFocus.Release(this);
     }
 
@@ -199,7 +229,7 @@ public class RoundBreakPanel : MonoBehaviour
         {
             if (IsOpen)
             {
-                if (!accuseInFlight && !nextRoundInFlight) Close();
+                if (!accuseInFlight && !nextRoundInFlight && !restartInFlight) Close();
             }
             else if (CanOpenByKey())
             {
@@ -260,7 +290,9 @@ public class RoundBreakPanel : MonoBehaviour
 
         panel.SetActive(true);
         if (accusePanel != null) accusePanel.SetActive(false);
+        if (restartConfirmPanel != null) restartConfirmPanel.SetActive(false);
         SetStatus("");
+        SetRestartStatus("");
         UIFocus.Acquire(this);
 
         RoundState.Instance?.Refresh();
@@ -276,19 +308,20 @@ public class RoundBreakPanel : MonoBehaviour
     public void Close()
     {
         if (panel == null || !panel.activeSelf) return;
-        if (accuseInFlight) return;
+        if (accuseInFlight || restartInFlight) return;
 
         panel.SetActive(false);
         if (accusePanel != null) accusePanel.SetActive(false);
+        if (restartConfirmPanel != null) restartConfirmPanel.SetActive(false);
         UIFocus.Release(this);
 
         if (interManager != null) interManager.NotifyBreakPanelClosed();
     }
 
-    // 닫기 버튼. "2라운드 시작" 요청 중에는 닫지 않는다 — 응답 전에 닫으면 phase 가 아직 Break 라 선택 UI 로 돌아가지 못한다 (S3 F2)
+    // 닫기 버튼. "2라운드 시작"·초기화 요청 중에는 닫지 않는다 — 응답 전에 닫으면 phase 가 아직 Break 라 선택 UI 로 돌아가지 못한다 (S3 F2)
     private void OnClickClose()
     {
-        if (nextRoundInFlight) return;
+        if (nextRoundInFlight || restartInFlight) return;
         Close();
     }
 
@@ -355,6 +388,9 @@ public class RoundBreakPanel : MonoBehaviour
             nextRoundButton.interactable = !nextRoundInFlight;
         }
         if (accuseButton != null) accuseButton.gameObject.SetActive(ready && round.CanAccuse);
+
+        // "처음부터 다시" 는 라운드·단계와 무관하게 늘 보인다 (4-6). 초기화 중에만 눌리지 않는다
+        if (restartButton != null) restartButton.interactable = !restartInFlight;
     }
 
     private void UpdateHud()
@@ -531,7 +567,7 @@ public class RoundBreakPanel : MonoBehaviour
     private void OnClickNextRound()
     {
         RoundState round = RoundState.Instance;
-        if (round == null || nextRoundInFlight) return;
+        if (round == null || nextRoundInFlight || restartInFlight) return;
 
         nextRoundInFlight = true;
         if (closeButton != null) closeButton.interactable = false; // 요청 중에는 닫지 않는다 (S3 F2)
@@ -559,6 +595,8 @@ public class RoundBreakPanel : MonoBehaviour
 
     private void OnClickAccuse()
     {
+        if (restartInFlight) return;
+
         if (useExternalAccuseUI)
         {
             onAccuseRequested?.Invoke();
@@ -690,6 +728,119 @@ public class RoundBreakPanel : MonoBehaviour
         if (accuseConfirmButton != null) accuseConfirmButton.interactable = interactable;
         if (accuseCancelButton != null) accuseCancelButton.interactable = interactable;
         if (closeButton != null) closeButton.interactable = interactable;
+    }
+
+    // ---------------------------------------------------------------
+    // 처음부터 다시 하기 (Game_Restart_Button.md 4장)
+    // ---------------------------------------------------------------
+
+    private void EnsureRestartSubscribed()
+    {
+        if (gameRestart == null) gameRestart = FindObjectOfType<GameRestart>(true);
+        if (gameRestart == subscribedRestart) return;
+
+        if (subscribedRestart != null)
+        {
+            subscribedRestart.OnProgress -= HandleRestartProgress;
+            subscribedRestart.OnFinished -= HandleRestartFinished;
+        }
+        if (gameRestart != null)
+        {
+            gameRestart.OnProgress += HandleRestartProgress;
+            gameRestart.OnFinished += HandleRestartFinished;
+        }
+        subscribedRestart = gameRestart;
+    }
+
+    // "처음부터 다시": 확인 화면을 연다. 지목 화면이 열려 있으면 먼저 닫는다
+    private void OnClickRestart()
+    {
+        if (restartInFlight || accuseInFlight) return;
+        if (restartConfirmPanel == null)
+        {
+            Debug.LogWarning("[RoundBreakPanel] restartConfirmPanel 이 연결되지 않아 확인 화면을 열 수 없습니다.", this);
+            return;
+        }
+
+        if (accusePanel != null && accusePanel.activeSelf)
+        {
+            selectedAccuseIndex = -1;
+            accusePanel.SetActive(false);
+        }
+
+        if (restartConfirmText != null) restartConfirmText.text = RestartConfirmMessage;
+        SetRestartStatus("");
+        restartConfirmPanel.SetActive(true);
+    }
+
+    // "다시 시작": 실제 초기화. 끝날 때까지 두 버튼·닫기·L 키를 막는다
+    private void OnClickRestartConfirm()
+    {
+        if (restartInFlight) return;
+
+        EnsureRestartSubscribed();
+        if (gameRestart == null)
+        {
+            Debug.LogWarning("[RoundBreakPanel] 씬에 GameRestart 가 없어 초기화할 수 없습니다.", this);
+            SetRestartStatus(RestartFailedMessage);
+            return;
+        }
+        if (gameRestart.IsRunning) return;
+
+        restartInFlight = true;
+        SetRestartInteractable(false);
+        SetRestartStatus("");
+        gameRestart.RestartGame();   // 실패는 OnFinished(false) 로 돌아온다
+    }
+
+    private void OnClickRestartCancel()
+    {
+        if (restartInFlight) return;
+        if (restartConfirmPanel != null) restartConfirmPanel.SetActive(false);
+        SetRestartStatus("");
+    }
+
+    private void HandleRestartProgress(string message)
+    {
+        SetRestartStatus(message);
+    }
+
+    private void HandleRestartFinished(bool ok)
+    {
+        restartInFlight = false;
+        SetRestartInteractable(true);
+
+        if (ok)
+        {
+            // 성공하면 곧바로 씬이 다시 불리므로 정리할 것이 없다.
+            // reloadSceneOnSuccess 를 꺼 둔 경우에만 확인 화면을 닫아 준다.
+            if (restartConfirmPanel != null) restartConfirmPanel.SetActive(false);
+            return;
+        }
+
+        SetRestartStatus(RestartFailedMessage);
+    }
+
+    // 초기화 중에는 서버 상태를 바꾸는 버튼을 모두 잠근다 ("2라운드 시작" 요청 중과 같은 방식)
+    private void SetRestartInteractable(bool interactable)
+    {
+        if (restartButton != null) restartButton.interactable = interactable;
+        if (restartConfirmButton != null) restartConfirmButton.interactable = interactable;
+        if (restartCancelButton != null) restartCancelButton.interactable = interactable;
+        if (closeButton != null) closeButton.interactable = interactable;
+        if (nextRoundButton != null) nextRoundButton.interactable = interactable && !nextRoundInFlight;
+        if (accuseButton != null) accuseButton.interactable = interactable;
+    }
+
+    private void SetRestartStatus(string message)
+    {
+        if (restartStatusText == null)
+        {
+            SetStatus(message);
+            return;
+        }
+        restartStatusText.text = message ?? "";
+        restartStatusText.gameObject.SetActive(!string.IsNullOrEmpty(restartStatusText.text));
     }
 
     // ---------------------------------------------------------------
