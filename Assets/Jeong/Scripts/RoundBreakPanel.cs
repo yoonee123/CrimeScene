@@ -755,7 +755,7 @@ public class RoundBreakPanel : MonoBehaviour
     // "처음부터 다시": 확인 화면을 연다. 지목 화면이 열려 있으면 먼저 닫는다
     private void OnClickRestart()
     {
-        if (restartInFlight || accuseInFlight) return;
+        if (restartInFlight || accuseInFlight || nextRoundInFlight) return;
         if (restartConfirmPanel == null)
         {
             Debug.LogWarning("[RoundBreakPanel] restartConfirmPanel 이 연결되지 않아 확인 화면을 열 수 없습니다.", this);
@@ -776,7 +776,9 @@ public class RoundBreakPanel : MonoBehaviour
     // "다시 시작": 실제 초기화. 끝날 때까지 두 버튼·닫기·L 키를 막는다
     private void OnClickRestartConfirm()
     {
-        if (restartInFlight) return;
+        // nextRoundInFlight: "2라운드 시작" 응답을 기다리는 중에는 시작하지 않는다.
+        // /api/round/next 와 /api/reset-tension 이 동시에 나가면 도착 순서에 따라 초기화 뒤 서버가 round 2 로 남는다.
+        if (restartInFlight || nextRoundInFlight) return;
 
         EnsureRestartSubscribed();
         if (gameRestart == null)

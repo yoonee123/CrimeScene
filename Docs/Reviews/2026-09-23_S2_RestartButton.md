@@ -106,3 +106,52 @@
 ## 6. 담당 밖 권고 (고치지 않았다)
 
 없다. 팀원 코드·서버는 읽기만 했다.
+
+---
+
+## S3 결함 수정 (2026-09-23, 이어서 커밋)
+
+- 입력: S3 보고 `Docs/Reviews/2026-09-23_S3_RestartButton.md`(origin/main `369770c`), 판정 **통과**
+- 브레인 결정으로 **F2·F3·F1 세 건만** 고쳤다. F4(코루틴 중단 시 `Dispose` 미실행)·F5(비활성 패널에 실패 문구)는 정보 등급이라 그대로 둔다
+- 대상 PR #249 `feat/restart-button` head `bb7bd6a` 에 이어서 커밋. 작업 보드는 건드리지 않았다(UNITY-223 VERIFIED 유지)
+
+### F2 — 대상이 잘못 설정되면 시작 전에 실패 (`GameRestart.cs`)
+
+부분 초기화가 성공으로 보이던 경로를 없앴다. 전에는 `suspectIds` 의 빈 칸을 `continue` 로 건너뛰고 나머지가 성공하면 `OnFinished(true)` 로 씬이 재로드돼, 그 용의자만 옛 상태로 남은 것을 사용자가 알 수 없었다.
+
+- `RequiredSuspectCount = 5`, `InvalidTargetsMessage = "초기화 대상이 잘못 설정됐습니다"` 추가 (`:32~36`)
+- `HasValidTargets()` 신설 (`:107~127`). **판정 조건은 둘**이고 하나라도 걸리면 false 다:
+  1. `suspectIds` 가 `null` 이거나 길이가 5가 **아니다** → `Debug.LogError` 에 실제 개수를 적는다
+  2. 다섯 칸 중 하나라도 `string.IsNullOrWhiteSpace` 다 → `Debug.LogError` 에 그 인덱스를 적는다
+- `RestartGame()` (`:96~101`): `IsRunning` · `isActiveAndEnabled` 가드 **뒤**, `IsRunning = true` 와 코루틴 시작 **앞**에서 검사한다. 실패하면 `Fail(InvalidTargetsMessage)` 로 끝난다 — 요청은 한 건도 나가지 않고, `Fail()` 이 진행 문구와 `OnFinished(false)` 를 내므로 패널의 `restartInFlight` 잠금도 그 자리에서 풀린다(`OnClickRestartConfirm` 이 호출 전에 `restartInFlight = true` 를 세우는 기존 동기 실패 경로와 같다)
+- `RestartRoutine()` (`:146~158`): `total` 을 `suspectIds.Length` 로 단순화했다. 검사를 통과한 배열이므로 **분모가 실제 초기화 대상 수와 같다**(전에는 빈 칸을 건너뛰어도 분모가 5 그대로였다). 루프 안의 빈 칸 처리는 `continue` 에서 `Fail(InvalidTargetsMessage)` + `yield break` 로 바꿨다 — 플레이 중 인스펙터를 고치지 않는 한 닿지 않는 방어선이고, 닿더라도 부분 초기화로 끝나지 않는다
+
+### F3 — 2라운드 요청 중에는 초기화를 시작하지 않는다 (`RoundBreakPanel.cs`)
+
+- `OnClickRestart()` `:758` — `if (restartInFlight || accuseInFlight || nextRoundInFlight) return;` (`nextRoundInFlight` 추가)
+- `OnClickRestartConfirm()` `:779~781` — `if (restartInFlight || nextRoundInFlight) return;` 로 바꾸고 이유를 주석으로 남겼다
+
+이로써 `/api/round/next` 응답 전에 `/api/reset-tension` 이 나가는 창이 닫힌다. S3 가 같은 항목에서 덧붙인 `SetRestartInteractable(true)` 의 `closeButton` 표시 어긋남(`:830`)은 **원인이 사라져** 따로 고치지 않았다 — 2라운드 요청 중에는 초기화 자체가 시작되지 않으므로 그 조합에 닿지 않는다. `SetRestartInteractable` 은 그대로다.
+
+`OnClickRestartConfirm` 은 여전히 `accuseInFlight` 를 보지 않는다. 확인 화면은 `OnClickRestart` 를 거쳐야만 열리고 그 입구에서 `accuseInFlight` 를 막으므로 실제 경로는 없다고 보았고, 브레인이 지시한 범위(`nextRoundInFlight` 한 항목)를 넘지 않았다.
+
+### F1 — 주석의 사실 오류
+
+`GameRestart.cs:120` 의 "빈 `suspect_id` 는 서버가 '전체 초기화' 로 해석하므로 보내지 않는다 (206_server.md R9)" 를 지웠다. 그 자리(위 F2 의 방어선, `:151~154`)에 사실대로 적었다 — **서버는 빈 `suspect_id` 를 400 `SUSPECT_ID_REQUIRED` 로 거절한다**(`Server/index.js:446`, `206_server.md` 2-4). 이 보고서 1장의 같은 서술도 이 절이 정정한다.
+
+**담당 밖 권고 (고치지 않았다).** 같은 오해가 `Assets/Jeong/Scripts/ChatManager.cs:972` 에 먼저 있다. 이 PR 의 편집 범위 밖이라 손대지 않았다. 문구는 이 PR 이 지운 것과 같은 취지이며, 고칠 때도 주석 한 줄이고 동작 변경은 없다 — 다음에 `ChatManager` 를 여는 라운드에서 함께 정리하기를 권한다.
+
+### 컴파일
+
+```
+Unity.exe -batchmode -quit -nographics -projectPath <워크트리> -logFile <로그>
+```
+
+- Unity 2022.3.62f3, `error CS` **0건**, 종료 코드 **0**
+- `Csc Library/Bee/.../Assembly-CSharp.dll` → `CopyFiles Library/ScriptAssemblies/Assembly-CSharp.dll`, `Exiting batchmode successfully now!`
+- 임포트 부산물 `.vscode/settings.json` · `ProjectSettings/ShaderGraphSettings.asset` 원복 — diff 는 스크립트 2개와 이 보고서뿐이다
+- 씬·프리팹·`.meta`·팀원 폴더·`Server/` 변경 0건
+
+### 통합 확인 항목 보탬
+
+S3 보고 6장의 2번(`suspectIds` 5칸을 눈으로 확인)은 **여전히 유효하되 성격이 바뀌었다.** 빠진 칸이 있으면 이제 조용히 부분 초기화되지 않고, 버튼을 누른 즉시 "초기화 대상이 잘못 설정됐습니다" 가 뜨고 콘솔에 `Debug.LogError` 로 어느 칸인지 나온다. 6장 6번(F3 확인)은 이제 재현되지 않아야 한다 — 2라운드 요청 중에는 "처음부터 다시" 와 "다시 시작" 이 모두 반응하지 않는 것이 정상이다.

@@ -29,6 +29,10 @@ public class GameRestart : MonoBehaviour
 
     private const string EvidenceStepMessage = "증거 목록 비우는 중";
     private const string ReloadStepMessage = "새로 시작하는 중…";
+    private const string InvalidTargetsMessage = "초기화 대상이 잘못 설정됐습니다";
+
+    // 사건의 용의자는 5명이다 (100_game_design.md). 이 수가 아니면 인스펙터 연결이 잘못된 것으로 보고 시작하지 않는다.
+    private const int RequiredSuspectCount = 5;
 
     /// <summary>초기화가 진행 중인지. 진행 중에는 RestartGame 을 다시 불러도 무시한다</summary>
     public bool IsRunning { get; private set; }
@@ -89,9 +93,37 @@ public class GameRestart : MonoBehaviour
             return;
         }
 
+        if (!HasValidTargets())
+        {
+            // 부분 초기화가 성공으로 보이지 않게 시작 전에 끝낸다 (2026-09-23 S3 F2)
+            Fail(InvalidTargetsMessage);
+            return;
+        }
+
         IsRunning = true;
         LastError = "";
         restartRoutine = StartCoroutine(RestartRoutine());
+    }
+
+    // 인스펙터 suspectIds 가 5명으로 비지 않게 채워져 있는가.
+    // 한 칸이라도 비면 그 용의자만 초기화되지 않은 채 나머지가 성공해 정상 초기화처럼 보인다.
+    private bool HasValidTargets()
+    {
+        if (suspectIds == null || suspectIds.Length != RequiredSuspectCount)
+        {
+            int count = suspectIds != null ? suspectIds.Length : 0;
+            Debug.LogError($"[GameRestart] suspectIds 가 {count}명입니다. {RequiredSuspectCount}명을 모두 연결해야 초기화합니다.", this);
+            return false;
+        }
+
+        for (int i = 0; i < suspectIds.Length; i++)
+        {
+            if (!string.IsNullOrWhiteSpace(suspectIds[i])) continue;
+            Debug.LogError($"[GameRestart] suspectIds[{i}] 가 비어 있어 초기화를 시작하지 않습니다.", this);
+            return false;
+        }
+
+        return true;
     }
 
     private void OnDisable()
@@ -111,15 +143,17 @@ public class GameRestart : MonoBehaviour
     {
         Debug.Log("[GameRestart] 전체 초기화 시작");
 
-        int total = suspectIds != null ? suspectIds.Length : 0;
+        // HasValidTargets() 를 통과한 배열이므로 total 은 실제 초기화할 대상 수와 같다.
+        int total = suspectIds.Length;
         for (int i = 0; i < total; i++)
         {
             string suspectId = suspectIds[i];
             if (string.IsNullOrWhiteSpace(suspectId))
             {
-                // 빈 suspect_id 는 서버가 '전체 초기화' 로 해석하므로 보내지 않는다 (206_server.md R9)
-                Debug.LogWarning($"[GameRestart] suspectIds[{i}] 가 비어 있어 건너뜁니다.");
-                continue;
+                // 생길 수 없는 경우다(플레이 중 인스펙터를 고치면 가능). 건너뛰면 부분 초기화가 성공으로 보이므로 멈춘다.
+                // 서버는 빈 suspect_id 를 400 SUSPECT_ID_REQUIRED 로 거절한다 (Server/index.js:446, 206_server.md 2-4).
+                Fail(InvalidTargetsMessage);
+                yield break;
             }
 
             Report($"용의자 초기화 {i + 1}/{total}");
