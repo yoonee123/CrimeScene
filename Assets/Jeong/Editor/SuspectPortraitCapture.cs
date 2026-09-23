@@ -22,7 +22,6 @@ public static class SuspectPortraitCapture
     private const int Resolution = 512;                 // 정사각 512×512
     private const float CameraDistance = 0.6f;          // 머리 앞 0.6m
     private const float CameraFieldOfView = 30f;        // 시야각 30도
-    private const float HeadHeightRatio = 0.94f;        // 머리 본이 없을 때 Renderer.bounds 에서 눈높이로 볼 비율
     private const float NearClip = 0.05f;
     private const float BackDepth = 0.8f;               // 머리 뒤 0.8m 까지만 렌더 → 뒤쪽 배경 지오메트리가 안 찍힌다
 
@@ -30,7 +29,10 @@ public static class SuspectPortraitCapture
     // 위 거리 상수는 1.7m 사람 기준이라 그대로 쓰면 카메라가 머리 메시 안쪽에 들어간다(실측 최단거리 0.000m).
     // bounds 높이로 배율을 구해 거리·near·far·조준점에 모두 곱한다.
     private const float ReferenceHumanHeight = 1.7f;
-    private const float HeadAimLift = 0.10f;            // 조준점을 머리 본보다 살짝 위로 — Neck2 를 돌려주는 리그에서 프레임이 턱으로 내려가는 것을 보정
+    // 3-2 조준점(2026-09-23). 높이는 머리 본이 아니라 **모델 top 기준**이다 —
+    // 리그마다 Head 본 높이가 달라(beautiful 만 정수리 쪽) 같은 규칙이 다른 프레임을 냈다.
+    // x·z 만 머리 본을 쓰고, y 는 bounds.max.y - AimFromTop * unitScale 하나로 통일한다.
+    private const float AimFromTop = 0.12f;             // 모델 top 에서 내려온 조준 높이(사람 1.7m 기준 m). 통합이 0.10/0.12/0.14 비교 후 선택
     private const float MinUnitScale = 0.01f;
     private const float MaxUnitScale = 1000f;
     private static readonly Color BackgroundColor = new Color32(0x1E, 0x1E, 0x1E, 0xFF); // #1E1E1E 불투명
@@ -147,12 +149,6 @@ public static class SuspectPortraitCapture
                 unitScale = 1f;
             }
 
-            if (!TryResolveHead(subject, subjectBounds, out Vector3 headPosition))
-            {
-                Debug.LogWarning($"[SuspectPortraitCapture] {id}: 머리 위치를 찾지 못했습니다(Animator 휴머노이드 본도, Renderer 도 없음). 건너뜁니다.");
-                return null;
-            }
-
             // 평탄화를 먼저 한다 — forward 가 (거의) 수직이면 y 를 지운 뒤에야 0 벡터가 되므로,
             // 길이 검사가 평탄화보다 앞서면 0 벡터가 그대로 빠져나가 카메라가 머리와 같은 자리에 놓인다 (S3 D4).
             Vector3 facing = subject.transform.forward;
@@ -161,7 +157,7 @@ public static class SuspectPortraitCapture
             facing.Normalize();
 
             float distance = CameraDistance * unitScale;
-            Vector3 aimPosition = headPosition + Vector3.up * (HeadAimLift * unitScale);
+            Vector3 aimPosition = ResolveAimPosition(id, subject, subjectBounds, unitScale);
             Vector3 cameraPosition = aimPosition + facing * distance;
 
             cameraObject = new GameObject($"__PortraitCamera_{id}") { hideFlags = HideFlags.HideAndDontSave };
@@ -208,6 +204,7 @@ public static class SuspectPortraitCapture
             // SetActive 가 아니라 Renderer.enabled 라야 씬이 더러워지지 않는다.
             isolatedRenderers = IsolateOtherSuspects(subject, allEntrances);
             Debug.Log($"[SuspectPortraitCapture] {id}: 배율 {unitScale:F2} (모델 높이 {subjectBounds.size.y:F2}m, 거리 {distance:F2}m), 다른 용의자 렌더러 {isolatedRenderers.Count}개 끔");
+            Debug.Log($"[SuspectPortraitCapture] {id}: 조준 높이 {aimPosition.y:F3} = 모델 top {subjectBounds.max.y:F3} - {AimFromTop} × 배율 {unitScale:F2} ({AimFromTop * unitScale:F3})");
 
             camera.Render();
 
@@ -294,23 +291,24 @@ public static class SuspectPortraitCapture
         }
     }
 
-    /// <summary>머리 위치: 휴머노이드 Head 본 → 없으면 합친 bounds 상단 부근</summary>
-    private static bool TryResolveHead(GameObject subject, Bounds bounds, out Vector3 headPosition)
+    /// <summary>
+    /// 조준점. 높이는 언제나 모델 top 기준(<see cref="AimFromTop"/>)이고, x·z 만 휴머노이드 Head 본을 따른다.
+    /// 본을 못 찾으면 x·z 를 bounds 중심으로 대체한다 — 높이 규칙은 두 경로가 같다.
+    /// </summary>
+    private static Vector3 ResolveAimPosition(string id, GameObject subject, Bounds bounds, float unitScale)
     {
+        float aimY = bounds.max.y - AimFromTop * unitScale;
+
         Animator animator = subject.GetComponent<Animator>();
         if (animator == null) animator = subject.GetComponentInChildren<Animator>(true);
         if (animator != null && animator.isHuman)
         {
             Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
-            if (head != null)
-            {
-                headPosition = head.position;
-                return true;
-            }
+            if (head != null) return new Vector3(head.position.x, aimY, head.position.z);
         }
 
-        headPosition = new Vector3(bounds.center.x, bounds.min.y + bounds.size.y * HeadHeightRatio, bounds.center.z);
-        return true;
+        Debug.LogWarning($"[SuspectPortraitCapture] {id}: 휴머노이드 Head 본이 없어 조준 x·z 를 bounds 중심으로 대체합니다(높이 규칙은 같습니다).");
+        return new Vector3(bounds.center.x, aimY, bounds.center.z);
     }
 
     private static bool HasEnabledDirectionalLight()
