@@ -64,8 +64,12 @@ public class SuspectNotebookTab : MonoBehaviour
     }
 
     // 한 번 받으면 보관한다. 다시 받으려면 Refresh()
+    // 에디터 도메인 리로드(Play 진입)를 지나면 빈 리스트로 되살아나므로 null 만 보지 않는다 (UNITY-224 D-A)
     private List<SuspectRow> suspects;
     private Coroutine fetchRoutine;
+
+    /// <summary>쓸 수 있는 목록을 이미 들고 있는가. 비어 있으면 없는 것으로 본다 (도메인 리로드 대응)</summary>
+    private bool HasSuspects => suspects != null && suspects.Count > 0;
 
     // 마지막으로 보던 용의자. 처음 열면 0 번 (명세 5-3)
     private int selectedIndex = 0;
@@ -93,7 +97,7 @@ public class SuspectNotebookTab : MonoBehaviour
         ResolveNotebookManager();
         WireButtons();
 
-        if (suspects != null)
+        if (HasSuspects)
         {
             ApplyPendingOrSelection();
             return;
@@ -134,7 +138,7 @@ public class SuspectNotebookTab : MonoBehaviour
         else Debug.LogWarning("[SuspectNotebookTab] 이 페이지가 NotebookManager.tabPages 에 없습니다. tabIndex 를 인스펙터에 직접 넣으세요.", this);
 
         // SwitchTab 이 페이지를 켰으면 OnEnable 이 처리한다. 이미 켜져 있었으면 여기서 처리한다.
-        if (isActiveAndEnabled && suspects != null) ApplyPendingOrSelection();
+        if (isActiveAndEnabled && HasSuspects) ApplyPendingOrSelection();
     }
 
     /// <summary>목록을 버리고 서버에서 다시 받는다</summary>
@@ -149,6 +153,9 @@ public class SuspectNotebookTab : MonoBehaviour
 
     private IEnumerator FetchRoutine()
     {
+        // 리로드로 되살아난 빈 리스트를 미리 버린다 — 아래 실패 안내 판정이 처음 조회 때와 같아진다
+        if (!HasSuspects) suspects = null;
+
         string url = serverBaseUrl.TrimEnd('/') + SuspectsEndpoint;
         using (UnityWebRequest request = UnityWebRequest.Get(url))
         {
