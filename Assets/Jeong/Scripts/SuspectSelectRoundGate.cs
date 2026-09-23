@@ -21,6 +21,14 @@ public class SuspectSelectRoundGate : MonoBehaviour
     [Tooltip("선택: 슬롯 안에 통합이 만든 '심문 완료' 표시 오브젝트 이름. 있으면 켜고 끈다")]
     [SerializeField] private string doneLabelName = "";
 
+    [Header("초상화 (Docs/Specs/Suspect_Portraits_Notebook.md 4장)")]
+    [Tooltip("슬롯 안에서 초상화를 넣을 Image 오브젝트 이름")]
+    [SerializeField] private string portraitImageName = "Image";
+    [Tooltip("Resources 아래 초상화 폴더. <폴더>/<suspect_id> 로 찾는다")]
+    [SerializeField] private string portraitResourceFolder = "SuspectPortraits";
+    [Tooltip("사진이 없으면 그 Image 를 끈다. false 면 그대로 둔다")]
+    [SerializeField] private bool hidePortraitWhenMissing = true;
+
     [Header("서버")]
     [SerializeField] private string serverBaseUrl = "http://15.165.65.99:3000";
     private const string SuspectsEndpoint = "/api/suspects";
@@ -32,6 +40,9 @@ public class SuspectSelectRoundGate : MonoBehaviour
     private List<string> slotSuspectIds;
     private RoundState subscribedRoundState;
     private Coroutine fetchRoutine;
+
+    // suspect_id → 초상화 스프라이트. 없는 것도 null 로 넣어 두어 Resources.Load 를 반복하지 않는다 (명세 4-3)
+    private readonly Dictionary<string, Sprite> portraitCache = new Dictionary<string, Sprite>();
 
     [System.Serializable]
     private class SuspectRow
@@ -59,6 +70,7 @@ public class SuspectSelectRoundGate : MonoBehaviour
     private void OnEnable()
     {
         Subscribe();
+        ApplyPortraits();
         Apply();
 
         RoundState.Instance?.Refresh();
@@ -115,7 +127,59 @@ public class SuspectSelectRoundGate : MonoBehaviour
         fetchRoutine = null;
 
         Subscribe(); // RoundState 가 늦게 생긴 경우
+        ApplyPortraits();
         Apply();
+    }
+
+    /// <summary>
+    /// 슬롯마다 자기 suspect_id 의 초상화를 Resources 에서 찾아 넣는다 (명세 4장).
+    /// 매핑을 아직 모르면(서버 무응답) 아무것도 건드리지 않는다 — 4-5.
+    /// RoundState 와 무관하므로 회색 처리(Apply)와 따로 돈다.
+    /// </summary>
+    private void ApplyPortraits()
+    {
+        if (slotSuspectIds == null) return;
+        if (suspectManager == null || suspectManager.prePlacedSlots == null) return;
+        if (string.IsNullOrEmpty(portraitImageName)) return;
+
+        List<GameObject> slots = suspectManager.prePlacedSlots;
+        for (int i = 0; i < slots.Count; i++)
+        {
+            GameObject slot = slots[i];
+            if (slot == null) continue;
+
+            string suspectId = i < slotSuspectIds.Count ? slotSuspectIds[i] : null;
+            if (string.IsNullOrEmpty(suspectId)) continue;
+
+            Transform found = FindDeep(slot.transform, portraitImageName);
+            Image image = found != null ? found.GetComponent<Image>() : null;
+            if (image == null) continue;
+
+            Sprite portrait = LoadPortrait(suspectId);
+            if (portrait != null)
+            {
+                image.sprite = portrait;
+                image.enabled = true;
+            }
+            else if (hidePortraitWhenMissing)
+            {
+                image.enabled = false;
+            }
+        }
+    }
+
+    private Sprite LoadPortrait(string suspectId)
+    {
+        if (portraitCache.TryGetValue(suspectId, out Sprite cached)) return cached;
+
+        string folder = string.IsNullOrEmpty(portraitResourceFolder) ? "" : portraitResourceFolder.Trim('/') + "/";
+        Sprite sprite = Resources.Load<Sprite>($"{folder}{suspectId}");
+        if (sprite == null)
+        {
+            Debug.Log($"[SuspectSelectRoundGate] 초상화 없음: Resources/{folder}{suspectId}. 슬롯 Image 를 {(hidePortraitWhenMissing ? "끕니다" : "그대로 둡니다")}.");
+        }
+        portraitCache[suspectId] = sprite;
+        return sprite;
     }
 
     /// <summary>
