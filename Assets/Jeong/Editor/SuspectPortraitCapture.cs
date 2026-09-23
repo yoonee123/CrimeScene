@@ -107,6 +107,16 @@ public static class SuspectPortraitCapture
             subject.SetActive(true);
         }
 
+        // 자기를 켜도 조상이 꺼져 있으면 activeInHierarchy 는 false 라 렌더러가 돌지 않는다 —
+        // 카메라 배치는 정상으로 끝나서 배경만 찍힌 사진이 성공으로 기록된다 (S3 D1).
+        // 조상까지 켜면 씬 오염이 커지므로 건너뛰고 경고만 낸다.
+        if (!subject.activeInHierarchy)
+        {
+            if (wasInactive) subject.SetActive(false);
+            Debug.LogWarning($"[SuspectPortraitCapture] {id}: 조상 오브젝트가 꺼져 있어 화면에 그려지지 않습니다. 배경만 찍히므로 건너뜁니다 — 부모를 켠 뒤 다시 실행하세요.");
+            return null;
+        }
+
         GameObject cameraObject = null;
         GameObject lightObject = null;
         RenderTexture renderTexture = null;
@@ -121,9 +131,11 @@ public static class SuspectPortraitCapture
                 return null;
             }
 
+            // 평탄화를 먼저 한다 — forward 가 (거의) 수직이면 y 를 지운 뒤에야 0 벡터가 되므로,
+            // 길이 검사가 평탄화보다 앞서면 0 벡터가 그대로 빠져나가 카메라가 머리와 같은 자리에 놓인다 (S3 D4).
             Vector3 facing = subject.transform.forward;
-            if (facing.sqrMagnitude < 0.0001f) facing = Vector3.forward;
             facing.y = 0f;
+            if (facing.sqrMagnitude < 0.0001f) facing = Vector3.forward;
             facing.Normalize();
 
             Vector3 cameraPosition = headPosition + facing * CameraDistance;
@@ -160,6 +172,14 @@ public static class SuspectPortraitCapture
                 antiAliasing = 4
             };
             camera.targetTexture = renderTexture;
+
+            // 여기까지 오는 동안 무언가가 대상을 껐으면 배경만 남는다. 빈 사진을 성공으로 남기지 않는다 (S3 D1).
+            if (!subject.activeInHierarchy)
+            {
+                Debug.LogWarning($"[SuspectPortraitCapture] {id}: 렌더 직전에 비활성 상태여서 배경만 찍힙니다. 저장하지 않고 건너뜁니다.");
+                return null;
+            }
+
             camera.Render();
 
             RenderTexture.active = renderTexture;

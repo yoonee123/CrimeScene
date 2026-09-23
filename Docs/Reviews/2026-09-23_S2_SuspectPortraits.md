@@ -140,3 +140,61 @@ Unity 2022.3.62f3. **`error CS` 0건, `warning CS` 0건**, 종료 코드 0 (`Exi
 - `Resources.Load` 결과를 캐시하므로 Play 중 사진 교체는 반영되지 않는다(위 5번)
 - `SuspectEntrance` 가 꺼진 채로 씬에 있으면 촬영 시 씬이 dirty 가 될 수 있다. 실제로 꺼져 있는지는 에디터에서 확인 필요
 - 프로필 문구 다듬기, 심문창 사진, 수첩 증거 목록(UNITY-46), 지목 UI 연결은 범위 밖(명세 7장)
+
+---
+
+## S3 결함 수정
+
+- 세션 `[S2] 초상화 도구 S3 결함 수정`, 2026-09-23
+- 입력: S3 보고 `Docs/Reviews/2026-09-23_S3_SuspectPortraits.md`(origin/main `9610c7e`), 브레인 결정
+- 대상: PR #231 `feat/suspect-portraits` head `90e077d` 에 이어서 커밋
+
+### 고친 것
+
+| 결함 | 파일·줄 (`90e077d` 기준) | 수정 |
+|---|---|---|
+| **D1** (중) — 비활성 조상 아래 용의자가 배경만 찍히고 성공으로 기록 | `Assets/Jeong/Editor/SuspectPortraitCapture.cs:103`, `:162` | `activeSelf` → `activeInHierarchy` 판단 2곳 추가 |
+| **D4** (하) — `facing` 이 수직이면 0 벡터가 빠져나감 | 같은 파일 `:124-127` | 평탄화 → 길이 검사 → `Vector3.forward` 대체 순서로 교체 |
+
+**D1 — 건너뛰기 동작.** 두 곳에서 본다.
+
+1. **촬영 시작 전** (`CaptureOne` 진입 직후, 기존 `SetActive(true)` 바로 뒤). 자기를 켰는데도 `activeInHierarchy` 가 false 면 = 조상이 꺼져 있다. **조상은 켜지 않는다**(씬 오염). 켰던 자신만 원복하고 `LogWarning` 한 줄 뒤 `return null`.
+   ```
+   [SuspectPortraitCapture] <id>: 조상 오브젝트가 꺼져 있어 화면에 그려지지 않습니다. 배경만 찍히므로 건너뜁니다 — 부모를 켠 뒤 다시 실행하세요.
+   ```
+2. **렌더 직전** (`camera.targetTexture` 설정 뒤, `camera.Render()` 앞). 그 사이에 무언가가 대상을 껐으면 저장하지 않고 `return null`.
+   ```
+   [SuspectPortraitCapture] <id>: 렌더 직전에 비활성 상태여서 배경만 찍힙니다. 저장하지 않고 건너뜁니다.
+   ```
+
+두 경로 모두 `return null` 이므로 `File.WriteAllBytes` 에 닿지 않고, `CaptureOne` 이 null 을 돌려주면 `Capture` 의 `saved` 가 늘지 않는다 → **빈 배경 PNG 가 저장되지도, 마지막 요약 `완료: N/M장` 의 성공 수에 들어가지도 않는다.** `Assets/Resources/SuspectPortraits/<id>.png` 가 이전 촬영에서 남아 있다면 그 파일은 그대로 유지된다(덮어쓰지 않는다). 2번 경로는 임시 카메라·RT 를 만든 뒤라 `finally` 의 정리를 그대로 탄다.
+
+**D4 — 순서.** 기존은 길이 검사가 평탄화보다 앞이라, `transform.forward` 가 (거의) 수직일 때 `facing.y = 0f` 가 만든 0 벡터를 아무도 잡지 못하고 `Normalize()` 가 0 을 그대로 돌려줬다. 평탄화를 먼저 하도록 두 줄을 맞바꿨다 — 이제 수직 forward 는 `Vector3.forward` 로 대체된다.
+
+### 고치지 않은 것 (브레인 결정)
+
+- **D2** (하, `SuspectNotebookTab.OpenFor`) — 호출처가 아직 없다. `OpenFor` 위 XML 주석에 한 줄만 남겼다: *"탭이 열린 채 이전 조회가 실패한 상태에서는 재조회하지 않는다 — UNITY-71 연결 때 고칠 것 (S3 D2)"*. S3 가 적은 권고 코드가 그대로 쓸 만하다
+- **D3** (하, 임시 카메라 `cullingMask` 미제한) — 촬영 결과 5장을 보고 브레인이 판단한다. 값(레이어 지정 / `BackDepth` 축소)은 실물을 봐야 정해진다
+
+### 컴파일
+
+```
+Unity.exe -batchmode -quit -nographics -projectPath <워크트리> -logFile <로그>
+```
+
+Unity 2022.3.62f3, 워크트리 detached `90e077d` + 위 수정.
+
+| | |
+|---|---|
+| `error CS` | **0** |
+| `warning CS` | **0** |
+| `Compilation failed` | 0 |
+| 종료 | `Exiting batchmode successfully now!`, 종료 코드 **0** |
+
+임포트 부산물 `.vscode/settings.json`·`ProjectSettings/ShaderGraphSettings.asset` 은 `git checkout --` 으로 원복했다. 커밋 범위는 `Assets/Jeong/` 2개 + 이 보고서뿐이다.
+
+### 남은 것
+
+- **에디터 실행은 여전히 없다.** 워크트리에 에디터가 없어 촬영 경로는 이번에도 실행되지 않았다. S3 보고 6장의 통합 확인 목록은 그대로 유효하다
+- D1 수정이 실제로 발동하는지(= Main_Scene 의 `SuspectEntrance` 5개 중 조상이 꺼진 것이 있는지)는 촬영 로그로 드러난다. `완료: N/5장` 의 N 이 5보다 작으면 그 위 경고 줄을 본다
+- 작업 보드는 건드리지 않았다. UNITY-222 는 VERIFIED 그대로이고, 재검증 여부는 브레인이 정한다

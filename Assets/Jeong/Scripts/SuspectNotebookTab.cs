@@ -106,6 +106,7 @@ public class SuspectNotebookTab : MonoBehaviour
     /// <summary>
     /// 밖에서 이 탭을 여는 길: 수첩을 열고, 이 탭으로 바꾸고, 그 용의자를 보여 준다 (명세 5-5).
     /// 목록을 아직 못 받았으면 받은 뒤에 선택한다. 이번 범위에서 부르는 곳은 없다.
+    /// 탭이 열린 채 이전 조회가 실패한 상태에서는 재조회하지 않는다 — UNITY-71 연결 때 고칠 것 (S3 D2).
     /// </summary>
     public void OpenFor(string suspectId)
     {
