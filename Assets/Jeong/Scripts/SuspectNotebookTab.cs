@@ -6,8 +6,8 @@ using UnityEngine.Networking;
 using UnityEngine.UI;
 
 /// <summary>
-/// 수첩의 마지막 탭 — 용의자 상세보기. 왼쪽 버튼 5개로 고르면 오른쪽에 초상화·이름·프로필·관계를 보여 준다.
-/// 명세: Docs/Specs/Suspect_Portraits_Notebook.md 5장 (UNITY-222)
+/// 수첩의 마지막 탭 — 용의자 상세보기. 목록 5줄에서 고르면 상세 자리에 초상화·이름·프로필·관계를 보여 준다.
+/// 명세: Docs/Specs/Suspect_Portraits_Notebook.md 5장 (UNITY-222), Docs/Specs/Suspect_Notebook_Layout.md 3장 (UNITY-224)
 ///
 /// 김서연의 NotebookManager 는 고치지 않는다 — 공개 API(OpenNotebook / SwitchTab / tabPages)만 쓴다.
 /// 이 컴포넌트는 탭 '페이지' 오브젝트에 붙인다(페이지가 켜질 때 OnEnable 로 목록을 받는다).
@@ -21,12 +21,16 @@ public class SuspectNotebookTab : MonoBehaviour
     [Tooltip("이 탭의 인덱스. -1 이면 NotebookManager.tabPages 에서 자기 위치를 찾아 쓴다")]
     [SerializeField] private int tabIndex = -1;
 
-    [Header("왼쪽 용의자 목록")]
+    [Header("용의자 목록")]
     [SerializeField] private Button[] suspectButtons;
     [Tooltip("선택: 버튼 글자. 비어 있으면 건드리지 않는다")]
     [SerializeField] private TMP_Text[] suspectButtonLabels;
+    [Tooltip("선택: 목록 줄 썸네일. 버튼과 같은 순서. 초상화가 없으면 그 Image 를 끈다")]
+    [SerializeField] private Image[] suspectButtonIcons;
+    [Tooltip("선택: 목록 줄 한 줄 요약(프로필의 마침표 뒤 나머지). 비어 있으면 건드리지 않는다")]
+    [SerializeField] private TMP_Text[] subtitleTexts;
 
-    [Header("오른쪽 상세")]
+    [Header("상세")]
     [SerializeField] private Image portraitImage;
     [SerializeField] private TMP_Text nameText;
     [SerializeField] private TMP_Text profileText;
@@ -41,6 +45,7 @@ public class SuspectNotebookTab : MonoBehaviour
 
     private const string SuspectsEndpoint = "/api/suspects";
     private const string LoadFailedMessage = "용의자 정보를 불러오지 못했습니다.";
+    private const int SummaryMaxLength = 24;
 
     [System.Serializable]
     private class SuspectRow
@@ -73,6 +78,9 @@ public class SuspectNotebookTab : MonoBehaviour
 
     private int resolvedTabIndex = -1;
     private bool buttonsWired;
+
+    // 길이 경고는 한 번만 (명세 3-4)
+    private bool lengthWarned;
 
     private void Awake()
     {
@@ -171,7 +179,7 @@ public class SuspectNotebookTab : MonoBehaviour
         }
 
         SetEmptyMessage(null);
-        ApplyLabels();
+        ApplyList();
         ApplyPendingOrSelection();
     }
 
@@ -179,7 +187,7 @@ public class SuspectNotebookTab : MonoBehaviour
     {
         if (suspects == null) return;
 
-        ApplyLabels();
+        ApplyList();
 
         if (!string.IsNullOrEmpty(pendingSuspectId))
         {
@@ -207,7 +215,7 @@ public class SuspectNotebookTab : MonoBehaviour
         return -1;
     }
 
-    /// <summary>용의자 i 를 오른쪽에 보여 준다 (명세 5-2)</summary>
+    /// <summary>용의자 i 를 상세 자리에 보여 준다 (명세 5-2)</summary>
     public void Show(int index)
     {
         if (suspects == null || suspects.Count == 0) return;
@@ -236,9 +244,21 @@ public class SuspectNotebookTab : MonoBehaviour
         }
     }
 
-    private void ApplyLabels()
+    /// <summary>목록 줄에 이름·썸네일·한 줄 요약을 채운다 (명세 3-1~3-4)</summary>
+    private void ApplyList()
     {
-        if (suspects == null || suspectButtonLabels == null) return;
+        if (suspects == null) return;
+
+        WarnOnLengthMismatch();
+
+        ApplyRowLabels();
+        ApplyRowIcons();
+        ApplyRowSubtitles();
+    }
+
+    private void ApplyRowLabels()
+    {
+        if (suspectButtonLabels == null) return;
 
         for (int i = 0; i < suspectButtonLabels.Length; i++)
         {
@@ -246,6 +266,89 @@ public class SuspectNotebookTab : MonoBehaviour
             if (i >= suspects.Count || suspects[i] == null) continue;
             suspectButtonLabels[i].text = suspects[i].name ?? "";
         }
+    }
+
+    /// <summary>목록 줄 썸네일. 큰 초상화와 같은 규칙·같은 캐시를 쓴다 (명세 3-2)</summary>
+    private void ApplyRowIcons()
+    {
+        if (suspectButtonIcons == null) return;
+
+        for (int i = 0; i < suspectButtonIcons.Length; i++)
+        {
+            if (suspectButtonIcons[i] == null) continue;
+            if (i >= suspects.Count || suspects[i] == null) continue;
+
+            Sprite portrait = LoadPortrait(suspects[i].suspect_id);
+            if (portrait != null)
+            {
+                suspectButtonIcons[i].sprite = portrait;
+                suspectButtonIcons[i].enabled = true;
+            }
+            else
+            {
+                suspectButtonIcons[i].enabled = false;
+            }
+        }
+    }
+
+    /// <summary>목록 줄 한 줄 요약 = profile 의 마침표 뒤 나머지. 비어 있으면 건드리지 않는다 (명세 3-3)</summary>
+    private void ApplyRowSubtitles()
+    {
+        if (subtitleTexts == null) return;
+
+        for (int i = 0; i < subtitleTexts.Length; i++)
+        {
+            if (subtitleTexts[i] == null) continue;
+            if (i >= suspects.Count || suspects[i] == null) continue;
+
+            string summary = RowSummary(suspects[i].profile);
+            if (!string.IsNullOrEmpty(summary)) subtitleTexts[i].text = summary;
+        }
+    }
+
+    /// <summary>
+    /// 목록 줄 요약 = profile 의 첫 '.' 또는 줄바꿈 **뒤의 나머지**.
+    /// 그런 자리가 없거나 뒤가 비면 profile 전체를 쓰고, 길면 앞 24자 + '…' 로 자른다.
+    /// (2026-09-23 브레인 지시로 '첫 문장' 에서 바뀌었다 — 앞쪽은 나이·성별뿐이라 목록에서 쓸모가 없다)
+    /// </summary>
+    private static string RowSummary(string profile)
+    {
+        if (string.IsNullOrEmpty(profile)) return "";
+
+        string text = profile.Trim();
+        if (text.Length == 0) return "";
+
+        int cut = text.IndexOfAny(new[] { '.', '\n', '\r' });
+        if (cut >= 0)
+        {
+            string rest = text.Substring(cut + 1).Trim();
+            if (rest.Length > 0) text = rest;
+            // 마침표가 맨 끝이면 뒤가 비므로 profile 전체를 그대로 쓴다
+        }
+
+        if (text.Length <= SummaryMaxLength) return text;
+        return text.Substring(0, SummaryMaxLength) + "…";
+    }
+
+    /// <summary>배열 길이가 버튼 수와 다르면 경고 한 줄. 채우기는 있는 만큼만 한다 (명세 3-4)</summary>
+    private void WarnOnLengthMismatch()
+    {
+        if (lengthWarned) return;
+        lengthWarned = true;
+
+        int buttonCount = suspectButtons != null ? suspectButtons.Length : 0;
+        if (buttonCount == 0) return;
+
+        List<string> mismatched = new List<string>();
+        if (suspectButtonLabels != null && suspectButtonLabels.Length != buttonCount)
+            mismatched.Add($"suspectButtonLabels {suspectButtonLabels.Length}");
+        if (suspectButtonIcons != null && suspectButtonIcons.Length != buttonCount)
+            mismatched.Add($"suspectButtonIcons {suspectButtonIcons.Length}");
+        if (subtitleTexts != null && subtitleTexts.Length != buttonCount)
+            mismatched.Add($"subtitleTexts {subtitleTexts.Length}");
+
+        if (mismatched.Count > 0)
+            Debug.LogWarning($"[SuspectNotebookTab] 목록 배열 길이가 버튼 {buttonCount} 개와 다릅니다: {string.Join(", ", mismatched)}. 있는 만큼만 채웁니다.", this);
     }
 
     private void WireButtons()
