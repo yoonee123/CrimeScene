@@ -45,6 +45,22 @@ role: S2
 
 **주의:** 이 스크립트는 `Assets/Jeong/Editor/` 에 두어 빌드에 들어가지 않게 한다. 씬을 저장하지 않는다(임시 오브젝트를 만들었다 지우기만 한다).
 
+### 3-1. 실측 보정 (2026-09-23 통합, 필수)
+
+첫 촬영에서 5장 모두 못 쓰는 사진(턱·머리카락 초근접)이 나왔다. 통합이 에디터에서 실측한 사실과 그 자리에서 검증한 수정이다. **아래 둘을 반영한다.**
+
+| 실측 | 값 |
+|---|---|
+| 용의자 모델 높이 | **4.65~5.08 m** (사람 1.7 m 의 2.7~3.0배). `lossyScale` 은 2.60, `beautiful` 만 81.90 |
+| 카메라→머리 표면 최단거리 | `director`·`reporter`·`screening` **0.000**(카메라가 머리 메시 안쪽), `swan` 0.008, `beautiful` 0.023 |
+| 휴머노이드 Head 본 | `director`·`screening` 은 **`Neck2`** 를 돌려준다(리그마다 다름) |
+| 용의자 5명의 위치 | **사실상 같은 좌표**(x −63.0~−63.1, z −26.7~−26.8) 에 겹쳐 서 있다 |
+
+1. **스케일 적응.** 고정 상수(0.6 m·0.8 m·near 0.05) 대신 `unitScale = bounds.size.y / 1.7f` 를 구해 **거리·near·far 를 모두 곱한다**: `거리 = CameraDistance * unitScale`, `near = 0.05f * unitScale`, `far = 거리 + BackDepth * unitScale`. 조준점은 `headPos + up * (0.10f * unitScale)` — `Neck2` 를 돌려주는 리그에서 프레임이 턱으로 내려가는 것을 함께 보정한다
+2. **대상 격리.** 찍는 동안 **다른 용의자의 `Renderer.enabled` 를 끄고**, `finally` 에서 원래 값으로 되돌린다. `SetActive` 가 아니라 `Renderer.enabled` 라야 씬이 더러워지지 않는다(통합 실측: 렌더 뒤 `disabled=0`, `sceneDirty=False`). **S3 가 낸 D3(머리 뒤 소품)는 실제로는 "같은 자리에 겹친 다른 용의자 4명" 이었다** — `BackDepth` 조정으로는 풀 수 없다(깊이로 분리되지 않는다)
+
+검증: 통합이 위 둘을 넣은 임시 렌더로 5장 모두 정면 얼굴을 얻었다(배경 단색, 다른 용의자 없음). 남은 것은 **`beautiful` 만 어둡다** — 조명은 이 둘을 반영한 뒤 `(보조 조명 강제)` 메뉴로 비교해 정한다.
+
 ## 4. 선택 창 슬롯 초상화 (`SuspectSelectRoundGate.cs` 수정)
 
 1. 인스펙터: `portraitImageName`(기본 `"Image"`), `portraitResourceFolder`(기본 `"SuspectPortraits"`), `hidePortraitWhenMissing`(기본 true)
