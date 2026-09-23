@@ -59,7 +59,20 @@ role: S2
 1. **스케일 적응.** 고정 상수(0.6 m·0.8 m·near 0.05) 대신 `unitScale = bounds.size.y / 1.7f` 를 구해 **거리·near·far 를 모두 곱한다**: `거리 = CameraDistance * unitScale`, `near = 0.05f * unitScale`, `far = 거리 + BackDepth * unitScale`. 조준점은 `headPos + up * (0.10f * unitScale)` — `Neck2` 를 돌려주는 리그에서 프레임이 턱으로 내려가는 것을 함께 보정한다
 2. **대상 격리.** 찍는 동안 **다른 용의자의 `Renderer.enabled` 를 끄고**, `finally` 에서 원래 값으로 되돌린다. `SetActive` 가 아니라 `Renderer.enabled` 라야 씬이 더러워지지 않는다(통합 실측: 렌더 뒤 `disabled=0`, `sceneDirty=False`). **S3 가 낸 D3(머리 뒤 소품)는 실제로는 "같은 자리에 겹친 다른 용의자 4명" 이었다** — `BackDepth` 조정으로는 풀 수 없다(깊이로 분리되지 않는다)
 
-검증: 통합이 위 둘을 넣은 임시 렌더로 5장 모두 정면 얼굴을 얻었다(배경 단색, 다른 용의자 없음). 남은 것은 **`beautiful` 만 어둡다** — 조명은 이 둘을 반영한 뒤 `(보조 조명 강제)` 메뉴로 비교해 정한다.
+검증: 통합이 위 둘을 넣은 임시 렌더로 5장 모두 정면 얼굴을 얻었다(배경 단색, 다른 용의자 없음). 재촬영 실측 배율은 director 2.74 · beautiful 2.77 · swan 2.88 · screening 2.91 · reporter 2.99.
+
+**조명: `(보조 조명 강제)` 메뉴를 쓴다** (2026-09-23 통합 비교). 씬 조명만으로는 5장 모두 어둡고 색이 죽는다(특히 `beautiful`). 다섯 장을 같은 조건으로 두는 편이 낫다.
+
+### 3-2. 조준점은 모델 top 기준 (2026-09-23, 미반영 — S2 후속)
+
+`headPos + 0.10 * unitScale` 규칙은 리그마다 Head 본 높이가 달라 재현이 안 된다. `beautiful` 만 Head 본이 머리 위쪽에 있어 조준점이 정수리에 가깝고 얼굴이 아래로 밀렸다.
+
+| id | (모델 top − 조준점) / 배율 |
+|---|---|
+| director 0.124 · reporter 0.116 · swan 0.105 · screening 0.136 | 비슷하다 |
+| **beautiful 0.064** | 혼자 튄다 |
+
+**규칙을 `aimY = bounds.max.y - 0.12f * unitScale` 로 바꾼다**(x·z 는 머리 본 그대로). 통합이 0.10/0.12/0.14 를 렌더해 비교해 0.12 를 골랐고, 잘 나온 넷은 거의 움직이지 않는다. 지금 저장소의 `beautiful.png` 는 통합이 이 규칙으로 따로 찍은 것이라, **도구를 고치기 전에는 메뉴를 다시 눌러도 재현되지 않는다.**
 
 ## 4. 선택 창 슬롯 초상화 (`SuspectSelectRoundGate.cs` 수정)
 
