@@ -61,3 +61,10 @@ ItemSlot 클릭 → ChatManager.SelectItemForAttack(name, id)  (해제: ClearSel
 - `POST /api/suspects/interrogate`(심문 버튼)는 이제 **아무것도 소비하지 않는다.** 다른 용의자 심문 중(잠금)이면 409 `SUSPECT_LOCKED` 가 오며 동작에는 영향이 없다
 - **선택 창 회색 처리**는 `Assets/Jeong` 의 `SuspectSelectRoundGate` 를 씬의 `SuspectUI` 루트에 덧붙여서 한다(`SuspectManager.cs`·프리팹 원본 무수정). **가정: 슬롯 i = `/api/suspects` 응답 i번째, `suspectEntrances` 도 같은 순서**(2026-09-18 통합에서 일치 확인). 한지호가 순서를 바꾸면 틀어진다 — 바꿀 때 알려 달라
 - 지목 UI(UNITY-71): 최소 지목이 쉬는 시간 화면에 먼저 들어갔다. 한지호 UI 는 `RoundBreakPanel.useExternalAccuseUI` 를 켜고 `onAccuseRequested` 에 연결해 대체한다. `GET /api/round` 의 `can_accuse` 로 버튼을 열고, 결과로 `GameFlowManager.RequestEnding(isKiller)` 를 부른다
+
+## 용의자 초상화·슬롯 정리 (2026-09-23, UNITY-222)
+
+- 슬롯 자식 `Image` 에 **초상화가 런타임에 들어간다**(`SuspectSelectRoundGate`, `Assets/Resources/SuspectPortraits/<suspect_id>.png`). 씬에서는 스프라이트를 비워 두고 크기만 179.78 정사각·`preserveAspect` 로 맞춰 뒀다. 라운드를 마친 용의자는 슬롯 전체(사진 포함)가 0.35 로 흐려진다
+- **`leave_Button` 은 씬 인스턴스 5개에서 꺼 뒀다**(사용자 결정). `Assets/Jiho/Prefabs/Suspect_Slot.prefab` 원본은 그대로다 — 프리팹을 다시 배치하면 버튼이 살아난다
+- 초상화는 에디터 도구로 다시 만들 수 있다: `CrimeScene/용의자 초상화 찍기 (보조 조명 강제)`. 씬 조명만 쓰는 기본 메뉴는 어둡다. 규칙은 `Specs/Suspect_Portraits_Notebook.md` 3-1·3-2
+- 수첩에도 용의자 탭이 생겼다(`SuspectNotebookTab`, `202_interrogation.md`). 내용은 서버 `profile`·`relations` 를 그대로 보여 주는 단계다 — 문구 다듬기는 나중
