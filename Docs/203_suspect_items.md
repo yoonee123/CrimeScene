@@ -68,3 +68,10 @@ ItemSlot 클릭 → ChatManager.SelectItemForAttack(name, id)  (해제: ClearSel
 - **`leave_Button` 은 씬 인스턴스 5개에서 꺼 뒀다**(사용자 결정). `Assets/Jiho/Prefabs/Suspect_Slot.prefab` 원본은 그대로다 — 프리팹을 다시 배치하면 버튼이 살아난다
 - 초상화는 에디터 도구로 다시 만들 수 있다: `CrimeScene/용의자 초상화 찍기 (보조 조명 강제)`. 씬 조명만 쓰는 기본 메뉴는 어둡다. 규칙은 `Specs/Suspect_Portraits_Notebook.md` 3-1·3-2
 - 수첩에도 용의자 탭이 생겼다(`SuspectNotebookTab`, `202_interrogation.md`). 내용은 서버 `profile`·`relations` 를 그대로 보여 주는 단계다 — 문구 다듬기는 나중
+
+## 아이템 창 미획득 필터 (2026-09-23, UNITY-226)
+
+- 2026-09-18 에 요청했던 "슬롯 필터"를 우리 쪽 덧붙임으로 해결했다: `InterUI/InterPanel/Itemch` 의 `ItemSlotAcquiredFilter`(`Assets/Jeong`). **`ItemInventoryManager`·`ItemSlot`·프리팹 원본은 그대로다.** 한지호가 `is_acquired` 를 직접 보게 되면 이 컴포넌트를 떼면 된다
+- 알아 둘 것 두 가지
+  - `ItemInventoryManager` 는 상시 활성인 `GameManager` 에 붙어 있어 `OnEnable` 이 **게임 시작 때 한 번만** 돈다. 창을 여닫을 때마다 도는 것은 `Itemch` 쪽이다
+  - 씬의 `ItemSlot` 23개는 `itemId` 가 옛 값 `fire extinguisher`(공백)로 직렬화돼 있다. 런타임에 `Setup` 이 덮어쓰므로 게임에는 영향이 없지만, **슬롯의 `itemId` 를 믿는 코드는 위험하다**(2026-09-23 실측)

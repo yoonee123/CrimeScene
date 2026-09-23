@@ -120,7 +120,7 @@ round 1 · interrogating ─(다섯 명 질문 0)→ round 1 · break ─(POST /
 | `GET /api/suspects/interrogate-count` | — | `{interrogations:[{suspect_id, chat_count}]}` | `SuspectManager` |
 | `GET /api/interrogation-log/:suspectId` | — | 인메모리 통계 로그 (대사 원문 없음) | 없음 |
 | `GET /api/inventory` | — | `{success, total_items, acquired_count, inventory:[...]}` — 항목마다 DB 필드 + **`is_acquired`(0/1, 2026-09-18)** | `ItemInventoryManager`, `RoomInventoryManager`, `EvidenceState` |
-| `POST /api/inventory/use` | `{item_id}` | `is_used_in_int = TRUE` | 없음 |
+| `POST /api/inventory/use` | `{item_id}` | `is_used_in_int = TRUE` | 없음(호출처 없음). **되돌리는 엔드포인트가 없다** — `POST /api/inventory/reset` 은 획득 목록만 비운다(2026-09-23 확인) |
 | **`POST /api/inventory/acquire`** | `{item_id}` | `{success, item_id(DB 표기), already, acquired_item_ids}`. 빈 값 400 `ITEM_ID_REQUIRED`, DB 에 없음 404 `ITEM_NOT_FOUND`, `is_takeable=0` 409 `NOT_TAKEABLE`, 이미 있으면 200 `already:true`(멱등). 대소문자 무시 | `EvidenceState.Acquire` (현장 획득) |
 | **`POST /api/inventory/reset`** | — | `{success, acquired_item_ids: []}` — 획득 목록만 비운다(DB `is_used_in_int` 는 그대로, ⚠ "다시 하기" 때 별도) | `EvidenceState.ResetAll` (다시 하기, 미연결) |
 | `GET /api/test-db` | — | `{db_time}` | 없음 |
