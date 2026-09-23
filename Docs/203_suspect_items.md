@@ -43,6 +43,7 @@ ItemSlot 클릭 → ChatManager.SelectItemForAttack(name, id)  (해제: ClearSel
 | L1 | `InputFieldEnterSubmit.cs` CP949 인코딩 | UTF-8 재저장 |
 | ~~**L5**~~ | **해소 (2026-09-23, PR #229).** 라벨을 66×53 으로 줄이고 왼쪽으로 옮겨 입력 칸을 덮지 않게 했다(Raycast Target 해제 대신 위치·크기 조정). 옛 기술: **(2026-09-18 사용자 실측) `Login.unity` 회원가입 패널의 라벨 `Text (TMP)`("아 이 디 : / 비밀번호 : / 닉네임 …", 200×50)이 형제 중 마지막이라 맨 위에 그려지고 Raycast Target 이 켜져 있어 `Input_Username` 위쪽 24px·`Input_Password` 아래쪽 21px 를 왼쪽 134px 폭만큼 덮는다. 두 칸은 오른쪽 끝 조금만 눌린다(닉네임 칸은 멀쩡)** | 그 라벨의 **Raycast Target 해제** (한지호). 로그인 기능 자체는 정상(실제 계정 로그인 → `Main_Scene` 로드 확인 2026-09-18) |
 | ~~**L6**~~ | **해소 (2026-09-23, PR #229).** `AuthManager.Update` 가 Tab/Shift+Tab 으로 `FindSelectableOnDown/Up` 을 `Select()` 한다. 패널을 열 때마다 첫 칸에 포커스가 간다(`FocusInputField`). 칸 순서는 씬 Navigation 설정을 따른다. 옛 기술: **(요청, 2026-09-18 사용자)** 로그인·회원가입 입력 칸에서 **Tab 키로 다음 칸으로 이동**이 안 된다. `StandaloneInputModule` 은 Tab 을 다루지 않으므로 스크립트가 필요하다 | 한지호: `Update` 에서 Tab 입력 시 `EventSystem.current.currentSelectedGameObject` 의 `Selectable.FindSelectableOnDown()`(Shift+Tab 은 `OnUp`) 을 `Select()` 하는 스크립트 하나를 `Login.unity` 에 붙인다. 입력 칸 순서는 각 `TMP_InputField` 의 Navigation 을 Explicit 으로 지정하면 확실하다. `InputFieldEnterSubmit` 옆에 두면 된다 |
+| **L7** | **(요청, 2026-09-23)** `Login.unity` 캔버스가 `Constant Pixel Size`·기준 800×600 이라 다른 해상도에서 화면이 어그러진다. 사용자가 로컬에서 `Scale With Screen Size`·1920×1080 으로 바꿔 봤고(그 변경은 통합 때 버렸다), **한지호에게 요청해 둔 상태** | 한지호: `Login.unity` 의 Canvas Scaler 를 `Scale With Screen Size`, 기준 해상도 1920×1080 으로 저장 |
 
 ## 5. 테스트 체크리스트
 
