@@ -27,7 +27,7 @@ role: S2
 
 1. **선택 창에서 미획득 증거 슬롯을 숨긴다**(비활성). 회색 처리가 아니라 **안 보이게** 한다 — 사용자 지시
 2. 한지호 코드는 고치지 않는다. `SuspectSelectRoundGate`(용의자 선택 창)와 같은 방식으로 **덧붙이는 컴포넌트**를 쓴다
-3. 판단 근거는 `EvidenceState`(이미 서버 `is_acquired` 를 들고 있다). 새 HTTP 호출을 만들지 않는다
+3. **판정 근거는 `EvidenceState` 하나다.** 다만 슬롯↔증거 매핑은 이 컴포넌트가 **`GET /api/inventory` 를 직접 한 번 받아** 만든다(응답 순서 = 슬롯 순서). 2026-09-23 실측: 씬의 `ItemSlot.itemId` 는 옛 값(`fire extinguisher`, 공백)으로 직렬화돼 있어 한지호 `Setup` 전에는 믿을 수 없다. 직접 받은 응답의 `is_acquired` 는 **쓰지 않는다**(근거가 둘이면 어긋난다)
 4. 서버의 `NOT_ACQUIRED` 거절과 안내 문구는 **그대로 둔다**(2차 방어)
 
 ## 3. `ItemSlotAcquiredFilter.cs` (신규, `Assets/Jeong/Scripts/`)
@@ -40,16 +40,16 @@ role: S2
 |---|---|
 | `inventoryManager` | 비면 같은 오브젝트 → 부모 순으로 찾는다 |
 | `hideUnacquired` (기본 true) | false 면 숨기지 않고 `Button.interactable` 만 끈다(시연 중 급할 때 되돌리는 스위치) |
-| `applyDelayFrames` (기본 1) | 한지호 쪽 바인딩이 끝난 뒤 적용하기 위한 지연(⚠ 제안값) |
+| `serverBaseUrl` | 매핑을 받을 주소. `ChatManager`·`RoundState`·`EvidenceState` 와 같은 값 |
 
 **동작**
 
 1. `OnEnable`(창이 열릴 때마다): 먼저 **지금 아는 값으로 한 번 적용**하고, `EvidenceState.Instance?.Refresh()` 를 부른다. `EvidenceState.OnChanged` 를 구독해 값이 오면 다시 적용한다. `OnDisable` 에서 구독 해제
-2. 적용: `inventoryManager.prePlacedSlots` 를 돌며 슬롯의 `itemId` 로 판단한다
+2. 적용: `inventoryManager.prePlacedSlots` 를 돌며 **자기가 받은 매핑(슬롯 i = 응답 i)** 으로 판단한다. 매핑을 한 번도 받지 못했으면 아무것도 건드리지 않는다
    - `itemId` 가 비어 있으면(아직 바인딩 전) **건드리지 않는다**
    - `EvidenceState` 가 없거나 `IsReady == false` 면 **아무것도 숨기지 않는다**(서버를 못 읽었는데 목록을 비우면 아무 증거도 못 낸다)
    - 획득했으면 슬롯을 켜고, 아니면 `hideUnacquired` 에 따라 슬롯 오브젝트를 끄거나 버튼만 잠근다
-3. 한지호 쪽은 창을 열 때마다 슬롯을 다시 `Setup` 한다. 그래서 **바인딩 직후에도 한 번 더 적용**해야 한다 — `applyDelayFrames` 만큼 기다렸다 적용하는 코루틴을 `OnEnable` 에서 함께 돌린다
+3. 프레임 지연은 두지 않는다(웹 응답을 프레임 수로 기다릴 수 없다). `OnEnable` 즉시 + 매핑 수신 + `EvidenceState.OnChanged` 세 시점에 적용한다
 4. 숨긴 슬롯이 **선택 상태였다면** 선택을 푼다: `ChatManager.ClearSelectedItem()` 을 부른다(공개 메서드). 잘못 선택한 채 창이 닫히는 것을 막는다
 5. 로그는 `[ItemSlotAcquiredFilter] 보임 N / 숨김 M` 한 줄만(창을 열 때마다 한 번)
 
@@ -60,7 +60,7 @@ role: S2
 
 ## 4. 통합 메모 (지시서로 옮길 것)
 
-1. `ItemSlotAcquiredFilter` 를 **창이 열릴 때 켜지는 오브젝트**(`ItemInventoryManager` 가 붙은 곳 또는 그 패널)에 붙인다. `OnEnable` 이 불려야 한다
+1. `ItemSlotAcquiredFilter` 를 **창이 열릴 때 켜지는 오브젝트**에 붙인다. **이 씬에서는 `InterUI/InterPanel/Itemch`**(2026-09-23 통합) — `ItemInventoryManager` 는 항상 켜진 `GameManager` 에 있어 `OnEnable` 이 게임 시작 때 한 번만 돌기 때문이다. `inventoryManager` 는 직접 연결한다
 2. Play 확인:
    - 현장에서 증거 3개만 줍고 심문 진입 → 아이템 창에 **그 3개만** 보인다
    - 보이는 증거를 제출 → 정상 판정(안내 문구 없음)
