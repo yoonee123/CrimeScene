@@ -208,3 +208,11 @@ class ItemData { string item_id; string room_id; string item_name; string desc_a
 - 지금 Pretendard 에는 **한글 11,172자 전체**가 4096 한 장(30pt)에 들어 있다. 한글은 더 넣을 것이 없다
 - 새 글자(특수 기호 등)가 필요하면: 같은 에셋에 글자를 더한 뒤 **다시 Static 으로 되돌리고, 폰트 에셋만 단독 커밋**한다. 다른 변경과 섞지 않는다
 - 그래도 폰트 에셋이 `git status` 에 뜨면 **커밋하지 말고 되돌린다**(누군가 Dynamic 으로 바꿔 놓았는지 확인)
+
+**무엇이 들어 있나 (2026-09-28 실측, `m_Unicode` 표 직접 대조)**
+
+- `PRETENDARD-BLACK SDF` 글리프 **11,712개**, `m_AtlasPopulationMode: 0`(Static). 한글 11,172자 + 영숫자·문장부호 + 기호.
+- 쓸 수 있는 기호(확인됨): `■ • ▶ ① ② ③ ④ → ↓ ※ · … “ ” ‘ ’ 「 」 ~`
+- **없는 문자(쓰면 네모 □): `─`(U+2500 괘선) · `〜`(U+301C 전각 물결) · `－`(U+FF0D 전각 하이픈).** 표나 구분선을 box-drawing 문자로 그리지 말고, **얇은 `Image`** 로 긋는다
+- **폴백은 구멍을 막아 주지 않는다.** `LiberationSans SDF - Fallback` 에는 글리프가 **1개**뿐이고 `TMP Settings` 의 전역 폴백 목록도 비어 있다. Pretendard 에 없는 문자는 그대로 네모로 나온다
+- Pretendard 는 **비례폭**이다. `=` 와 `-` 의 글자 폭이 달라 같은 개수를 찍어도 줄 길이가 어긋난다. 아스키 아트로 표를 맞추려 하지 말 것
