@@ -4,11 +4,12 @@ MonoImporter:
   externalObjects: {}
   serializedVersion: 2
   defaultReferences:
-  - dialogueText: {fileID: 1303765848916635450, guid: 46956d478542f4f018afbfd9795164df,
+  - dialogueText: {fileID: 1498221992461054588, guid: 7198bf010f77f4e6ca78a73a2215df28,
       type: 3}
-  - guideText: {fileID: 8751479172049747980, guid: 20e1890092ce54b42b8acc883764f004,
+  - guideText: {fileID: 4684859794820872803, guid: fcfee175ff114465089b5e052fa76072,
       type: 3}
-  - nextUI: {instanceID: 0}
+  - nextUI: {fileID: 3059714777124046935, guid: 01a2d030dce6540ad9153d062c2853a7,
+      type: 3}
   - playerObject: {instanceID: 0}
   - playerMovementScript: {instanceID: 0}
   executionOrder: 0

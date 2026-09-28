@@ -3,7 +3,12 @@ guid: a767c5b1a5a05478f8b228a91a800195
 MonoImporter:
   externalObjects: {}
   serializedVersion: 2
-  defaultReferences: []
+  defaultReferences:
+  - doorMesh: {instanceID: 0}
+  - interactText: {instanceID: 0}
+  - player: {instanceID: 0}
+  - interrogationRoomObject: {fileID: 1498221992461054588, guid: 7198bf010f77f4e6ca78a73a2215df28,
+      type: 3}
   executionOrder: 0
   icon: {instanceID: 0}
   userData: 
