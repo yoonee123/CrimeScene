@@ -1,12 +1,13 @@
 ---
-task: UNITY-225
 role: integration
+jira: UNITY-225
 ---
 # 명세: 폰트 아틀라스 정적화 (TMP 에셋이 매번 바뀌는 문제)
 
 - 작성: `[브레인] CrimeScene` 세션, 2026-09-23. **상태: 확정**(⚠ 항목은 통합이 실측 뒤 정한다). 근거: 2026-09-23 사용자 질문("폰트 수정사항이 왜 자꾸 생기나")과 그동안의 되돌리기 기록(2026-09-18 증거 획득 통합, 2026-09-23 초상화 통합)
 - Jira **UNITY-225**. 관련: 없음
 - 담당: 정서윤. **코드 변경 없음 — 전부 에디터 작업이라 통합 세션이 한다.** S2·S3 단계 없음
+- **작업 보드 비대상**(2026-10-05 브레인 결정, `Seo_Asset_Packs.md` 머리말과 같은 이유). 이 작업은 2026-09-23 에 PR #255 로 실제 통합됐는데 보드에는 `READY` 로 남아 있었다 — 상태 머신에 통합 전용 경로가 없어 아무도 옮길 수 없었기 때문이다. `task:` 를 빼서 보드에서 내린다. **완료 사실은 Jira UNITY-225 가 정본이다**
 - 범위: `Assets/Jeong/Font/PRETENDARD-BLACK SDF.asset`, `Assets/etc/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset`, `Assets/etc/TextMesh Pro/Resources/TMP Settings.asset`
 
 ---

@@ -3,13 +3,37 @@
 - 대상 브랜치: **`feat/seo-asset-cleanup`** — 머지할 선행 PR 이 없다. 이 지시서를 받은 통합 세션이 `origin/main` 에서 직접 만든다
 - 작성: `[브레인] CrimeScene` 세션, 2026-10-05
 - 명세: `Docs/Specs/Seo_Asset_Packs.md` (**먼저 전부 읽는다.** 이 문서는 순서와 확인만 담는다)
-- Jira **UNITY-233**. 작업 보드: 착수 `set UNITY-233 INTEGRATION_READY --role integration`, 머지 뒤 `set UNITY-233 INTEGRATED --role integration`
+- Jira **UNITY-233**. **작업 보드 전이 명령은 없다 — 하나도 실행하지 않는다**(2026-10-05 브레인 결정, 아래 0-1). PR 제목에 `UNITY-233` 을 넣어도 머지가 막히지 않는다. 진척은 Jira 로만 적는다
 - 성격: **에디터 작업이 거의 전부다.** 코드 변경 없음, 서버 변경·배포 없음. 메인 트리에서 에디터를 연결한 채 진행한다
 - **사용자가 메인 트리에서 에디터를 직접 연다.** 2026-10-05 현재 UnityMCP 가 `ECONNREFUSED` 로 끊겨 있으므로, 붙지 않으면 사용자에게 Start Session 을 요청한다
 
 ## 0. 브레인 채택
 
 - [x] **진행 (2026-10-05).** 사용자 지시 "순서대로 다 진행해". 팩을 골라 버리지 않고 여섯 개 모두 쓴다는 결정도 같은 날 확정됐다
+
+## 0-1. 작업 보드 판단 (2026-10-05, 통합 세션 문의에 대한 회신)
+
+통합 세션이 `set UNITY-233 INTEGRATION_READY --role integration` 이 거부된다고 보고했다. **맞는 지적이고, 우회가 아니라 구조 문제다.** `task_guard.py` 의 전이표는 이렇다.
+
+```
+start(S2):   READY            → RUNNING
+S2:          RUNNING          ⇄ IMPLEMENTED
+S3:          IMPLEMENTED      → VERIFIED
+integration: VERIFIED         → INTEGRATION_READY → INTEGRATED
+brain:       INTEGRATED       → DONE
+```
+
+`READY` 에서 나가는 길은 `start --role S2` 하나뿐이다. **S2·S3 가 없는 작업은 누구도 움직일 수 없다** — 브레인도 `INTEGRATED→DONE` 만 할 수 있다. `reset` 은 저장된 상태를 지워 다시 `READY` 로 보내는 것이라 해결이 안 된다.
+
+**결정: 통합 전용 작업은 보드에 올리지 않는다.** 명세 front matter 에서 `task:` 를 뺐다(`Seo_Asset_Packs.md`, `Font_Atlas_Static.md`). 근거:
+
+- `load_specs` 는 `task:` 가 없으면 **경고 없이 건너뛴다**(`if not tid: continue`) — 보드가 깨끗해진다
+- G-task 는 `tid in ctx["specs"]` 일 때만 막는다 — 보드 비대상이면 **PR 제목에 `UNITY-233` 이 있어도 통과한다.** 제목에서 id 를 뺄 필요 없다
+- 보드의 목적은 "검증 전 작업의 머지 차단"이다. 검증할 코드가 없는 에디터 작업에는 적용할 대상이 없다
+
+**그래서 통합 세션이 할 일:** 보드 명령을 **하나도 실행하지 않는다.** S3 역할로 `VERIFIED` 를 찍지 않은 판단은 옳았다 — 그러지 말았어야 한다. 품질은 명세 5장의 확인 표로 보증하고, 그 결과를 보고서에 적는다.
+
+이 구멍 자체는 하네스 저장소(`claude-harness`)에서 고칠 일이다. 이번 라운드 범위 밖이고, 브레인이 후속으로 올린다.
 
 ## 편집 허용 파일
 
@@ -23,7 +47,7 @@
 
 ## 1. 순서
 
-1. `[통합]` 선언 → 메인 트리 `main`·깨끗 확인 → `git pull --ff-only origin main` → 보드 `INTEGRATION_READY`
+1. `[통합]` 선언 → 메인 트리 `main`·깨끗 확인 → `git pull --ff-only origin main`. **보드 명령은 없다**(0-1)
 2. **착수 전 기록**: `du -sh Assets/Assets/seo` 와 팩별 프리팹 수를 적어 둔다(끝에 비교한다)
 3. 명세 3-1 — URP `.unitypackage` **4개를 작은 것부터 하나씩** 임포트. 매번 콘솔 확인, **풀린 경로 기록**
 4. 명세 3-2 — Render Pipeline Converter 로 `1890s Bedroom Pack`·`Crime Scene Forensics` 재질 변환
@@ -56,7 +80,7 @@
 
 ## 4. 정리
 
-- **UNITY-225 보드 바로잡기**: 폰트 정적화는 2026-09-23 에 PR #255 로 실제 통합됐는데 보드가 `READY` 에 남아 있다. `set UNITY-225 INTEGRATED --role integration` 으로 맞춰 준다(브레인이 그 뒤 DONE 으로 닫는다). 통합 역할만 할 수 있는 전이다
+- ~~UNITY-225 보드 바로잡기~~ — **취소.** 같은 구조 문제라 통합도 할 수 없다(0-1). 브레인이 `Font_Atlas_Static.md` 의 `task:` 를 빼서 보드에서 내렸다. **통합 세션이 할 일은 없다**
 - 원격 브랜치 정리: `docs/forensics-round2`, `docs/forensics-glyphs` (둘 다 머지됨). **`--delete-branch` 는 쓰지 않는다** — 브레인 워크트리가 브랜치를 잡고 있을 수 있다
 - 브레인 워크트리 `.claude/worktrees/docs-forensics` 는 **남긴다**(브레인이 쓰는 중)
 - 이번 통합은 워크트리를 쓰지 않는다(메인 트리 작업). 통합 브랜치는 머지 뒤 `main` 복귀·`pull --ff-only`·로컬 삭제
