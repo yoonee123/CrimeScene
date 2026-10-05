@@ -54,15 +54,25 @@ jira: UNITY-233
 
 3번(`G-Star`)이 제일 중요하다 — 이걸 임포트해야 비로소 프리팹이 생긴다. 지금은 0개다.
 
-4번을 임포트한 뒤 `seo/LeartesStudios/NewsRoom/HDRP/`(409 M, 추출본)를 지운다. 같은 모델의 HDRP 판이라 중복이다.
+**⚠ 정정 (2026-10-05 통합 실측).** 처음에는 4번을 임포트한 뒤 `NewsRoom/HDRP/` 를 지운다고 적었다. **그렇게 하면 팩이 통째로 사라진다.** URP 패키지의 에셋 guid 가 HDRP 추출본과 같아서 Unity 가 새 폴더에 풀지 않고 `HDRP/Art/` 안의 재질·셰이더그래프를 **제자리에서 URP 로 덮어썼다.** 실측: 프리팹 95개 전부 `HDRP/Art/Prefabs` 에 있고, 재질 121개 중 66개가 그 팩의 셰이더그래프(`S_Simple_Asset` 52·`S_EmissiveScreen` 14)를 가리킨다. 처리는 3-5 를 따른다.
 
 ### 3-2. Render Pipeline Converter
 
-`Window > Rendering > Render Pipeline Converter` → **Built-in to URP** → `Material Upgrade` 만 켠다.
+**프로젝트 전체를 도는 `Render Pipeline Converter` 를 쓰지 않는다.** 대신 재질을 골라 같은 업그레이더를 적용한다 — `Edit > Rendering > Materials > Convert Selected Built-in Materials to URP` (2026-10-05 통합 제안, 브레인 승인).
 
-- 대상: `1890s Bedroom Pack`(126개), `Crime Scene Forensics`(39개)
-- 3-1 에서 URP 로 바꾼 팩은 **다시 돌리지 않는다**(이미 URP 재질이다)
-- `Rendering Settings`·`Animation Clip` 변환은 켜지 않는다 — 프로젝트 전역 설정을 건드린다
+**이유 (실측):** 전체 변환기를 돌리면 **추적 중인 재질 3개**까지 바꾼다 — `Assets/Assets/Furniture_ges1/Sky/sky.mat`, `Assets/Assets/Interiors_A/materials/sky 1.mat`·`sky 2.mat`. 이 셋은 git 이 추적하는 파일이라 PR 에 섞이고, 그러면 "`.gitignore` 만 변경"(4-2)과 "담당 밖 파일이 PR 에 섞이면 안 된다"가 동시에 깨진다.
+
+대상은 **Built-in 셰이더를 가리키는 재질만** 고른다.
+
+| 팩 | 재질 | 비고 |
+|---|---|---|
+| `1890s Bedroom Pack` | 126 | URP 버전이 없는 팩 |
+| `Crime Scene Forensics` | 39 | URP 버전이 없는 팩 |
+| `Police Department` | **25** | `Textures/CriminalDoc/Materials`·`CriminalPhoto/Materials`. URP 패키지에 빠져 있어 프리팹 2개(`BoardA_Full` 등)가 분홍색이다 |
+
+Police Department 25개를 더하는 것은 2-1 의 "URP 로 바꾼 팩은 다시 돌리지 않는다"와 어긋나지 않는다. 그 문장은 **팩 전체를 다시 돌리지 말라**는 뜻이었고, 업그레이더는 Built-in 셰이더 재질만 바꾸므로 이미 URP 인 재질은 건드리지 않는다.
+
+`Rendering Settings`·`Animation Clip` 변환은 어느 경로로도 켜지 않는다 — 프로젝트 전역 설정을 건드린다.
 
 ### 3-3. 삭제 — 지금 지워도 되는 것
 
@@ -101,8 +111,30 @@ Police Department/Scenes/Police Department.unity
 3-1 이 끝나고 재질 확인(5장)까지 통과하면 지운다.
 
 - URP `.unitypackage` 4개 (980 M) — 임포트가 끝나면 설치 파일은 필요 없다
-- `seo/LeartesStudios/NewsRoom/HDRP/` (409 M)
 - `seo/OfficeAndPoliceStation/HDRP/` 폴더가 비면 폴더째
+- ~~`seo/LeartesStudios/NewsRoom/HDRP/`~~ — **지우지 않는다.** 3-1 ⚠ 와 3-5 참조
+
+## 3-5. NewsRoom 과 `seo` 밖에 풀린 것 (2026-10-05 통합 실측 뒤 추가)
+
+### NewsRoom — 폴더 이름이 내용과 반대다
+
+`HDRP/Art/` 가 **URP 로 덮어써진 팩 본체**다(프리팹 95·재질 121). 이름만 보고 지우는 사고를 막기 위해 옮긴다.
+
+1. 에디터에서 `NewsRoom/HDRP/Art` → **`NewsRoom/Art`** 로 이동한다. 에디터 이동이라 guid 가 유지되고, 전부 ignore 대상이라 git 비용은 0 이다
+2. 남은 `NewsRoom/HDRP/`(샘플 씬 `Scene/` 만 남는다)를 지운다 — 3-3 의 HDRP 샘플 씬 2개가 여기다
+3. `NewsRoom/Built-In/`·`NewsRoom/URP/`(각 `.unitypackage` 뿐)를 지운다
+4. **잔여 재질 55개**(`Art/Meshes/**/Materials/MI_*`)는 없는 HDRP Lit(guid `6e4ae406…`)을 가리켜 이미 깨져 있다. 쓰는 프리팹이 0 개이므로 지운다. **단 지우기 전에 프리팹뿐 아니라 남겨 둘 URP 샘플 씬까지 참조 0 임을 확인한다**
+5. 결과는 `NewsRoom/Art/` + `NewsRoom/Scene/` 두 개만 남는 모양이다
+
+### `seo` 밖에 풀린 것
+
+| 풀린 자리 | 처리 |
+|---|---|
+| `Assets/G-Star/OldOfficeInterior/` | 에디터로 `seo/G-Star/OldOfficeInterior/` 안으로 옮기고 빈 `Assets/G-Star` 삭제. **프리팹 0 → 93** |
+| `Assets/LeartesStudios/NewsRoom/Scene/` (URP 샘플 씬 2개·볼륨 프로필) | `seo/LeartesStudios/NewsRoom/Scene/` 으로 옮기고 빈 폴더 삭제. **씬은 남긴다** — 프레스룸은 우리가 실제로 만들 방이고 이 씬이 조립 예시다. 3-3 의 삭제 목록에 있는 NewsRoom 씬은 **HDRP 판**이라 모순이 아니다 |
+| `Assets/Settings/`·`Assets/Presets/`·`Assets/Readme.asset` | **삭제한다.** Police Department URP 패키지에 섞여 들어온 URP 템플릿 파일이다. `main` 에 추적 0 건이고 `git ls-tree` 에도 없어 이 임포트가 만든 것이 확실하다. **삭제 전에 `ProjectSettings/GraphicsSettings.asset` 과 `QualitySettings.asset` 이 이 에셋들을 가리키지 않는지 둘 다 확인한다** — 가리키는데 지우면 렌더링이 깨진다 |
+
+`Assets/Settings/`·`Assets/Presets/`·`Assets/Readme.asset` 삭제를 위해 **편집 허용 경로를 그만큼 넓힌다**(지시서 참조). 이것을 남겨 두면 5-6 확인(`git status` 가 `.gitignore` 만 보여준다)이 실패한다.
 
 ## 4. git
 

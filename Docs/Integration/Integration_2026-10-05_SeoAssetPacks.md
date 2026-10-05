@@ -35,9 +35,26 @@ brain:       INTEGRATED       → DONE
 
 이 구멍 자체는 하네스 저장소(`claude-harness`)에서 고칠 일이다. 이번 라운드 범위 밖이고, 브레인이 후속으로 올린다.
 
+## 0-2. 중간 보고 판단 (2026-10-05, URP 임포트 4건 뒤)
+
+통합 세션의 실측 보고에 대한 회신이다. **네 건 모두 통합 판단대로 간다.** 명세 3-1·3-2·3-4 를 고치고 3-5 를 새로 넣었다 — 먼저 `git pull --ff-only` 로 받아 읽는다.
+
+| # | 보고 | 판단 |
+|---|---|---|
+| 1 | `NewsRoom/HDRP/` 를 지우면 팩이 사라진다 | **맞다. 지우지 않는다.** 브레인이 직접 확인했다 — 프리팹 95개 전부 `HDRP/Art/Prefabs`, 재질 121개 중 66개가 팩 셰이더그래프(`S_Simple_Asset` 52·`S_EmissiveScreen` 14), 55개가 없는 HDRP Lit(`6e4ae406…`). **명세 3-4 가 틀렸고 고쳤다.** 처리는 3-5 |
+| 1-b | `HDRP/Art` → `Art` 로 이름을 바꿀까 | **바꾼다.** 이름이 내용과 반대라 다음에 또 같은 사고가 난다. 에디터 이동이라 guid 가 유지되고 전부 ignore 대상이라 git 비용 0 |
+| 1-c | 잔여 재질 55개(`MI_*`) | **지운다.** 이미 깨져 있고 쓰는 프리팹 0개. **단 남겨 둘 URP 샘플 씬까지 참조 0 임을 확인한 뒤** |
+| 2-a | G-Star 를 `seo` 안으로 이동 | **승인.** 프리팹 0 → 93 확인 |
+| 2-b | NewsRoom URP 샘플 씬 2개 | **남긴다.** 프레스룸은 실제로 만들 방이고 이 씬이 조립 예시다. 3-3 목록의 NewsRoom 씬은 HDRP 판이라 모순이 아니다 |
+| 2-c | `Assets/Settings/`·`Presets/`·`Readme.asset` | **지운다.** 브레인이 확인했다 — `main` 에 추적 0건, `git ls-tree` 에도 없다. 이 임포트가 만든 것이다. **`GraphicsSettings.asset` 과 `QualitySettings.asset` 둘 다** 참조 0 을 확인한 뒤 지운다. 편집 허용 경로를 넓혔다(아래) |
+| 3 | Police Department 잔여 Built-in 25개도 변환할까 | **포함한다.** 프리팹 2개가 분홍색인 실제 피해다. 업그레이더는 Built-in 셰이더 재질만 바꾸므로 이미 URP 인 재질은 건드리지 않는다 |
+| 4 | 전체 변환기 대신 선택 재질 변환 | **승인. 좋은 판단이다.** 브레인 실측으로 뒷받침된다 — 전체 변환기는 **추적 중인 재질 3개**(`Furniture_ges1/Sky/sky.mat`, `Interiors_A/materials/sky 1.mat`·`sky 2.mat`)를 바꿔 PR 에 섞는다 |
+
 ## 편집 허용 파일
 
 - `Assets/Assets/seo/**` — **에디터 Project 창으로만** 삭제·이동한다(`.unitypackage` 는 탐색기 삭제 허용)
+- `Assets/G-Star/`, `Assets/LeartesStudios/` — 이번 임포트가 만든 폴더. `seo` 안으로 옮긴 뒤 빈 폴더 삭제 (0-2 의 2-a·2-b)
+- `Assets/Settings/`, `Assets/Presets/`, `Assets/Readme.asset` — 이번 임포트가 만든 파일. **삭제만** 허용 (0-2 의 2-c). 추적 파일이 아니므로 PR 에 나타나지 않는다
 - `.gitignore` — 한 줄 추가
 - `Docs/Reviews/2026-10-05_Integration_SeoAssetPacks.md` (보고서 — 별도 docs PR)
 
