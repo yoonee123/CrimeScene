@@ -216,3 +216,17 @@ class ItemData { string item_id; string room_id; string item_name; string desc_a
 - **없는 문자(쓰면 네모 □): `─`(U+2500 괘선) · `〜`(U+301C 전각 물결) · `－`(U+FF0D 전각 하이픈).** 표나 구분선을 box-drawing 문자로 그리지 말고, **얇은 `Image`** 로 긋는다
 - **폴백은 구멍을 막아 주지 않는다.** `LiberationSans SDF - Fallback` 에는 글리프가 **1개**뿐이고 `TMP Settings` 의 전역 폴백 목록도 비어 있다. Pretendard 에 없는 문자는 그대로 네모로 나온다
 - Pretendard 는 **비례폭**이다. `=` 와 `-` 의 글자 폭이 달라 같은 개수를 찍어도 줄 길이가 어긋난다. 아스키 아트로 표를 맞추려 하지 말 것
+
+## 외부 에셋 팩 (2026-10-05, UNITY-233)
+
+**자리는 `Assets/Assets/` 다.** 기존 팩(`Chair`·`Decorate`·`Desk`·`Furniture_ges1`·`Interiors_A`·`Office Room Furniture`·`Resources`)은 git 이 추적하고, 2026-10-05 에 들어온 실습재료지원 팩 6종은 `Assets/Assets/seo/` 에 있다.
+
+- **`seo/` 는 git 에 올리지 않는다.** `.gitignore` 에 `/Assets/Assets/seo/` 와 `/Assets/Assets/seo.meta` 두 줄이 있다(폴더 `.meta` 가 따로 남아 두 줄이다). 정리 뒤에도 8.8 GB 라, 그대로 올리면 팀원 전원이 그만큼 클론한다
+- **배치가 끝난 뒤 쓰는 것만 올린다.** 에디터에서 배치한 오브젝트를 모두 선택 → `Edit > Select Dependencies` → 그 파일과 **각 `.meta` 를** `git add -f`. `.meta` 를 빠뜨리면 팀원 쪽에서 guid 가 새로 생겨 참조가 끊긴다. 프리팹만 올리면 빈 껍데기가 되므로 메시·재질·텍스처가 같이 가야 한다
+- 팩 6종은 **전부 URP 로 전환됐다**(프리팹 817개, 깨진 재질 0). 어떤 팩이 어떤 방에 쓸만한지는 `100_game_design.md` 4.1
+- `*.unitypackage` 는 이미 `.gitignore` 에 있다(75~76행). 압축파일은 애초에 커밋되지 않는다
+
+**교훈 둘 (2026-10-05 실측, `Reviews/2026-10-05_Integration_SeoAssetPacks.md`)**
+
+- **`.unitypackage` 는 guid 가 같으면 새 폴더에 풀지 않고 기존 경로를 덮어쓴다.** NewsRoom 의 URP 패키지는 `HDRP/Art/` 안의 재질·셰이더그래프를 제자리에서 URP 로 바꿨다. **폴더 이름으로 어느 판인지 판단하지 말 것** — 그걸 믿고 `HDRP/` 를 지우면 팩이 통째로 사라진다(명세가 실제로 그렇게 적혀 있었고 실행 전에 잡았다). 그래서 `HDRP/Art` 를 `Art` 로 옮겨 두었다
+- **재질 변환은 프로젝트 전체 `Render Pipeline Converter` 로 하지 않는다.** 전체 변환기는 추적 중인 재질 3개(`Furniture_ges1/Sky/sky.mat`, `Interiors_A/materials/sky 1.mat`·`sky 2.mat`)까지 바꿔 담당 밖 파일이 PR 에 섞인다. 재질을 골라 `Edit > Rendering > Materials > Convert Selected Built-in Materials to URP` 를 쓴다

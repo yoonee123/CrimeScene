@@ -171,7 +171,11 @@ Police Department/Scenes/Police Department.unity
 | 4 | 3-3 삭제 후 콘솔·Project 창 | Missing Script·Missing Prefab 경고 0 |
 | 5 | `Main_Scene` 을 열어 본다 | 기존 씬에 영향 없음. 콘솔 에러 0 |
 | 6 | `git status` | `Assets/Assets/seo/` 가 뜨지 않는다. `.gitignore` 만 변경으로 잡힌다 |
-| 7 | 용량 | `du -sh Assets/Assets/seo` 가 11 G → 8 G 안쪽 |
+| 7 | 용량 | ~~11 G → 8 G 안쪽~~ → **실측 8.8 G (2026-10-05 완료)**. 아래 참조 |
+
+**5-7 정정 (2026-10-05).** 처음 적은 8 G 기준은 `NewsRoom/HDRP/` 409 M 삭제를 전제했는데, 3-1 ⚠ 정정으로 본체(408 M)를 남겼고 G-Star 추출본 360 M 이 새로 생겼다. **기준이 틀렸고 결과가 맞다.**
+
+더 중요한 것은 **이 용량 목표 자체가 git 과 무관해졌다**는 점이다. 4-2 에서 `seo/` 를 폴더째 ignore 하기로 정한 순간, 삭제로 줄어드는 것은 **로컬 디스크와 에디터 임포트 시간**뿐이다. 남은 정리 후보(지운 샘플 씬의 라이트맵 데이터 `OfficeAndPoliceStation/Scenes` 166 M·`Police Department/Scenes` 199 M, 지우면 약 8.4 G)는 **급하지 않다** — 다음에 누가 에디터를 열고 있을 때 함께 치운다.
 
 ## 6. 경계 — 하지 않는 것
 

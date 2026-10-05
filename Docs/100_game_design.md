@@ -64,6 +64,19 @@
 - `room_id` 값은 DB `items.room_id` 그대로다. 옛 문서의 `room_waiting`·`room_room` 은 없어졌고 `room_stay`·`room_lodging`·`room_panel` 이 생겼다. 클라이언트 씬·프리팹의 `roomId` 도 이 다섯 값을 쓴다(2026-09-17 확인)
 - 표시명은 2026-09-18 현장 설계서(김서연) 브리핑 뒤 확정했다. **설계서의 증거 묶음 5개는 DB 와 정확히 같고 이름표만 엇갈려 있었다**(설계서 "심사 사무실" = DB `room_keep` 등). 이야기(비밀 사다리의 "18:40 짐 보관소에서 꽃병이 깨져 있었다", "짐 보관소에서 시신 발견")와 맞는 쪽이 DB 라 DB `room_id` 의 뜻을 따른다(`Specs/Evidence_Acquisition.md` 5장). ⚠ 김서연 확인 대기. 현장 모의 배치(UNITY-213)는 이 이름으로 `Main_Scene` 의 `Field` 루트에 들어간다
 
+**쓸 수 있는 방 에셋 (2026-10-05, UNITY-233 완료).** 실습재료지원 팩 6종이 `Assets/Assets/seo/` 에 있고 **전부 URP 로 전환됐다**(프리팹 817개, 깨진 재질 0). 모의 배치를 실물로 바꿀 때 여기서 고른다.
+
+| 쓸 곳 | 팩 | 프리팹 |
+|---|---|---|
+| 숙소 | `1890s Bedroom Pack` | 190 |
+| 심사 사무실 · 경찰서 | `OfficeAndPoliceStation` | 221 |
+| 짐 보관소 · 심문실 | `Police Department` | 148 (`Wall_Interrogation_Room` 텍스처 포함) |
+| 프레스룸 | `LeartesStudios/NewsRoom` | 95 (조립 예시 씬 `NewsRoom/Scene/URP_NewsRoom.unity`) |
+| 낡은 사무실 | `G-Star/OldOfficeInterior` | 93 |
+| 증거 · 감식 소품 | `Crime Scene Forensics` | 70 |
+
+**이 폴더는 git 에 올라가지 않는다**(`.gitignore`). 배치가 끝난 뒤 씬이 실제로 쓰는 에셋만 `git add -f` 로 올린다 — 자세한 규약은 `201_common.md` 외부 에셋 팩 절.
+
 ### 4.2 증거 23종 (`item_id` = 아이콘 파일명) — DB 기준 (2026-09-17)
 
 | room_id | item_id | 이름 (`item_name`) | 설명 요약 (`desc_after`) |
@@ -122,7 +135,7 @@
 | swan | dress, energy_drink, park_tb |
 
 
-### 4.2 DB 대조 결과 (2026-09-23)
+### 4.4 DB 대조 결과 (2026-09-23)
 
 한지호 DB 최신화 뒤 클라이언트·서버·문서를 실측 대조했다.
 
