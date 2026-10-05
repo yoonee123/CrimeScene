@@ -117,3 +117,7 @@ __pycache__/
 # EC2 배포 키 (Harness_Session_Rules.md 12-4 G10)
 *.pem
 *.ppk
+
+# 외부 에셋 팩 원본 (11 GB, UNITY-233). 씬이 쓰는 에셋만 배치 뒤 git add -f 로 올린다
+/Assets/Assets/seo/
+/Assets/Assets/seo.meta
