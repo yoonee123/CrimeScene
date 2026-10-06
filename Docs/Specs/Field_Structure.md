@@ -153,7 +153,7 @@ jira: UNITY-235
 | `room_panel` 심사 사무실 | `deposit`, `engagement`, `paparazzi` | 3 |
 | `room_press` 프레스룸 | `endorphin`, `hong_notebook`, `stocking` | 3 |
 
-합 23개. **UNITY-231 이 끝나면 25개가 된다** — 신규 `autopsy_report`·`phone_forensics` 는 현장에서 줍는 것이 아니므로(`is_takeable = 0`) **방에 두지 않는다.**
+합 23개. **UNITY-231 로 25개가 된다** — 신규 `autopsy_report`(부검 소견서)·`phone_forensics`(포렌식 보고서)도 **현장에서 줍는다**(2026-10-06 사용자 결정). 둘은 모두가 사건 윤곽을 잡게 하는 기본 단서라 **숨기지 않고 아주 쉽게 얻게** 둔다. 어느 방(또는 복도)에 둘지는 DB `room_id` 가 정해지면 이 표에 더한다 ⚠
 
 이 표가 팀원이 `itemId` 를 적을 때 보는 정본이다. **옮겨 적지 말고 이 문서를 보게 한다** — 두 곳에 적으면 한쪽이 틀린다.
 
@@ -161,7 +161,7 @@ jira: UNITY-235
 
 **현장에서 다 주울 수 있으면 게임이 쉬워진다. 약 10개만 얻게 한다.**
 
-현장에서 줍는 증거는 **23개**다(`is_takeable = 1` 전부, 2026-10-06 실측). UNITY-231 로 25개가 되지만 새로 드는 둘(`autopsy_report`·`phone_forensics`)은 2라운드 자동 지급이라 현장 대상이 아니다.
+현장에서 줍는 증거는 **23개**다(`is_takeable = 1` 전부, 2026-10-06 실측). UNITY-231 로 25개가 된다. 새로 드는 둘(`autopsy_report`·`phone_forensics`)은 **노출해서 거의 공짜로** 얻게 하므로, 나머지 23개 중 약 10개라는 목표는 그대로다(합치면 약 12개).
 
 ### 누가 무엇을 정하나 (2026-10-06 사용자 정정)
 
