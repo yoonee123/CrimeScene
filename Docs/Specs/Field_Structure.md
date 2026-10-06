@@ -122,6 +122,8 @@ jira: UNITY-235
 - 겉모습은 자유다 — 임시 메시를 지우고 가구 메시를 자식으로 넣으면 된다
 - **트리거 콜라이더는 남긴다.** 지우면 `[EvidencePickup] 콜라이더가 없습니다` 에러가 나고 획득이 안 된다. 크기는 조절해도 된다
 - `promptUI`·`player` 필드는 **비워 둔다.** 런타임에 알아서 찾는다(9장)
+- **조작할 가구는 `Batching Static` 을 끈다**(`Lightmap Static` 은 켜도 된다). 켜 두면 윤곽선이 배치 전체를 단색으로 덮는다 — `Field_Interaction.md` 5-2
+- **개인 테스트 씬에서는 "[E] …" 안내가 뜨지 않는다.** 안내 UI 가 `Main_Scene` 에 있어서다. 고장이 아니고 `E` 는 그대로 먹는다
 - 다른 방의 증거를 가져오지 않는다 — 어느 방에 무엇이 있는지는 DB `room_id` 가 정본이다(6장)
 
 ## 6. 방별 증거 (DB `room_id` 정본)
@@ -218,7 +220,9 @@ jira: UNITY-235
 | `room_stay` 대기실 | `OfficeAndPoliceStation` + `Crime Scene Forensics` | 분장 공간이라 전용 팩이 없다 |
 | `room_lodging` 숙소 | `1890s Bedroom Pack` | **⚠2** 1890년대 침실이다. 현대 미인대회 숙소와 양식이 안 맞는다 |
 
-## 9. 코드 보완 1건 — `EvidencePickup.promptUI` 폴백
+## 9. 코드 보완 1건 — `EvidencePickup.promptUI` 폴백 (**해결됨**)
+
+> **2026-10-06 해결.** UNITY-236 에 흡수해 구현·검증까지 끝났다(PR #284, S3 통과). 아래는 왜 필요했는지의 기록이다. 새 안내 창구는 `FieldPrompt` 이고 설계는 `Field_Interaction.md` 4장이다.
 
 **방을 별도 프리팹으로 쪼개면 지금 코드로는 "[E] 조사하기" 안내가 안 뜬다.**
 
