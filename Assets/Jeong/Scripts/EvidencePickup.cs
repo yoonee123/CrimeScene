@@ -52,7 +52,7 @@ public class EvidencePickup : MonoBehaviour
 
     private void Awake()
     {
-        triggerCollider = GetComponent<Collider>();
+        triggerCollider = ResolveTriggerCollider();
         if (triggerCollider == null)
         {
             Debug.LogError($"[EvidencePickup] {name}: 콜라이더가 없습니다. 트리거 콜라이더가 필요합니다.");
@@ -254,6 +254,24 @@ public class EvidencePickup : MonoBehaviour
         Transform target = ResolvePlayer();
         playerController = target != null ? target.GetComponentInParent<PlayerController>() : null;
         return playerController;
+    }
+
+    // 증거를 올려 둔 가구처럼 막는 콜라이더가 함께 붙을 수 있으므로
+    // 첫 콜라이더가 아니라 isTrigger 인 것을 골라야 한다 (통합 발견 N-1).
+    // 트리거가 하나도 없으면 전과 같이 첫 콜라이더를 들고 Awake 가 같은 경고를 낸다.
+    private Collider ResolveTriggerCollider()
+    {
+        Collider[] colliders = GetComponents<Collider>();
+
+        Collider fallback = null;
+        foreach (Collider candidate in colliders)
+        {
+            if (candidate == null) continue;
+            if (candidate.isTrigger) return candidate;
+            if (fallback == null) fallback = candidate;
+        }
+
+        return fallback;
     }
 
     private bool IsPlayerInsideTrigger()
