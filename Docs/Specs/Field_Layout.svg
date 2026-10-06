@@ -1,6 +1,6 @@
 <svg width="680" height="523" viewBox="0 0 680 523" role="img" xmlns="http://www.w3.org/2000/svg">
-<title>현장 구조 틀 평면도 — 복도 하나와 방 다섯 개</title>
-<desc>복도 36 × 4 m 를 가운데 두고 북쪽에 대기실·짐 보관소·숙소, 남쪽에 심사 사무실·프레스룸이 붙는다. 방은 모두 10 × 8 m 이고 문 폭은 1.6 m 다. 플레이어는 복도 서쪽 끝에서 시작해 동쪽을 본다. 축척 1 m = 16 px.</desc>
+<title>현장 구조 틀 평면도 — 복도 하나와 방 다섯 개 (치수 확정)</title>
+<desc>복도 36 × 4 m 를 가운데 두고 북쪽에 대기실·짐 보관소·숙소, 남쪽에 심사 사무실·프레스룸이 붙는다. 방은 모두 12 × 8 m, 천장 3 m 이고 문 통로는 0.95 m 다. 북쪽 세 방이 복도 길이에 빈틈 없이 맞는다. 플레이어는 복도 서쪽 끝에서 시작해 동쪽을 본다. 축척 1 m = 16 px.</desc>
 <style>
   text { font-family: "Segoe UI", "Malgun Gothic", system-ui, sans-serif; }
   .th { font-size: 14px; font-weight: 500; fill: #2B2724; }
@@ -11,19 +11,19 @@
 
 <rect x="0" y="0" width="680" height="523" fill="#FBFAF8"/>
 
-<rect class="room" x="68" y="40" width="160" height="128" rx="4" fill="#FBF0D9" stroke="#D9C89E"/>
+<rect class="room" x="52" y="40" width="192" height="128" rx="4" fill="#FBF0D9" stroke="#D9C89E"/>
 <text class="th" x="148" y="74" text-anchor="middle">대기실</text>
 <text class="ts" x="148" y="94" text-anchor="middle">room_stay</text>
 <text class="ts" x="148" y="118" text-anchor="middle">증거 5개</text>
 <text class="ts" x="148" y="138" text-anchor="middle">Office&amp;Police</text>
 
-<rect class="room" x="260" y="40" width="160" height="128" rx="4" fill="#FAE3DF" stroke="#DEAFA6"/>
+<rect class="room" x="244" y="40" width="192" height="128" rx="4" fill="#FAE3DF" stroke="#DEAFA6"/>
 <text class="th" x="340" y="74" text-anchor="middle">짐 보관소</text>
 <text class="ts" x="340" y="94" text-anchor="middle">room_keep · 범행 현장</text>
 <text class="ts" x="340" y="118" text-anchor="middle">증거 6개</text>
 <text class="ts" x="340" y="138" text-anchor="middle">Police Department</text>
 
-<rect class="room" x="452" y="40" width="160" height="128" rx="4" fill="#EFE6F7" stroke="#C3B0D8"/>
+<rect class="room" x="436" y="40" width="192" height="128" rx="4" fill="#EFE6F7" stroke="#C3B0D8"/>
 <text class="th" x="532" y="74" text-anchor="middle">숙소</text>
 <text class="ts" x="532" y="94" text-anchor="middle">room_lodging</text>
 <text class="ts" x="532" y="118" text-anchor="middle">증거 6개</text>
@@ -33,32 +33,32 @@
 <text class="th" x="340" y="194" text-anchor="middle">복도</text>
 <text class="ts" x="340" y="212" text-anchor="middle">36 × 4 m</text>
 
-<rect class="room" x="164" y="232" width="160" height="128" rx="4" fill="#E2ECF8" stroke="#A9C2DE"/>
+<rect class="room" x="148" y="232" width="192" height="128" rx="4" fill="#E2ECF8" stroke="#A9C2DE"/>
 <text class="th" x="244" y="266" text-anchor="middle">심사 사무실</text>
 <text class="ts" x="244" y="286" text-anchor="middle">room_panel</text>
 <text class="ts" x="244" y="310" text-anchor="middle">증거 3개</text>
 <text class="ts" x="244" y="330" text-anchor="middle">G-Star OldOffice</text>
 
-<rect class="room" x="356" y="232" width="160" height="128" rx="4" fill="#DEF0EE" stroke="#A4CCC6"/>
+<rect class="room" x="340" y="232" width="192" height="128" rx="4" fill="#DEF0EE" stroke="#A4CCC6"/>
 <text class="th" x="436" y="266" text-anchor="middle">프레스룸</text>
 <text class="ts" x="436" y="286" text-anchor="middle">room_press</text>
 <text class="ts" x="436" y="310" text-anchor="middle">증거 3개</text>
 <text class="ts" x="436" y="330" text-anchor="middle">NewsRoom</text>
 
-<line class="door" x1="135" y1="168" x2="161" y2="168"/>
-<line class="door" x1="327" y1="168" x2="353" y2="168"/>
-<line class="door" x1="519" y1="168" x2="545" y2="168"/>
-<line class="door" x1="231" y1="232" x2="257" y2="232"/>
-<line class="door" x1="423" y1="232" x2="449" y2="232"/>
+<line class="door" x1="141" y1="168" x2="156" y2="168"/>
+<line class="door" x1="333" y1="168" x2="348" y2="168"/>
+<line class="door" x1="525" y1="168" x2="540" y2="168"/>
+<line class="door" x1="237" y1="232" x2="252" y2="232"/>
+<line class="door" x1="429" y1="232" x2="444" y2="232"/>
 
 <circle cx="84" cy="200" r="6" fill="#C2410C"/>
 <path d="M96 200 L124 200" stroke="#C2410C" stroke-width="1.5" fill="none"/>
 <path d="M118 195 L124 200 L118 205" stroke="#C2410C" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 
 <rect class="legend" x="40" y="385" width="600" height="118" rx="4" fill="none" stroke="#D6D0C7"/>
-<text class="th" x="56" y="408">현장 구조 틀 — 복도 1개 + 방 5개 (2026-10-06 확정)</text>
-<text class="ts" x="56" y="430">시작 ● 복도 서쪽 끝 · 문 폭 1.6 m · 천장 3 m · 방 10 × 8 m · 축척 1 m = 16 px</text>
-<text class="ts" x="56" y="448">걷기만 약 60초 — 다섯 방 순회 182 m ÷ 3.0 m/s · 제한 시간 제안 150초</text>
-<text class="ts" x="56" y="466">증거 수는 DB room_id 기준 · 무엇을 어디에 숨길지는 방을 맡은 팀원이 정한다</text>
-<text class="ts" x="56" y="484">숙소에 진범 결정적 증거 4개가 몰려 있다 — 숙소 담당은 전부 깊이 숨기지 않는다</text>
+<text class="th" x="56" y="408">현장 구조 틀 — 복도 1개 + 방 5개 (2026-10-06 실측 확정)</text>
+<text class="ts" x="56" y="430">방 12 × 8 × 3 m · 문 통로 0.95 × 2.3 · 시작 ● 복도 서쪽 끝 · 축척 1 m = 16 px</text>
+<text class="ts" x="56" y="448">북쪽 세 방이 복도 36 m 에 빈틈 없이 맞는다 (12 × 3). 남쪽 두 방은 가운데 붙는다</text>
+<text class="ts" x="56" y="466">걷기만 약 60초 — 다섯 방 순회 182 m ÷ 3.0 m/s · 제한 시간 제안 150초</text>
+<text class="ts" x="56" y="484">증거 수는 DB room_id 기준 · 무엇을 어디에 숨길지는 방을 맡은 팀원이 정한다</text>
 </svg>
