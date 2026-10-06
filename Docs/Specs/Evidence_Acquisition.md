@@ -88,6 +88,8 @@ public class EvidenceState : MonoBehaviour {
 
 ### 4-2. `EvidencePickup` (현장의 증거 오브젝트마다 1개)
 
+> **2026-10-06 변경 (UNITY-236).** 안내는 `promptUI` 를 직접 켜는 대신 **`FieldPrompt` 를 거친다**(`promptText` 로 문구를 준다). `promptUI` 필드는 `FieldPrompt` 가 없을 때의 폴백으로 남아 있다. 획득 로직은 그대로다.
+
 ```csharp
 public class EvidencePickup : MonoBehaviour {
     [SerializeField] string itemId;            // DB item_id. 비면 오브젝트 이름을 쓴다
@@ -104,6 +106,10 @@ public class EvidencePickup : MonoBehaviour {
 - 프롬프트 문구는 `promptUI` 안의 텍스트가 정한다(스크립트가 문자열을 만들지 않는다)
 
 ### 4-3. `EvidenceToast` (씬에 1개, 안내 텍스트)
+
+> **2026-10-06 규칙 변경 (UNITY-236).** `SyncPickups` 가 **처음부터 꺼져 있던 증거를 켜지 않는다.** `Awake` 에서 각 `EvidencePickup` 의 초기 활성 상태를 기록해 두고, 기록에 있는 것(= 가구 안에 숨긴 증거)은 동기화에서 건너뛴다. 켜는 일은 `FieldInteractable` 만 한다.
+>
+> 그전에는 `shouldBeActive = !(acquired && HideWhenAcquired)` 라 **안 주운 증거를 무조건 켰다.** 숨긴 증거가 시작 몇 프레임 뒤 저절로 드러나 숨기는 기능 자체가 서지 않았다. 획득한 것을 숨기는 쪽은 그대로다. 설계는 `Field_Interaction.md` 3-1·6장.
 
 ```csharp
 public class EvidenceToast : MonoBehaviour {
