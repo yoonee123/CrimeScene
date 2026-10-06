@@ -32,6 +32,7 @@ public class FieldOutlineSet
     /// root 아래의 MeshRenderer 마다 윤곽선 자식을 만든다. 처음에는 모두 꺼 둔다.
     /// material 이 null 이면 아무 것도 만들지 않고 조용히 돌아간다 (수동 확인 18번).
     /// SkinnedMeshRenderer 는 MeshRenderer 를 상속하지 않으므로 애초에 걸리지 않는다.
+    /// 정적 배칭에 들어간 렌더러도 건너뛴다 (Field_Interaction_Hardening.md 2장).
     /// </summary>
     public void Build(Transform root, Material material)
     {
@@ -42,6 +43,11 @@ public class FieldOutlineSet
         foreach (MeshRenderer renderer in renderers)
         {
             if (renderer == null) continue;
+
+            // 정적 배칭된 렌더러는 sharedMesh 가 그 배치의 통합 메시로 바뀐다.
+            // 그것을 복제하면 엉뚱한 자리에 단색 덩어리가 생기므로 윤곽선만 건너뛴다.
+            // 상호작용은 그대로 동작한다 (Field_Interaction_Hardening.md 2장).
+            if (renderer.isPartOfStaticBatch) continue;
 
             MeshFilter filter = renderer.GetComponent<MeshFilter>();
             if (filter == null || filter.sharedMesh == null) continue;
@@ -153,7 +159,7 @@ public class FieldInteractable : MonoBehaviour
 
     private void Awake()
     {
-        triggerCollider = GetComponent<Collider>();
+        triggerCollider = ResolveTriggerCollider();
         if (triggerCollider == null)
         {
             Debug.LogError($"[FieldInteractable] {name}: 콜라이더가 없습니다. 트리거 콜라이더가 필요합니다.");
@@ -388,6 +394,24 @@ public class FieldInteractable : MonoBehaviour
         Transform target = ResolvePlayer();
         playerController = target != null ? target.GetComponentInParent<PlayerController>() : null;
         return playerController;
+    }
+
+    // 가구에는 플레이어를 막는 콜라이더와 트리거 콜라이더가 함께 붙는 것이 표준이므로
+    // (Field_Structure.md 5장) 첫 콜라이더가 아니라 isTrigger 인 것을 골라야 한다 (통합 발견 N-1).
+    // 트리거가 하나도 없으면 전과 같이 첫 콜라이더를 들고 Awake 가 같은 경고를 낸다.
+    private Collider ResolveTriggerCollider()
+    {
+        Collider[] colliders = GetComponents<Collider>();
+
+        Collider fallback = null;
+        foreach (Collider candidate in colliders)
+        {
+            if (candidate == null) continue;
+            if (candidate.isTrigger) return candidate;
+            if (fallback == null) fallback = candidate;
+        }
+
+        return fallback;
     }
 
     private bool IsPlayerInsideTrigger()
