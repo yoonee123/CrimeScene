@@ -12,7 +12,10 @@ public class EvidencePickup : MonoBehaviour
     [SerializeField] private string itemId;
 
     [Header("안내")]
-    [Tooltip("\"[E] 조사하기\" 안내 오브젝트. 여러 증거가 하나를 공유해도 된다 (Inter_Trigger 와 같은 방식)")]
+    [Tooltip("안내 문구. FieldPrompt 가 키 안내를 앞에 붙인다. 예: \"조사하기\", \"서류를 집는다\"")]
+    [SerializeField] private string promptText = "조사하기";
+
+    [Tooltip("FieldPrompt 가 없는 씬의 폴백 안내 오브젝트 (Field_Interaction.md 6-3). FieldPrompt 가 있으면 쓰지 않으므로 비워 둔다")]
     [SerializeField] private GameObject promptUI;
 
     [Tooltip("획득하면 이 오브젝트를 비활성화한다")]
@@ -20,6 +23,16 @@ public class EvidencePickup : MonoBehaviour
 
     [Header("플레이어 (비어 있으면 Player 태그로 탐색)")]
     [SerializeField] private Transform player;
+
+    [Header("윤곽선 힌트 (명세 5-2) — 기본 꺼짐")]
+    [Tooltip("증거는 숨어 있는 것이 핵심이라 기본으로 끈다. 바닥에 그냥 둔 증거를 눈에 띄게 하고 싶을 때만 켠다")]
+    [SerializeField] private bool highlight = false;
+
+    [Tooltip("윤곽선이 켜지는 거리(m). 명세 10장 제안값 4")]
+    [SerializeField] private float highlightRadius = 4f;
+
+    [Tooltip("FieldOutline 머티리얼. 비면 Resources/FieldOutline 을 찾는다. 둘 다 없으면 윤곽선만 없고 나머지는 정상 동작한다")]
+    [SerializeField] private Material outlineMaterial;
 
     /// <summary>이 증거의 item_id (비어 있으면 오브젝트 이름)</summary>
     public string ItemId => string.IsNullOrWhiteSpace(itemId) ? gameObject.name : itemId.Trim();
@@ -35,6 +48,7 @@ public class EvidencePickup : MonoBehaviour
     private bool subscribed;
     private Collider triggerCollider;
     private PlayerController playerController;
+    private readonly FieldOutlineSet outlineSet = new FieldOutlineSet();
 
     private void Awake()
     {
@@ -47,6 +61,9 @@ public class EvidencePickup : MonoBehaviour
         {
             Debug.LogWarning($"[EvidencePickup] {name}: 콜라이더가 isTrigger 가 아닙니다. 진입/이탈 판정이 되지 않습니다.");
         }
+
+        // 윤곽선 자식은 런타임에만 만든다 (명세 5-2). 기본은 꺼짐이라 보통 아무 일도 하지 않는다
+        if (highlight) outlineSet.Build(transform, ResolveOutlineMaterial());
     }
 
     private void OnEnable()
@@ -63,6 +80,7 @@ public class EvidencePickup : MonoBehaviour
         // 내가 안내를 띄운 상태였을 때만 끈다 (공유 promptUI 를 다른 증거가 쓰고 있을 수 있다)
         if (playerInside) SetPromptVisible(false);
         playerInside = false;
+        outlineSet.SetVisible(false);
         Unsubscribe();
     }
 
@@ -84,6 +102,8 @@ public class EvidencePickup : MonoBehaviour
     {
         // EvidenceState 가 나중에 깨어난 경우를 위한 지연 구독
         if (!subscribed) TrySubscribe();
+
+        UpdateHighlight();
 
         if (!playerInside || requesting || !Input.GetKeyDown(KeyCode.E)) return;
 
@@ -169,11 +189,55 @@ public class EvidencePickup : MonoBehaviour
     }
 
     // ---------------------------------------------------------------
+    // 윤곽선 힌트 (명세 5-2) — 기본 꺼짐이라 highlight 를 켠 증거에만 돈다
+    // ---------------------------------------------------------------
+
+    private void UpdateHighlight()
+    {
+        if (!highlight || outlineSet.Count == 0) return;
+
+        // 이미 주운 증거는 빛나지 않는다 (hideWhenAcquired 가 false 인 경우)
+        if (IsAcquired)
+        {
+            outlineSet.SetVisible(false);
+            return;
+        }
+
+        Transform target = ResolvePlayer();
+        if (target == null)
+        {
+            outlineSet.SetVisible(false);
+            return;
+        }
+
+        // 제곱 거리로 비교한다 (제곱근을 피한다)
+        float sqrDistance = (target.position - transform.position).sqrMagnitude;
+        outlineSet.SetVisible(sqrDistance <= highlightRadius * highlightRadius);
+    }
+
+    // 인스펙터 연결이 없으면 Resources/FieldOutline 을 찾는다. 둘 다 없으면 null 이고 윤곽선만 생기지 않는다.
+    private Material ResolveOutlineMaterial()
+    {
+        if (outlineMaterial != null) return outlineMaterial;
+        return Resources.Load<Material>("FieldOutline");
+    }
+
+    // ---------------------------------------------------------------
     // 안내·플레이어
     // ---------------------------------------------------------------
 
+    // 안내는 공용 창구(FieldPrompt)를 거친다. 주인 추적 덕에 트리거가 겹쳐도 서로의 안내를 지우지 않는다.
+    // FieldPrompt 가 없는 씬(모의본 Field_Mock 등)에서는 지금까지처럼 promptUI 를 직접 켜고 끈다 (Field_Interaction.md 6-3).
     private void SetPromptVisible(bool visible)
     {
+        FieldPrompt prompt = FieldPrompt.Instance;
+        if (prompt != null)
+        {
+            if (visible) prompt.Show(this, promptText);
+            else prompt.Hide(this);
+            return;
+        }
+
         if (promptUI != null) promptUI.SetActive(visible);
     }
 
