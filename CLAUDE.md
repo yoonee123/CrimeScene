@@ -64,6 +64,7 @@ Claude 가 머지하는 PR 은 **`Assets/Jeong/`, `Server/`, `Docs/`, `CLAUDE.md
 | 팀원이 다른 CLI 로 작업할 때 | `Docs/Harness/Teammate_CLI_Guide.md` |
 | 하네스 설계 정본 (원칙·deny·훅·구멍) | 하네스 저장소의 `Docs/Harness/Harness_Thin.md` |
 | **Jira 티켓 서식·필드 관례·에픽 목록** | **`Docs/Jira_Ticket_Format.md`** |
+| **팀원이 현장 에셋을 받아 설치하는 법** | **`Docs/Teammate_Field_Assets.md`** |
 | 모듈 구현 명세 (S2 입력) | `Docs/Specs/` |
 | 통합 지시 (통합 세션 입력) | `Docs/Integration/` |
 | 검증·구현 보고 | `Docs/Reviews/` |
