@@ -10,7 +10,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 쉬는 시간·대화 기록 화면 + 최소 지목 화면 (Docs/Specs/Interrogation_Rounds.md 4-3·4-4)
-/// + "처음부터 다시 하기" 버튼과 확인 화면 (Docs/Specs/Game_Restart_Button.md 4장).
+/// + "처음부터 다시 하기" 버튼과 확인 화면 (Docs/Specs/Game_Restart_Button.md 4장)
+/// + 국과수 감정 알림 한 줄과 새로 열린 단서 목록 (Docs/Specs/Forensics_Round2.md 5-2). 플레이어가 고르는 것은 없다 — 버튼은 늘지 않는다.
 /// 오브젝트는 통합이 만들고 이 스크립트는 참조만 받는다. 버튼 OnClick 은 이 스크립트가 Awake 에서 붙인다 (인스펙터 OnClick 에 따로 넣지 않는다).
 /// 이 컴포넌트는 항상 켜져 있는 오브젝트(심문실 구역 Canvas 아래)에 붙이고, panel 은 그 자식으로 둔다 — panel 에 붙이면 닫힌 동안 L 키·상시 표시가 돌지 않는다.
 /// 긴장도·심박수·누설 여부는 표시하지 않는다. 진범 ID 는 클라이언트에 두지 않는다 (정답은 /api/accuse 응답으로만 안다).
@@ -82,6 +83,20 @@ public class RoundBreakPanel : MonoBehaviour
     [Tooltip("비어 있으면 씬에서 찾는다")]
     [SerializeField] private GameRestart gameRestart;
 
+    [Header("국과수 감정 (Forensics_Round2.md 5-2)")]
+    [Tooltip("알림 한 줄. 감정이 끝난 뒤에만 보인다")]
+    [SerializeField] private TMP_Text forensicsNoticeText;
+    [Tooltip("단서 목록 줄을 담을 부모 (VerticalLayoutGroup 권장)")]
+    [SerializeField] private Transform forensicsListRoot;
+    [Tooltip("단서 한 줄 템플릿. 자식 TMP_Text 에 '이름 — 요약' 이 들어간다. 씬에서 꺼 둔다(복제해서 쓴다)")]
+    [SerializeField] private Button forensicsEntryTemplate;
+    [Tooltip("보고서 전문 보기. 비어 있으면 씬에서 찾는다")]
+    [SerializeField] private ForensicsReportPanel forensicsReportPanel;
+    [Tooltip("감정서 (현장에서 줍는 일반 아이템, 감정 대상 아님). 주웠으면 목록 맨 앞에 붙여 전문을 다시 볼 수 있게 한다")]
+    [SerializeField] private string[] forensicsReportItemIds = { "autopsy_report", "phone_forensics" };
+    [Tooltip("목록 한 줄 요약의 최대 글자 수")]
+    [SerializeField] private int forensicsSummaryLength = 32;
+
     [Header("서버")]
     [SerializeField] private string serverBaseUrl = "http://15.165.65.99:3000";
     private const string HistoryEndpoint = "/api/interrogation/history/";
@@ -95,6 +110,8 @@ public class RoundBreakPanel : MonoBehaviour
     private const string RoundNotFinishedMessage = "1라운드를 마친 뒤 지목할 수 있습니다.";
     private const string RestartConfirmMessage = "심문 기록과 주운 증거가 모두 사라집니다. 처음부터 다시 시작할까요?";
     private const string RestartFailedMessage = "초기화에 실패했습니다. 서버 연결을 확인하고 다시 시도하세요.";
+    private const string ForensicsSentMessage = "수상한 아이템들을 국과수 검증에 맡겼습니다.";
+    private const string ForensicsNothingMessage = "국과수에 보낼 만한 증거를 확보하지 못했습니다.";
 
     /// <summary>화면이 열려 있는지</summary>
     public bool IsOpen => panel != null && panel.activeSelf;
@@ -112,6 +129,8 @@ public class RoundBreakPanel : MonoBehaviour
     private bool restartInFlight;
     private GameRestart subscribedRestart;
     private bool warnedMissingHud;
+    private EvidenceState subscribedEvidence;
+    private readonly List<GameObject> forensicsEntries = new List<GameObject>();
 
     // ---------------------------------------------------------------
     // 서버 DTO
@@ -183,6 +202,7 @@ public class RoundBreakPanel : MonoBehaviour
         if (panel != null) panel.SetActive(false);
         if (accusePanel != null) accusePanel.SetActive(false);
         if (restartConfirmPanel != null) restartConfirmPanel.SetActive(false);
+        if (forensicsEntryTemplate != null) forensicsEntryTemplate.gameObject.SetActive(false);
     }
 
     private void Start()
@@ -190,6 +210,7 @@ public class RoundBreakPanel : MonoBehaviour
         if (interManager == null) interManager = FindObjectOfType<Inter_Manager>();
         if (chatManager == null) chatManager = FindObjectOfType<ChatManager>();
         if (notebookToggle == null) notebookToggle = FindObjectOfType<NotebookToggle>();
+        if (forensicsReportPanel == null) forensicsReportPanel = FindObjectOfType<ForensicsReportPanel>(true);
         if (hudText == null) WarnMissingHudOnce();
         EnsureSubscribed();
         EnsureRestartSubscribed();
@@ -201,6 +222,7 @@ public class RoundBreakPanel : MonoBehaviour
         if (panel != null && panel.activeSelf) panel.SetActive(false);
         if (accusePanel != null) accusePanel.SetActive(false);
         if (restartConfirmPanel != null) restartConfirmPanel.SetActive(false);
+        if (forensicsReportPanel != null && forensicsReportPanel.IsOpen) forensicsReportPanel.Close();
         UIFocus.Release(this);
     }
 
@@ -212,6 +234,7 @@ public class RoundBreakPanel : MonoBehaviour
             subscribedRoundState.OnPhaseChanged -= HandlePhaseChanged;
         }
         if (subscribedChatManager != null) subscribedChatManager.OnResponseReceived -= HandleChatResponse;
+        if (subscribedEvidence != null) subscribedEvidence.OnChanged -= HandleEvidenceChanged;
         if (subscribedRestart != null)
         {
             subscribedRestart.OnProgress -= HandleRestartProgress;
@@ -266,6 +289,15 @@ public class RoundBreakPanel : MonoBehaviour
             subscribedRoundState = round;
         }
 
+        // 감정 단서의 이름·요약은 EvidenceState 캐시에서 온다. 감정 뒤 다시 받으면 목록을 새로 그린다
+        EvidenceState evidence = EvidenceState.Instance;
+        if (evidence != null && evidence != subscribedEvidence)
+        {
+            if (subscribedEvidence != null) subscribedEvidence.OnChanged -= HandleEvidenceChanged;
+            evidence.OnChanged += HandleEvidenceChanged;
+            subscribedEvidence = evidence;
+        }
+
         if (chatManager != null && chatManager != subscribedChatManager)
         {
             if (subscribedChatManager != null) subscribedChatManager.OnResponseReceived -= HandleChatResponse;
@@ -313,6 +345,7 @@ public class RoundBreakPanel : MonoBehaviour
         panel.SetActive(false);
         if (accusePanel != null) accusePanel.SetActive(false);
         if (restartConfirmPanel != null) restartConfirmPanel.SetActive(false);
+        if (forensicsReportPanel != null && forensicsReportPanel.IsOpen) forensicsReportPanel.Close();
         UIFocus.Release(this);
 
         if (interManager != null) interManager.NotifyBreakPanelClosed();
@@ -364,6 +397,11 @@ public class RoundBreakPanel : MonoBehaviour
         if (IsOpen && currentTab >= 0) ShowTab(currentTab); // 라운드 전환 뒤엔 기록을 새로 받는다
     }
 
+    private void HandleEvidenceChanged()
+    {
+        if (IsOpen) RefreshForensicsView();
+    }
+
     private void HandleChatResponse(string suspectId, ChatManager.ServerResponse data)
     {
         if (data != null && !data.evidenceRejected && !string.IsNullOrEmpty(suspectId)) lastInterrogatedId = suspectId;
@@ -391,6 +429,119 @@ public class RoundBreakPanel : MonoBehaviour
 
         // "처음부터 다시" 는 라운드·단계와 무관하게 늘 보인다 (4-6). 초기화 중에만 눌리지 않는다
         if (restartButton != null) restartButton.interactable = !restartInFlight;
+
+        RefreshForensicsView();
+    }
+
+    // ---------------------------------------------------------------
+    // 국과수 감정 (Forensics_Round2.md 5-2)
+    // ---------------------------------------------------------------
+
+    // 감정이 끝났으면 알림 한 줄과 단서 목록(감정서 + 새로 열린 증거)을 그린다. 감정 전에는 둘 다 숨긴다
+    private void RefreshForensicsView()
+    {
+        RoundState round = RoundState.Instance;
+        bool done = round != null && round.IsReady && round.ForensicsDone;
+
+        if (forensicsNoticeText != null)
+        {
+            forensicsNoticeText.text = !done ? "" : round.NewForensicsItemIds.Count > 0 ? ForensicsSentMessage : ForensicsNothingMessage;
+            forensicsNoticeText.gameObject.SetActive(done);
+        }
+
+        ClearForensicsEntries();
+        if (!done || forensicsListRoot == null || forensicsEntryTemplate == null) return;
+
+        List<string> ids = new List<string>();
+        EvidenceState evidence = EvidenceState.Instance;
+        if (forensicsReportItemIds != null)
+        {
+            foreach (string id in forensicsReportItemIds)
+            {
+                // 감정서는 자동 지급이 아니다 (2026-10-06 결정, 옛 F6 삭제). 현장에서 주운 것만
+                if (!string.IsNullOrEmpty(id) && evidence != null && evidence.IsAcquired(id)) AddUnique(ids, id);
+            }
+        }
+        foreach (string id in round.NewForensicsItemIds) AddUnique(ids, id);
+
+        foreach (string id in ids) CreateForensicsEntry(id);
+    }
+
+    private void CreateForensicsEntry(string itemId)
+    {
+        Button entry = Instantiate(forensicsEntryTemplate, forensicsListRoot);
+        entry.gameObject.name = $"Forensics_{itemId}";
+        entry.gameObject.SetActive(true);
+        entry.onClick.RemoveAllListeners();
+        entry.onClick.AddListener(() => OpenForensicsReport(itemId));
+
+        TMP_Text label = entry.GetComponentInChildren<TMP_Text>(true);
+        if (label != null) label.text = FormatForensicsEntry(itemId);
+        forensicsEntries.Add(entry.gameObject);
+    }
+
+    // "이름 — 본문 첫 줄 요약". 본문은 서버 desc_after(감정 완료 행은 2라운드 값)
+    private string FormatForensicsEntry(string itemId)
+    {
+        EvidenceState evidence = EvidenceState.Instance;
+        if (evidence == null || !evidence.TryGetItem(itemId, out EvidenceItem item) || item == null) return itemId;
+
+        string name = string.IsNullOrEmpty(item.item_name) ? itemId : item.item_name;
+        string summary = SummaryOf(item.desc_after, forensicsSummaryLength);
+        return string.IsNullOrEmpty(summary) ? name : $"{name} — {summary}";
+    }
+
+    // 비어 있지 않은 첫 줄을 max 글자로 자른다 (구분선처럼 글자 없이 기호만 반복되는 줄은 건너뛴다)
+    private static string SummaryOf(string text, int max)
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        foreach (string raw in text.Split('\n'))
+        {
+            string line = raw.Trim();
+            if (line.Length == 0 || IsRuleLine(line)) continue;
+            if (max > 0 && line.Length > max) line = line.Substring(0, max).TrimEnd() + "…";
+            return line;
+        }
+        return "";
+    }
+
+    private static bool IsRuleLine(string line)
+    {
+        foreach (char c in line)
+        {
+            if (char.IsLetterOrDigit(c)) return false;
+        }
+        return true;
+    }
+
+    private void OpenForensicsReport(string itemId)
+    {
+        if (forensicsReportPanel == null) forensicsReportPanel = FindObjectOfType<ForensicsReportPanel>(true);
+        if (forensicsReportPanel == null)
+        {
+            Debug.LogWarning("[RoundBreakPanel] ForensicsReportPanel 이 없어 보고서를 열 수 없습니다.", this);
+            return;
+        }
+        forensicsReportPanel.Show(itemId);
+    }
+
+    private void ClearForensicsEntries()
+    {
+        foreach (GameObject entry in forensicsEntries)
+        {
+            if (entry != null) Destroy(entry);
+        }
+        forensicsEntries.Clear();
+    }
+
+    private static void AddUnique(List<string> ids, string id)
+    {
+        if (string.IsNullOrEmpty(id)) return;
+        foreach (string existing in ids)
+        {
+            if (string.Equals(existing, id, System.StringComparison.OrdinalIgnoreCase)) return;
+        }
+        ids.Add(id);
     }
 
     private void UpdateHud()

@@ -14,7 +14,7 @@ import {
     ROUNDS, resolveQuestionsPerRound,
     clampPressure, guardPressure, evidenceDelta, applyTurn, rollLeak, tensionToBpm, bpmForTurn
 } from "./lib/tension.js";
-import { createStateStore } from "./lib/state.js";
+import { createStateStore, applyForensicsToRoot } from "./lib/state.js";
 import { RESPONSE_SCHEMA, buildSystemPrompt, buildUserPrompt, playerTurnText, parseModelResponse } from "./lib/prompt.js";
 import { SUSPECTS, SUSPECT_IDS, resolveSuspectId, getSuspect, getSecretLadder, getEvidenceTier } from "./data/suspects.js";
 import createAuthRouter from "./routes/auth.js";
@@ -76,8 +76,17 @@ export function summarizeRound(store) {
         can_accuse: canAccuse(game),
         locked_suspect_id: game.locked_suspect_id,
         accusation: { done: Boolean(accusation.done), suspect_id: accusation.done ? accusation.suspect_id : null },
-        suspects
+        suspects,
+        // 국과수 감정 (Docs/Specs/Forensics_Round2.md F7)
+        forensics: store.getForensics()
     };
+}
+
+// 감정 대상 item_id 목록 (Forensics_Round2.md F2). 하드코딩하지 않고 DB 의 is_appraisable 을 읽는다. DB 가 없으면(테스트) 빈 목록.
+export async function fetchAppraisableIds(pool) {
+    if (!pool) return [];
+    const [rows] = await pool.query("SELECT item_id FROM items WHERE is_appraisable = 1");
+    return Array.isArray(rows) ? rows.map(r => String(r.item_id)) : [];
 }
 
 // 잠긴 다른 용의자가 있으면 409 SUSPECT_LOCKED (R10)
@@ -286,8 +295,17 @@ export function createChatHandler({ store, generate, pool = null, random = Math.
             const systemInstruction = buildSystemPrompt({ suspect, state, leakAllowed, nextSecret, evidence });
             const contents = buildUserPrompt({ history: state.history, message, evidence });
 
-            // LLM 1회 호출. 여기서 던지면 상태는 바뀌지 않는다.
-            const gen = await generate({ systemInstruction, contents, responseSchema: RESPONSE_SCHEMA });
+            // 이 턴이 1라운드의 마지막 질문일 수 있으면 감정 대상 목록을 LLM 호출과 함께 읽어 둔다 (F1·F2).
+            // 감정은 쉬는 시간 전환과 같은 쓰기 안에서 일어나야 하는데, 쓰기 큐 안에서는 DB 를 기다릴 수 없다.
+            const mayEndBreak = game.round < ROUNDS
+                && Object.values(store.all()).reduce((sum, x) => sum + x.questions_left, 0) <= 1;
+            const appraisablePromise = mayEndBreak ? fetchAppraisableIds(pool) : Promise.resolve(null);
+
+            // LLM 1회 호출. 여기서(또는 감정 대상 조회에서) 던지면 상태는 바뀌지 않는다.
+            const [gen, appraisableIds] = await Promise.all([
+                generate({ systemInstruction, contents, responseSchema: RESPONSE_SCHEMA }),
+                appraisablePromise
+            ]);
             const parsed = parseModelResponse(gen?.text);
 
             // 점수: 증거만 제출이면 0, 아니면 클램프 + 조작 방지
@@ -311,6 +329,7 @@ export function createChatHandler({ store, generate, pool = null, random = Math.
             // LLM 을 기다리는 사이 다른 요청이 상태를 바꿨을 수 있으므로 쓰기 큐 안에서 R1·R10 을 다시 검사한다 (던지면 상태 불변).
             let roundEnded = false;
             let firstOfRound = false;
+            let forensicsPending = false;
             const root = await store.updateGame(draft => {
                 const s = draft.suspects[id];
                 const g = { round: draft.round, phase: draft.phase, locked_suspect_id: draft.locked_suspect_id };
@@ -344,6 +363,12 @@ export function createChatHandler({ store, generate, pool = null, random = Math.
                         draft.phase = draft.round >= ROUNDS ? "final" : "break";
                         draft.locked_suspect_id = null;
                         roundEnded = true;
+
+                        // F1: interrogating -> break 전환과 같은 쓰기 안에서 감정한다
+                        if (draft.phase === "break") {
+                            if (appraisableIds) applyForensicsToRoot(draft, appraisableIds);
+                            else forensicsPending = true;
+                        }
                     }
                 }
             });
@@ -353,6 +378,18 @@ export function createChatHandler({ store, generate, pool = null, random = Math.
             const bpm = bpmForTurn(updated.tension, leaked);
             logger.log(`[chat] ${suspect.name}: pressure ${pressure}${evidence ? ` + 증거(${evidence.tier}) ${evidence.delta}` : ""} = ${turn.delta} | 긴장도 ${state.tension} -> ${updated.tension} | bpm ${bpm} | 감정 ${emotion}${leaked ? ` | 누설 [${nextSecret.index}]` : ""} | 남은 질문 ${updated.questions_left}`);
             if (roundEnded) logger.log(`[round] ${root.round}라운드 종료 -> ${root.phase}`);
+            // 동시 요청 때문에 미리 읽지 못한 채 이 턴이 라운드를 끝냈으면, 바로 뒤 쓰기로 감정한다 (멱등이라 겹쳐도 안전)
+            if (forensicsPending) {
+                try {
+                    await store.applyForensics(await fetchAppraisableIds(pool));
+                } catch (err) {
+                    logger.warn(`[forensics] 감정 후속 적용 실패: ${err.message}`);
+                }
+            }
+            if (roundEnded && root.phase === "break") {
+                const f = store.getForensics();
+                logger.log(`[forensics] 감정 ${f.new_item_ids.length}건 (${f.new_item_ids.join(", ") || "없음"})`);
+            }
             const roundQuestionsLeft = Object.values(root.suspects).reduce((sum, x) => sum + x.questions_left, 0);
 
             res.json({
@@ -576,14 +613,23 @@ export function createApp({ store, generate, pool = null, random = Math.random, 
     });
 
     // 증거 목록 + 획득 여부 (Docs/Specs/Evidence_Acquisition.md 3-2). 기존 필드는 그대로, is_acquired(0/1)·acquired_count 추가.
+    // 감정 완료 행은 desc_after 를 desc_r2 로 바꾸고 is_forensics_done(0/1)을 더한다 (Forensics_Round2.md F4).
+    // 행 수와 순서는 감정 여부와 무관하게 그대로다 (F5 — 아이템 창이 "슬롯 i = 응답 i" 로 매핑한다). desc_r2 는 응답에 싣지 않는다.
     app.get("/api/inventory", async (req, res, next) => {
         try {
-            const [rows] = await pool.query("SELECT item_id, room_id, item_name, desc_after, is_takeable, is_used_in_int FROM items");
+            const [rows] = await pool.query("SELECT item_id, room_id, item_name, desc_after, desc_r2, is_takeable, is_used_in_int FROM items");
             const acquired = new Set(store.getAcquired().map(v => String(v).toLowerCase()));
-            const inventory = rows.map(row => ({
-                ...row,
-                is_acquired: acquired.has(String(row.item_id).toLowerCase()) ? 1 : 0
-            }));
+            const forensics = new Set(store.getForensics().item_ids.map(v => String(v).toLowerCase()));
+            const inventory = rows.map(({ desc_r2: descR2, ...row }) => {
+                const done = forensics.has(String(row.item_id).toLowerCase());
+                const hasR2 = typeof descR2 === "string" && descR2.trim() !== "";
+                return {
+                    ...row,
+                    desc_after: done && hasR2 ? descR2 : row.desc_after,
+                    is_acquired: acquired.has(String(row.item_id).toLowerCase()) ? 1 : 0,
+                    is_forensics_done: done ? 1 : 0
+                };
+            });
             const acquiredCount = inventory.filter(row => row.is_acquired === 1).length;
             res.json({ success: true, total_items: inventory.length, acquired_count: acquiredCount, inventory });
         } catch (error) { next(error); }
@@ -612,7 +658,7 @@ export function createApp({ store, generate, pool = null, random = Math.random, 
         } catch (error) { next(error); }
     });
 
-    // 획득 목록 초기화 ("다시 하기"). DB is_used_in_int 는 건드리지 않는다 (명세 3-2 ⚠, UNITY-71/N).
+    // 획득 목록 초기화 ("다시 하기"). 감정 상태도 비운다 (Forensics_Round2.md F8). DB is_used_in_int 는 건드리지 않는다 (명세 3-2 ⚠, UNITY-71/N).
     app.post("/api/inventory/reset", async (req, res, next) => {
         try {
             const acquiredItemIds = await store.resetAcquired();

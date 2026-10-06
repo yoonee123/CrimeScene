@@ -16,6 +16,8 @@ public class EvidenceItem
     public int is_takeable;
     public int is_used_in_int;
     public int is_acquired;
+    /// <summary>국과수 감정 완료 (Docs/Specs/Forensics_Round2.md F4). 1 이면 desc_after 가 2라운드 감정 결과다</summary>
+    public int is_forensics_done;
 }
 
 /// <summary>
