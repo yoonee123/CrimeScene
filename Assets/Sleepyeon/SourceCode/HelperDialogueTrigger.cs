@@ -29,18 +29,19 @@ public class HelperDialogueTrigger : MonoBehaviour
     private CharacterController charController;
     private Rigidbody playerRigidbody;
     private List<MonoBehaviour> disabledScripts = new List<MonoBehaviour>();
+    private HashSet<string> warnedAssetFields = new HashSet<string>();
 
     private void Awake()
     {
         // 시작 시 모든 UI 확실히 숨김 (CanvasGroup 이용)
-        HideUI(dialogueText);
-        HideUI(nextUI);
+        HideUI(dialogueText, nameof(dialogueText));
+        HideUI(nextUI, nameof(nextUI));
     }
 
     private void Start()
     {
-        HideUI(dialogueText);
-        HideUI(nextUI);
+        HideUI(dialogueText, nameof(dialogueText));
+        HideUI(nextUI, nameof(nextUI));
     }
 
     private void OnTriggerEnter(Collider other)
@@ -54,7 +55,7 @@ public class HelperDialogueTrigger : MonoBehaviour
             if (playerObject == null) 
                 playerObject = other.transform.root.gameObject;
 
-            HideUI(nextUI);
+            HideUI(nextUI, nameof(nextUI));
 
             // 1. 전체 시간 정지
             Time.timeScale = 0f;
@@ -63,7 +64,7 @@ public class HelperDialogueTrigger : MonoBehaviour
             FreezePlayer(true);
 
             // 3. 조력자 대화창 출력
-            ShowUI(dialogueText);
+            ShowUI(dialogueText, nameof(dialogueText));
 
             if (messages != null && messages.Length > 0 && guideText != null)
             {
@@ -81,14 +82,14 @@ public class HelperDialogueTrigger : MonoBehaviour
         // 인스펙터 대사 목록 순차 출력
         foreach (string msg in messages)
         {
-            if (guideText != null) 
+            if (guideText != null && !IsAsset(guideText.gameObject, nameof(guideText)))
                 guideText.text = msg;
 
             // Time.timeScale = 0 상태이므로 Realtime 대기 필수
             yield return new WaitForSecondsRealtime(messageTime);
         }
 
-        if (guideText != null) 
+        if (guideText != null && !IsAsset(guideText.gameObject, nameof(guideText)))
             guideText.text = "";
 
         FinishDialogue();
@@ -103,7 +104,7 @@ public class HelperDialogueTrigger : MonoBehaviour
     private void FinishDialogue()
     {
         // 1. 대화창 비활성화
-        HideUI(dialogueText);
+        HideUI(dialogueText, nameof(dialogueText));
 
         // 2. 일시정지 해제 및 플레이어 이동 복구
         Time.timeScale = 1f;
@@ -112,14 +113,15 @@ public class HelperDialogueTrigger : MonoBehaviour
         // 3. [M] 안내 UI 활성화 (있는 경우)
         if (nextUI != null)
         {
-            ShowUI(nextUI);
+            ShowUI(nextUI, nameof(nextUI));
         }
     }
 
     // UI 보이기 (CanvasGroup 및 SetActive 양쪽 안전 처리)
-    private void ShowUI(GameObject targetUI)
+    private void ShowUI(GameObject targetUI, string fieldName)
     {
         if (targetUI == null) return;
+        if (IsAsset(targetUI, fieldName)) return;
 
         targetUI.SetActive(true);
 
@@ -135,9 +137,10 @@ public class HelperDialogueTrigger : MonoBehaviour
     }
 
     // UI 숨기기 (CanvasGroup 및 SetActive 양쪽 안전 처리)
-    private void HideUI(GameObject targetUI)
+    private void HideUI(GameObject targetUI, string fieldName)
     {
         if (targetUI == null) return;
+        if (IsAsset(targetUI, fieldName)) return;
 
         CanvasGroup group = targetUI.GetComponent<CanvasGroup>();
         if (group == null)
@@ -148,6 +151,18 @@ public class HelperDialogueTrigger : MonoBehaviour
         group.alpha = 0f;
         group.blocksRaycasts = false;
         group.interactable = false;
+    }
+
+    // 참조가 씬 오브젝트가 아니라 프리팹 에셋이면 true (에셋은 씬이 없다). 필드마다 경고 한 번
+    private bool IsAsset(GameObject target, string fieldName)
+    {
+        if (target.scene.IsValid()) return false;
+
+        if (warnedAssetFields.Add(fieldName))
+        {
+            Debug.LogWarning($"[HelperDialogueTrigger] {name}: '{fieldName}' 가 프리팹 에셋({target.name})을 가리킨다 — 씬 오브젝트로 연결해야 보인다. 에셋은 고치지 않고 건너뛴다.", this);
+        }
+        return true;
     }
 
     private void FreezePlayer(bool freeze)
