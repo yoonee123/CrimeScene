@@ -2,7 +2,8 @@
 
 - 작업 **UNITY-236**. 입력 명세: `Docs/Specs/Field_Interaction.md` (확정. 5-2 윤곽선 설계가 PR #283 `895248b` 로 추가됐고 그 최신본으로 구현했다)
 - 세션: `[S2 현장 상호작용]`, 2026-10-06. 워크트리 `.claude/worktrees/docs-forensics`, 브랜치 `feat/field-interaction` (기준 `origin/main` = `895248b`)
-- 범위: `Assets/Jeong/Scripts/` 신규 2개 + 수정 1개, `Assets/Jeong/Shaders/` 신규 1개. 씬·프리팹·머티리얼·서버·DB 는 손대지 않았다
+- 범위: `Assets/Jeong/Scripts/` 신규 2개 + **수정 2개**, `Assets/Jeong/Shaders/` 신규 1개. 씬·프리팹·머티리얼·서버·DB 는 손대지 않았다
+- `EvidenceToast.cs` 수정은 **구현 중 찾은 결함**(3절) 때문에 브레인이 이번 PR 범위에 넣은 것이다. 원래 명세 산출물 목록에는 없었다
 
 ---
 
@@ -14,6 +15,7 @@
 | `Assets/Jeong/Scripts/FieldInteractable.cs` | 신규 | 조작해야 드러나는 가구 (명세 5장) + 윤곽선 (5-2). `FieldMotion` enum 과 `FieldOutlineSet` 보조 클래스를 같은 파일에 둔다 |
 | `Assets/Jeong/Shaders/FieldOutline.shader` | 신규 | 인버티드 헐 윤곽선 셰이더 (명세 5-2) |
 | `Assets/Jeong/Scripts/EvidencePickup.cs` | 수정 | 안내 경로를 `FieldPrompt` 경유로 + 윤곽선 옵션(기본 꺼짐). **획득 로직은 한 줄도 바꾸지 않았다** |
+| `Assets/Jeong/Scripts/EvidenceToast.cs` | 수정 | 초기 활성 상태를 기록해 **숨긴 증거를 강제로 켜지 않게** 했다 (3절, 브레인 C 안) |
 
 `Assets/Jeong/Materials/FieldOutline.mat` 은 **만들지 않았다.** 에디터 작업이라 통합 몫이다 (4-2 절에 만드는 법을 적었다).
 
@@ -89,11 +91,15 @@
 
 명세의 ⚠ 제안값(`duration 0.35`, 서랍 0.4, 액자 70도, 색 `#FFD24A`, 두께 0.02, 반경 4)은 **전부 그대로 뒀다.** 임의로 확정하지 않았다.
 
+**브레인 판단 (2026-10-06): 위 4건 모두 승인.** 4번(`FieldOutlineSet` 을 `FieldInteractable.cs` 안에 두는 것)은 "파일을 쪼갤 이유가 없다" 로 그대로 두기로 했다. 3-4 의 서브메시 문제도 "실제 가구 메시를 봐야 아는 일"이라 지금 넣지 않는다.
+
 ---
 
-## 3. ⚠ 새로 찾은 것 — 브레인 판단이 필요하다 (통합 전에 막힌다)
+## 3. 구현 중 찾은 결함과 그 수정 — **브레인 판단: C 안 채택**
 
-**`EvidenceToast.SyncPickups()` 가 숨긴 증거를 강제로 켠다.** 명세 3-1("숨김은 `SetActive` 로 한다")이 지금 코드와 정면으로 부딪친다.
+### 3-1. 무엇이 문제였나
+
+**`EvidenceToast.SyncPickups()` 가 숨긴 증거를 강제로 켰다.** 명세 3-1("숨김은 `SetActive` 로 한다")과 정면으로 부딪쳤다.
 
 - `Assets/Jeong/Scripts/EvidenceToast.cs` 의 `SyncPickups()` 는 `pickupRoot` 아래 `EvidencePickup` 을 **비활성 포함**으로 모아(`GetComponentsInChildren<EvidencePickup>(true)`) 이렇게 판정한다:
 
@@ -105,21 +111,38 @@
 - `SyncPickups` 는 `EvidenceState.OnChanged` 에 걸려 있고 `OnChanged` 는 **첫 `Refresh` 성공 때부터** 발행된다. `TrySubscribe` 도 `IsReady` 면 바로 한 번 부른다.
 - `EvidenceToast` 는 `Assets/Main/Main_Scene.unity` 에 있고 `pickupRoot` 가 연결돼 있다(`fileID: 6173201056306373946`).
 
-**결과**: 서랍 안에 꺼 둔 증거가 게임 시작 몇 프레임 뒤에 저절로 켜진다. 수동 확인 **1번("안내가 안 뜬다")이 실패하고 3번("서랍을 열면 증거가 켜진다")이 무의미해진다.** 숨겨진 증거라는 기능 자체가 서지 않는다.
+**결과**: 서랍 안에 꺼 둔 증거가 게임 시작 몇 프레임 뒤에 저절로 켜졌다. 수동 확인 **1번("안내가 안 뜬다")이 실패하고 3번("서랍을 열면 증거가 켜진다")이 무의미해진다.** 숨겨진 증거라는 기능 자체가 서지 않는다.
 
-**S2 범위에서 고칠 수 없다.** 고치려면 `EvidenceToast.cs` 를 건드려야 하고, 그 파일은 이 명세의 산출물에 없다. `FieldInteractable` 은 켜는 일만 하므로 여기서 막을 방법이 없다. 그래서 **구현은 명세대로 끝내고 결정을 넘긴다.**
+S2 가 멈춰 브레인에 물었다. 세 안(A: `startsHidden` 인스펙터 플래그 / B: `SyncPickups` 가 켜지 않음 / C: 초기 활성 상태를 스스로 기록)을 올렸고, S2 는 A 를 권했다.
 
-생각해 본 선택지(브레인이 고를 몫):
+### 3-2. 브레인 판단 — **C 안 채택** (2026-10-06)
 
-| 안 | 내용 | 비용 |
-|---|---|---|
-| A | `EvidencePickup` 에 `startsHidden` 플래그를 두고, `EvidenceToast.SyncPickups` 가 `startsHidden` 인 것은 안 주웠을 때 **끈 채로 둔다** | `EvidenceToast.cs` 한 줄 + `EvidencePickup` 에 필드·프로퍼티 하나. 인스펙터 정본이 생겨 팀원 계약(명세 7장)도 명확해진다. 부작용은 "다시 하기" 를 씬 리로드 없이 할 때 열린 서랍 안이 비어 보이는 것 — 명세 3-5 가 재시작을 씬 리로드로 두므로 실제로는 안 보일 가능성이 크다 |
-| B | `SyncPickups` 가 켜는 일을 아예 안 한다 | `/api/inventory/reset` 뒤 증거가 되살아나지 않는다. 명세 4-3 의 설계 의도를 깬다 |
-| C | 숨김을 `SetActive` 가 아닌 다른 수단(렌더러·콜라이더 끄기)으로 바꾼다 | 명세 3-1 을 다시 쓰는 일이다. `OnEnable` 재판정을 공짜로 쓰던 이점(명세 2장 마지막 줄)이 사라진다 |
+A 안은 **팀원이 숨긴 증거마다 플래그를 체크해야 하고, 하나 빠뜨리면 에러 없이 조용히 스포일러가 되며 알아차릴 방법이 없다.** 팀원이 손댈 것을 늘리지 않는 쪽이 낫다 — 그래서 C 안이다. S2 의 A 권고보다 이쪽이 맞다.
 
-**A 를 권한다.** 결정은 브레인이 하고, 정해지면 후속 작업으로 받겠다.
+### 3-3. 무엇을 고쳤나 (`Assets/Jeong/Scripts/EvidenceToast.cs`, 이번 PR 범위에 포함)
 
-### 작은 것 하나 더
+`EvidenceToast` 가 **초기 활성 상태를 스스로 기록한다.** 팀원이 할 일은 **0 개**다 — 증거 오브젝트를 꺼 두는 것만으로 숨겨진다.
+
+1. `private readonly HashSet<EvidencePickup> startedHidden` 추가
+2. **`Awake` 신설** → `CaptureInitialActiveState()`: `pickupRoot` 아래 `EvidencePickup` 을 **비활성 포함**으로 모아, `gameObject.activeSelf` 가 `false` 인 것을 `startedHidden` 에 넣는다
+3. `SyncPickups()` 에 한 줄: `if (shouldBeActive && startedHidden.Contains(pickup)) continue;`
+4. 모으는 코드를 `CollectPickups()` 헬퍼로 빼 `Awake` 와 `SyncPickups` 가 같이 쓴다
+5. `using System.Collections.Generic;` 추가, 클래스 주석에 이 동작을 한 줄 적었다
+
+**왜 `Awake` 인가.** `EvidenceToast` 는 상시 활성인 `GameManager` 에 있어 씬 로드 때 바로 돌고, 그 시점에는 플레이어가 아직 어떤 가구도 조작하지 못했다. 그러므로 **그때 꺼져 있는 것은 모두 "숨긴 것"** 이다. 반면 숨긴 증거 본인은 비활성이라 자기 `Awake` 가 돌지 않아 스스로 기록할 수 없다 — `EvidenceToast` 가 대신 해야 한다.
+
+**왜 `activeSelf` 인가** (`activeInHierarchy` 가 아니라). `Field` 루트가 비활성인 상태로 씬이 시작될 수 있다. 그때 루트 아래 증거는 `activeInHierarchy == false` 지만 `activeSelf == true` 다 — `activeSelf` 를 봐야 "숨긴 것" 과 "부모가 꺼져 있을 뿐인 것" 이 구분된다.
+
+**무엇이 그대로인가.**
+
+- 처음에 **켜져 있던** 증거는 지금과 똑같다 — 획득하면 숨고, `/api/inventory/reset` 뒤 다시 보인다 (명세 4-3 의도 유지)
+- **숨기는 쪽은 그대로 뒀다.** `continue` 는 `shouldBeActive` 가 true 일 때만이라, 드러난 뒤 획득한 증거는 여기서 정상적으로 꺼진다
+- 이미 드러난 증거는 `continue` 로 현 상태가 유지된다 → 수동 확인 10번("이미 드러난 증거는 그대로 보인다")이 지켜진다
+- 기록에 없는 `EvidencePickup`(씬 로드 후 새로 생긴 것)은 **"처음에 켜져 있었다" 로 취급**해 기존 동작을 유지한다. 지금 구조에서는 생기지 않는다
+
+**남는 작은 behavior.** 드러난 뒤 획득한 증거를 씬 리로드 없이 초기화하면, 그 증거는 (이미 열린) 가구 안에서 다시 켜지지 않는다. 명세 3-5 가 재시작을 씬 리로드로 두므로 실제로는 보이지 않을 가능성이 크다. 통합 Play 11번에서 같이 확인된다.
+
+### 3-4. 작은 것 하나 더
 
 `FieldOutlineSet` 은 윤곽선 `MeshRenderer` 에 머티리얼을 **하나만** 꽂는다. 서브메시가 여러 개인 가구(머티리얼 2개 이상)는 **첫 서브메시만 윤곽선이 생긴다.** 가구 메시가 실제로 그런 모양인지는 UNITY-235 배치가 끝나야 알 수 있다. 문제가 되면 서브메시 수만큼 머티리얼 배열을 채우는 한 줄로 해결된다 — 지금은 명세에 없어 넣지 않았다.
 
@@ -172,7 +195,7 @@ S2 는 `.mat` 을 만들 수 없다(에디터 작업). 통합이 한다.
 - 가구 트리거와 증거 트리거가 **겹치지 않게** 크기를 잡는다
 - `sfx` 는 비워 둬도 된다 (채연주 범위, 명세 9장)
 - `highlight`·`highlightRadius` 는 기본값(true / 4) 그대로. **비균일 스케일 가구**에서 두께가 고르지 않으면 그 가구만 `highlight` 를 끈다
-- **3절이 해결되기 전에는 `revealTargets` 의 증거를 꺼 둬도 저절로 켜진다.** 통합 Play 로 1·3번을 보려면 3절 결정이 먼저다
+- **증거를 숨기는 것은 증거 오브젝트의 체크를 끄는 것만으로 끝난다.** 3절(C 안) 덕에 플래그를 따로 켤 필요가 없다 — 빠뜨려서 조용히 스포일러가 되는 일이 없다
 
 ---
 
@@ -202,12 +225,12 @@ Unity.exe -batchmode -quit -nographics \
 
 | # | 왜 S2 가 못 보나 |
 |---|---|
-| 1·2·3·5·6·7 | 가구(`FieldInteractable` 붙은 오브젝트)가 씬에 없다. **1·3 은 3절 결정 뒤에만 의미가 있다** |
+| 1·2·3·5·6·7 | 가구(`FieldInteractable` 붙은 오브젝트)가 씬에 없다. **1·3 은 3절 수정이 실제로 먹는지 보는 자리이기도 하다 — 꼭 봐 달라** |
 | 4 | 실서버 획득이 필요하다. `/use` 금지 규칙도 걸린다 |
 | 8 | 수첩·심문 UI 를 띄운 Play 가 필요하다 |
 | 9 | 트리거 둘이 겹친 자리를 씬에서 만들어야 한다. **4장 주인 추적의 핵심 확인이라 꼭 봐 달라** |
 | 10 | 구역 전환 Play 가 필요하다 |
-| 11 | "처음부터 다시" 가 씬 리로드인지 실측이 필요하다. 리로드면 자동으로 통과한다 |
+| 11 | "처음부터 다시" 가 씬 리로드인지 실측이 필요하다. 리로드면 자동으로 통과한다. **3-3 끝의 "남는 작은 behavior" 도 여기서 같이 확인된다** |
 | 12 | `FieldPrompt` 없는 씬 = `Field_Mock.prefab` 만 띄운 상태. 폴백 경로(6-3)를 거기서 본다 |
 | 13·14·15 | 가구 + `FieldOutline.mat`(4-2) 이 둘 다 있어야 한다 |
 | **16** | **셰이더가 맞는지는 화면으로만 안다.** 가구가 통째로 노란색으로 칠해지면 `Cull Front`/`Queue` 가 이 프로젝트의 URP 설정과 안 맞는 것이다. **가장 먼저 봐 달라** |
@@ -225,7 +248,7 @@ Unity.exe -batchmode -quit -nographics \
 | **⚠1 난이도가 게임을 막을 수 있다** | 코드로 막을 게 없다 — 숨길지 말지는 전부 인스펙터 선택이라 배치 단계의 몫이다. 명세의 권고(한 방에 하나는 안 숨김, 진범 쪽 증거는 쉬운 자리)를 팀원 계약 문서에 한 줄로 적어 두면 충분하다. 사용자 결정. **윤곽선이 들어와서 ⚠1 이 조금 누그러졌다** — 가구를 못 찾아 헤매는 쪽은 해결됐고, 남은 건 "서랍을 다 열어 볼 시간이 있나" 뿐이다 |
 | **⚠3 단계 더 쌓기 (잠긴 서랍·열쇠)** | `Update` 가 `playerInside → openOnce → E → IsBlocked` 순서로 걸러내므로 조건 하나를 `IsBlocked` 앞에 끼우면 끝난다. 확장은 열려 있다. 이번 범위 밖인 데 동의 |
 | **⚠4 `duration` 0.35 · 서랍 0.4 · 액자 70도** | 제안값 그대로. `duration` 은 코드 기본값이고 나머지 둘은 인스펙터 값이라 **코드를 다시 고치지 않고** 첫 방에서 재 볼 수 있다. `duration` 만 기본값이니 많이 달라지면 알려 달라 |
-| **⚠5 윤곽선 색 `#FFD24A` · 두께 0.02 · 반경 4** | 제안값 그대로 넣었다. **셋 다 코드를 다시 안 고치고 조율된다** — 색·두께는 `FieldOutline.mat` 인스펙터, 반경은 가구별 `highlightRadius` 다. 한 가지만: 두께 `0.02` 는 **오브젝트 공간** 값이라 스케일이 큰 가구는 얇게, 작은 가구는 굵게 보인다. 가구 크기가 제각각이면 머티리얼을 2~3개로 나누는 쪽이 가구마다 값을 맞추는 것보다 편하다. `Range(0, 0.2)` 로 잡아 뒀다 |
+| **⚠5 윤곽선 색 `#FFD24A` · 두께 0.02 · 반경 4** | 제안값 그대로 넣었다. **셋 다 코드를 다시 안 고치고 조율된다** — 색·두께는 `FieldOutline.mat` 인스펙터, 반경은 가구별 `highlightRadius` 다. 한 가지만: 두께 `0.02` 는 **오브젝트 공간** 값이라 스케일이 큰 가구는 얇게, 작은 가구는 굵게 보인다. 가구 크기가 제각각이면 머티리얼을 2~3개로 나누는 쪽이 가구마다 값을 맞추는 것보다 편하다. `Range(0, 0.2)` 로 잡아 뒀다. **브레인이 이 안을 명세 ⚠5 에 반영하기로 했다 (2026-10-06)** |
 
 ⚠2 는 이번 5-2 로 해소됐다.
 
@@ -233,7 +256,7 @@ Unity.exe -batchmode -quit -nographics \
 
 ## 7. 팀원 계약에 더할 것 (명세 7장 — 브레인이 `Field_Structure.md` 5장으로 옮긴다)
 
-- 증거를 숨기려면 **증거 오브젝트를 꺼 두고**(인스펙터 체크 해제) 가구에 `FieldInteractable` 을 붙여 `revealTargets` 에 그 증거를 넣는다
+- 증거를 숨기려면 **증거 오브젝트를 꺼 두고**(인스펙터 체크 해제) 가구에 `FieldInteractable` 을 붙여 `revealTargets` 에 그 증거를 넣는다. **그게 전부다** — 따로 켜야 하는 플래그는 없다(3절 C 안)
 - 가구 트리거와 증거 트리거가 **겹치지 않게** 크기를 잡는다. 겹치면 안내 문구가 번갈아 바뀐다
 - 서랍은 `Move`(로컬 z 로 0.4 쯤), 액자는 `Rotate`(로컬 y 로 70도쯤), 침대 밑은 `None` + `revealTargets` 만으로 충분하다
 - `EvidencePickup` 의 `promptUI`·`player` 는 **비워 둔다**
@@ -249,4 +272,4 @@ Unity.exe -batchmode -quit -nographics \
 - `Docs/Specs/Field_Structure.md` 5장 — 위 7절을 팀원 계약으로 옮긴다
 - 현장 쪽 정본 문서 — 안내 문구가 `EvidencePickup.promptUI` 직접 제어에서 `FieldPrompt` 창구로 바뀌었다는 사실
 - `Docs/201_common.md` — `Assets/Jeong/Shaders/` 폴더와 `CrimeScene/FieldOutline` 셰이더가 새로 생겼다. 윤곽선이 **URP 파이프라인 에셋을 건드리지 않는 방식**(인버티드 헐)이라는 것도 적어 두면 나중에 같은 고민을 다시 안 한다
-- 3절이 A 안으로 정해지면 `Docs/Specs/Evidence_Acquisition.md` 4-3 의 `EvidenceToast` 동기화 규칙도 달라진다
+- **`Docs/Specs/Evidence_Acquisition.md` 4-3 — `EvidenceToast` 동기화 규칙이 달라졌다.** "안 주운 증거는 켠다" 가 아니라 "**씬 로드 때 켜져 있던** 증거만 켠다" 다. 처음부터 꺼져 있던 증거를 켜는 일은 `FieldInteractable` 만 한다 (3절, C 안)
