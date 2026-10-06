@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -7,6 +8,8 @@ using UnityEngine;
 /// - EvidenceState.OnAcquired: item_name 을 format 으로 seconds 동안 표시. 겹치면 마지막 것으로 교체.
 /// - EvidenceState.OnChanged: pickupRoot 아래의 모든 EvidencePickup(비활성 포함)을 획득 여부에 맞춰 켜고 끈다.
 ///   "다시 하기" 뒤 현장의 증거가 되살아나게 하는 부모 단위 처리다 (꺼진 오브젝트는 스스로 이벤트를 못 받는다).
+/// - Awake 에서 각 EvidencePickup 의 초기 활성 상태를 기록한다. 처음부터 꺼져 있던 것(가구 안에 숨긴 증거)은
+///   이 동기화가 켜지 않는다 — 켜는 일은 FieldInteractable 만 한다 (Docs/Specs/Field_Interaction.md 3-1).
 /// </summary>
 public class EvidenceToast : MonoBehaviour
 {
@@ -21,6 +24,15 @@ public class EvidenceToast : MonoBehaviour
 
     private bool subscribed;
     private Coroutine hideRoutine;
+
+    // 씬 로드 때 꺼져 있던 EvidencePickup 들. 여기 있는 것은 SyncPickups 가 절대 켜지 않는다.
+    // 기록에 없는 것은 "처음에 켜져 있었다" 로 취급해 기존 동작을 유지한다.
+    private readonly HashSet<EvidencePickup> startedHidden = new HashSet<EvidencePickup>();
+
+    private void Awake()
+    {
+        CaptureInitialActiveState();
+    }
 
     private void OnEnable()
     {
@@ -153,19 +165,47 @@ public class EvidenceToast : MonoBehaviour
         EvidenceState state = EvidenceState.Instance;
         if (state == null || !state.IsReady) return;
 
-        EvidencePickup[] pickups = pickupRoot != null
-            ? pickupRoot.GetComponentsInChildren<EvidencePickup>(true)
-            : FindObjectsOfType<EvidencePickup>(true);
-
-        foreach (EvidencePickup pickup in pickups)
+        foreach (EvidencePickup pickup in CollectPickups())
         {
             if (pickup == null) continue;
             bool acquired = state.IsAcquired(pickup.ItemId);
             bool shouldBeActive = !(acquired && pickup.HideWhenAcquired);
+
+            // 처음부터 꺼져 있던 증거(가구 안에 숨긴 것)는 이 동기화가 켜지 않는다.
+            // 켜는 일은 FieldInteractable 만 한다 (Field_Interaction.md 3-1).
+            // 숨기는 쪽은 그대로 둔다 — 드러난 뒤 획득하면 여기서 꺼진다.
+            if (shouldBeActive && startedHidden.Contains(pickup)) continue;
+
             if (pickup.gameObject.activeSelf != shouldBeActive)
             {
                 pickup.gameObject.SetActive(shouldBeActive);
             }
         }
+    }
+
+    // ---------------------------------------------------------------
+    // 초기 활성 상태 기록 (Field_Interaction.md 3-1)
+    // ---------------------------------------------------------------
+
+    // 숨긴 증거 본인은 비활성이라 자기 Awake 가 돌지 않아 초기 상태를 기록할 수 없다.
+    // EvidenceToast 는 상시 활성인 GameManager 에 있어 씬 로드 때 바로 도니 여기서 대신 기록한다.
+    // 그 시점에는 플레이어가 아직 어떤 가구도 조작하지 못했으므로 꺼져 있는 것은 모두 "숨긴 것" 이다.
+    private void CaptureInitialActiveState()
+    {
+        startedHidden.Clear();
+
+        foreach (EvidencePickup pickup in CollectPickups())
+        {
+            if (pickup == null) continue;
+            if (!pickup.gameObject.activeSelf) startedHidden.Add(pickup);
+        }
+    }
+
+    // pickupRoot 가 비활성이어도 GetComponentsInChildren(true) 는 찾아낸다
+    private EvidencePickup[] CollectPickups()
+    {
+        return pickupRoot != null
+            ? pickupRoot.GetComponentsInChildren<EvidencePickup>(true)
+            : FindObjectsOfType<EvidencePickup>(true);
     }
 }
