@@ -100,7 +100,7 @@ public class EvidencePickup : MonoBehaviour {
 }
 ```
 
-- 트리거 콜라이더(`isTrigger`) 필수. `Player` 태그 진입/이탈로 `promptUI` 표시/숨김(`Inter_Trigger` 와 같은 재진입 보정 포함)
+- 트리거 콜라이더(`isTrigger`) 필수. **2026-10-06 (UNITY-237)**: 콜라이더가 여럿이면 첫 것이 아니라 **`isTrigger` 인 첫 콜라이더**를 쓴다 — 막는 콜라이더를 먼저 붙여도 된다. 트리거가 하나도 없으면 첫 콜라이더로 폴백하고 경고 한 줄. `Player` 태그 진입/이탈로 `promptUI` 표시/숨김(`Inter_Trigger` 와 같은 재진입 보정 포함)
 - `Update`: 안에 있고 `E` 를 눌렀고 `PlayerController.IsBlocked` 가 아니고 `EvidenceState.IsReady` 이고 아직 미획득이고 요청 중이 아니면 → `EvidenceState.Instance.Acquire(itemId, ok => …)`. 성공 시 `promptUI` 숨기고 `hideWhenAcquired` 면 자신을 비활성화. 실패 시 로그, 프롬프트는 그대로
 - `OnEnable`: `EvidenceState.OnChanged` 구독 → 이미 획득이면 즉시 숨김(구역 재진입·`Refresh` 뒤 일관), 초기화로 미획득이 되면 다시 켬(`hideWhenAcquired` 로 껐던 오브젝트는 **부모가 켤 때** `OnEnable` 에서 다시 판정한다 — 자기 자신이 꺼진 상태에서는 이벤트를 못 받으므로 4-3 이 부모 단위로 처리)
 - 프롬프트 문구는 `promptUI` 안의 텍스트가 정한다(스크립트가 문자열을 만들지 않는다)
