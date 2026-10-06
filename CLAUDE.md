@@ -24,18 +24,37 @@
 | `Assets/Main/` | 통합 세션만 |
 | `Server/`, `Docs/`, `CLAUDE.md` | 정서윤 |
 
+**2026-10-06 예외**: 팀원 폴더도 **확인을 거치면 편집할 수 있다**(3-1절). 담당은 그대로이고, 기본은 여전히 "요청해서 그 사람이 고치는 것" 이다.
+
 ## 3. 역할별 편집 허용 경로
 
 | 역할 | 편집 가능 | 강제 |
 |---|---|---|
 | 브레인 | `Docs/`, `CLAUDE.md` | 규약 |
-| S2 | `Assets/Jeong/`, `Server/`, `Docs/Reviews/` | 규약 |
+| S2 | `Assets/Jeong/`, `Server/`, `Docs/Reviews/`, **팀원 폴더(확인 후, 3-1절)** | 규약 |
 | S3 | `Docs/Reviews/` | 규약 |
 | 통합 | 통합 명세의 `## 편집 허용 파일` 목록 | 규약 |
 
 **역할 경계는 규약이다.** 기계가 막지 않는다(2026-09-17, 하네스 저장소의 `Docs/Harness/Harness_Thin.md`). 칩 첫 줄에 역할과 금지가 적히고, 세션은 그것을 지킨다.
 
-**기계가 막는 것** (`permissions.deny`, 역할과 무관): 팀원 폴더(`Assets/Jiho/`·`Assets/Sleepyeon/`·`Assets/Yeonju/`), `Assets/Main/`, `Packages/`, `ProjectSettings/`, `UserSettings/` 의 텍스트 편집 — 이 저장소 `.claude/settings.json`. `.unity`·`.prefab`·`.meta` 텍스트 편집과 `.env`·`.pem` 읽기, 파괴적 git — `~/.claude/settings.json`. 기본 브랜치 커밋·푸시와 `.claude/guard.json` 의 `merge_deny` 경로가 섞인 PR 머지 — 훅 `git_guard.py`.
+**기계가 막는 것** (`permissions.deny`, 역할과 무관): `Assets/Main/`, `Assets/etc/`, `Packages/`, `ProjectSettings/`, `UserSettings/` 의 텍스트 편집 — 이 저장소 `.claude/settings.json`. **팀원 폴더는 2026-10-06 부터 `deny` 가 아니라 `ask` 다**(3-1절) — 막지 않고 매번 묻는다. `.unity`·`.prefab`·`.meta` 텍스트 편집과 `.env`·`.pem` 읽기, 파괴적 git — `~/.claude/settings.json`. 기본 브랜치 커밋·푸시와 `.claude/guard.json` 의 `merge_deny` 경로가 섞인 PR 머지 — 훅 `git_guard.py`.
+
+## 3-1. 팀원 폴더 편집 (2026-10-06 사용자 허용)
+
+정서윤이 맡은 범위가 커져서, **팀원 폴더도 확인을 거치면 편집할 수 있다.** 사용자 결정이다 — "내가 차지하고 있는 부분이 매우 크니까 팀원 폴더를 건들도록 하는데, 건들기 전에 확인만 거치는걸로".
+
+**기계 쪽**: 저장소 `.claude/settings.json` 에서 팀원 폴더 셋(`Assets/Jiho/`·`Assets/Sleepyeon/`·`Assets/Yeonju/`)을 `deny` → **`ask`** 로 옮긴다. 막지 않고 편집할 때마다 사용자에게 묻는다. **설정 변경은 새 세션부터 적용된다**(홈 규약 7장).
+
+**실제로 열리는 것은 스크립트다.** 홈 `~/.claude/settings.json` 이 `.unity`·`.prefab`·`.meta` 텍스트 편집을 **모든 경로에서** 막고 있다. 그래서 이 허용으로 손댈 수 있는 것은 팀원의 `.cs` 같은 텍스트 파일이고, 프리팹·씬은 그대로 막혀 있다 — 그쪽은 계속 에디터(통합 세션)로만 만진다.
+
+**지켜야 할 절차** — 허용됐다는 것이 "마음대로" 라는 뜻은 아니다. 1인 1폴더의 원래 목적은 **동시 편집 충돌 방지**였고, 확인 절차는 "팀원이 지금 그 파일을 만지고 있는지" 를 알려 주지 않는다.
+
+1. **요청을 먼저 한다.** 그 팀원이 고치는 것이 기본이다. 직접 편집은 막혔거나 급할 때 쓴다
+2. **고치기 전에 그 팀원에게 알린다.** 같은 파일을 동시에 만지면 서로의 변경이 사라진다
+3. **고친 내용을 그 팀원 티켓에 남긴다.** 왜·어디를·무엇을. 그 사람이 나중에 보고 이해할 수 있어야 한다
+4. **범위를 넘지 않는다.** 결함 하나를 고치러 들어갔으면 그것만 고치고 나온다. 리팩터링·정리를 끼워 넣지 않는다
+
+**머지는 바뀌지 않는다.** `guard.json` 의 `merge_deny` 에 팀원 폴더가 그대로 있고, **팀원 폴더가 섞인 PR 은 계속 사용자가 머지한다**(4절). 편집은 확인 후 열고 머지는 사람이 보는, 두 겹 중 하나만 푼 것이다.
 
 ## 4. Claude 머지 허용 범위 (`~/.claude/CLAUDE.md` 6장 보충)
 
