@@ -19,6 +19,7 @@
 - `Assets/Main/Main_Scene.unity` — `Field` 교체와 `Player (Field)` 교체, 아래 4장 연결만
 - `git add -f` 로 올릴 `Assets/Assets/seo/` 의 **새로 쓰게 된 에셋만**(+ `.meta`)
 - `Docs/Reviews/2026-10-06_Integration_FieldStep2.md` (보고서)
+- 연습 씬 5개(4-1장) — `Assets/Jeong/Scenes/FieldPractice/`, 또는 사용자가 방 담당을 알려 주면 **그 팀원 폴더의 `Scenes/`**(팀원 폴더라 만들기 전에 사용자에게 확인)
 
 `.cs`·`Server/`·팀원 폴더·`Assets/Jeong/Prefabs/Player_Field.prefab` 은 바꾸지 않는다. **`Assets/Sleepyeon/Prefab/Field.prefab` 은 지우지 않는다**(김서연 몫). `Field_Mock.prefab` 도 이번에는 지우지 않는다.
 
@@ -85,6 +86,21 @@
    - `EvidenceToast.pickupRoot` → 새 `Field`, `label` → 새 `EvidenceToastText`
 5. 씬 diff 는 위 연결과 교체만이어야 한다. 잡음은 hunk 단위로 걸러 낸다
 
+## 4-1. 팀원 연습 씬 5개 (명세 5-0, 2026-10-06 사용자 결정)
+
+팀원은 프리팹이 아니라 **씬에서 직접 플레이하며** 방을 꾸민다. 방마다 연습 씬 `Field_<room_id>.unity` 를 하나씩 만든다. 자리는 위 편집 허용 파일 목록대로.
+
+씬마다 들어가는 것:
+
+1. `Field.prefab` 인스턴스, 위치 **(0, 0, 0)**(연습 씬에서는 원점에 둔다 — 방 좌표가 명세 4장 로컬 좌표와 같아져 팀원이 읽기 쉽다)
+2. 그 인스턴스 안 **그 방의 `Room_room_*` 자리 표시를 끈다**(인스턴스 오버라이드. 샘플이 둘이 되지 않게)
+3. 씬 최상위에 빈 오브젝트 **`Room_<room_id>`** — 위치 = 그 방 중심(명세 4장), 회전 0, 스케일 1. 그 아래에 **그 방의 증거 샘플 복사본**(2장 규격 그대로, 프리팹 연결은 풀어서)
+4. `Player_Field.prefab` 인스턴스 — 그 방 문 앞 복도, 문을 본다
+5. 조명은 틀 안의 것 그대로. 하늘·환경광은 `Main_Scene` 과 비슷하게
+6. `EvidenceState`·`GameFlowManager` 는 넣지 않는다(명세 5-0 — 획득 경고 한 줄은 정상)
+
+확인: 씬마다 Play → 문으로 들어가 샘플에 다가가면 "[E] 조사하기" 가 뜬다. `E` 를 누르면 `EvidenceState 가 준비되지 않아` 경고 **한 줄**, 에러 0. 이 결과를 보고서에 적는다.
+
 ## 5. Play 확인
 
 `GameFlowManager.GoField()` 로 들어간다. 키 입력 자동화가 안 되면 1단계처럼 `CharacterController.Move`·`EvidenceState.Acquire` 직접 호출로 하고 그렇게 했다고 적는다. **실서버 `/use` 는 부르지 않는다.**
@@ -104,7 +120,7 @@
 ## 6. git
 
 - `AssetDatabase.GetDependencies` 로 `Field.prefab` 의존을 다시 뽑고, `Assets/Assets/seo/` 중 **git 에 아직 없는 것만** `.meta` 와 함께 `git add -f`(1단계에서 30개 올렸다 — 이번에 새로 느는 것만)
-- `git diff --stat origin/main` 범위: `Assets/Jeong/Prefabs/Field.prefab`, `Assets/Main/Main_Scene.unity`, `Assets/Assets/seo/`(새로 쓴 것), 보고서
+- `git diff --stat origin/main` 범위: `Assets/Jeong/Prefabs/Field.prefab`, `Assets/Main/Main_Scene.unity`, 연습 씬 5개, `Assets/Assets/seo/`(새로 쓴 것), 보고서
 - 배치모드·에디터가 건드린 `.vscode/settings.json`·`ProjectSettings/ShaderGraphSettings.asset`·`Packages/*` 는 담지 않는다
 
 ## 7. PR — 사용자가 머지한다
