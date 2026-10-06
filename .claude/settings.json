@@ -5,10 +5,12 @@
       "Bash(ssh crimescene-ec2 *)",
       "Bash(ssh ubuntu@15.165.65.99 *)"
     ],
-    "deny": [
+    "ask": [
       "Edit(/Assets/Jiho/**)",
       "Edit(/Assets/Sleepyeon/**)",
-      "Edit(/Assets/Yeonju/**)",
+      "Edit(/Assets/Yeonju/**)"
+    ],
+    "deny": [
       "Edit(/Assets/etc/**)",
       "Edit(/Assets/Main/**)",
       "Edit(/Packages/**)",
