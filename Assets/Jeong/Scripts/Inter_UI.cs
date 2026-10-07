@@ -26,6 +26,24 @@ public class Inter_UI : MonoBehaviour
     [Range(0.1f, 1f)]
     public float panicHeartbeatInterval = 0.4f;
 
+    [Header("심전도 모니터 (Docs/Specs/Bpm_Ecg_Ui.md)")]
+    [Tooltip("박동마다 파형 하나를 그리는 심전도 선. bpmIcon 이 비어 있어도 이것이 있으면 박동 루프가 돈다")]
+    public EcgGraph ecgGraph;
+    [Tooltip("선택. 숫자 아래 \"BPM\" 글자. 연결하면 시작할 때 글자를 \"BPM\" 으로 맞춘다")]
+    public TMP_Text bpmLabelText;
+    [Tooltip("색 진행도 p = (bpm - 최소) / (최대 - 최소) 의 최소·최대 bpm")]
+    public float bpmColorMin = 62f;
+    public float bpmColorMax = 145f;
+    [Tooltip("p 가 이 값보다 작으면 평온 색 (⚠ 확인 필요)")]
+    [Range(0f, 1f)]
+    public float bpmWarnThreshold = 0.4f;
+    [Tooltip("p 가 이 값보다 작으면 경계 색, 이상이면 위험 색 (⚠ 확인 필요)")]
+    [Range(0f, 1f)]
+    public float bpmDangerThreshold = 0.75f;
+    public Color bpmCalmColor = new Color(0x4F / 255f, 0xD1 / 255f, 0x8B / 255f);
+    public Color bpmWarnColor = new Color(0xF0 / 255f, 0xB2 / 255f, 0x3E / 255f);
+    public Color bpmDangerColor = new Color(0xEF / 255f, 0x5A / 255f, 0x52 / 255f);
+
     [Header("Input Control")]
     public TMP_InputField chatInputField; // 수사관이 타이핑할 인풋필드
 
@@ -79,6 +97,7 @@ public class Inter_UI : MonoBehaviour
     void Start()
     {
         if (bpmIcon != null) heartBaseScale = bpmIcon.rectTransform.localScale;
+        if (bpmLabelText != null) bpmLabelText.text = "BPM";
         if (interrogationManager == null) interrogationManager = FindObjectOfType<Inter_Manager>();
         // 게임 시작 시에는 심문 UI를 확실하게 꺼둡니다.
         HideUI();
@@ -261,14 +280,14 @@ public class Inter_UI : MonoBehaviour
         baseBpm = TensionToBPM(baseTension);
         CurrentBpm = baseBpm;
         if (bpmPanel != null) bpmPanel.SetActive(true);
-        if (bpmText != null) bpmText.text = $"{CurrentBpm} bpm";
+        RefreshBpmDisplay();
 
         if (bpmRoutine == null)
         {
             bpmRoutine = StartCoroutine(UpdateDisplayedBPM());
         }
 
-        if (heartBeatRoutine == null && bpmIcon != null)
+        if (heartBeatRoutine == null && (bpmIcon != null || ecgGraph != null))
         {
             heartBeatRoutine = StartCoroutine(AnimateHeartBeat());
         }
@@ -283,11 +302,30 @@ public class Inter_UI : MonoBehaviour
             int randomOffset = Random.Range(-bpmRandomVariation, bpmRandomVariation + 1);
             CurrentBpm = Mathf.Clamp(baseBpm + randomOffset, 65, 160);
 
-            if (bpmText != null)
-            {
-                bpmText.text = $"{CurrentBpm} bpm";
-            }
+            RefreshBpmDisplay();
         }
+    }
+
+    // 숫자는 "71" 처럼 숫자만 표시한다("BPM" 은 판의 고정 글자). 숫자와 심전도 선에 같은 색을 입힌다
+    private void RefreshBpmDisplay()
+    {
+        Color bpmColor = BpmToColor(CurrentBpm);
+
+        if (bpmText != null)
+        {
+            bpmText.text = CurrentBpm.ToString();
+            bpmText.color = bpmColor;
+        }
+
+        if (ecgGraph != null) ecgGraph.color = bpmColor;
+    }
+
+    private Color BpmToColor(int bpm)
+    {
+        float progress = Mathf.Clamp01(Mathf.InverseLerp(bpmColorMin, bpmColorMax, bpm));
+        if (progress < bpmWarnThreshold) return bpmCalmColor;
+        if (progress < bpmDangerThreshold) return bpmWarnColor;
+        return bpmDangerColor;
     }
 
     private IEnumerator AnimateHeartBeat()
@@ -297,14 +335,20 @@ public class Inter_UI : MonoBehaviour
             float beatDuration = Mathf.Max(0.05f, heartBeatDuration);
             float elapsed = 0f;
 
+            // 박동 시점에 심전도 파형 하나를 시작한다
+            if (ecgGraph != null) ecgGraph.Beat();
+
             while (elapsed < beatDuration)
             {
                 elapsed += Time.deltaTime;
                 float progress = Mathf.Clamp01(elapsed / beatDuration);
-                bpmIcon.rectTransform.localScale = Vector3.Lerp(
-                    heartBaseScale,
-                    heartBaseScale * heartBeatScale,
-                    Mathf.SmoothStep(0f, 1f, progress));
+                if (bpmIcon != null)
+                {
+                    bpmIcon.rectTransform.localScale = Vector3.Lerp(
+                        heartBaseScale,
+                        heartBaseScale * heartBeatScale,
+                        Mathf.SmoothStep(0f, 1f, progress));
+                }
                 yield return null;
             }
 
@@ -313,14 +357,17 @@ public class Inter_UI : MonoBehaviour
             {
                 elapsed += Time.deltaTime;
                 float progress = Mathf.Clamp01(elapsed / beatDuration);
-                bpmIcon.rectTransform.localScale = Vector3.Lerp(
-                    heartBaseScale * heartBeatScale,
-                    heartBaseScale,
-                    Mathf.SmoothStep(0f, 1f, progress));
+                if (bpmIcon != null)
+                {
+                    bpmIcon.rectTransform.localScale = Vector3.Lerp(
+                        heartBaseScale * heartBeatScale,
+                        heartBaseScale,
+                        Mathf.SmoothStep(0f, 1f, progress));
+                }
                 yield return null;
             }
 
-            bpmIcon.rectTransform.localScale = heartBaseScale;
+            if (bpmIcon != null) bpmIcon.rectTransform.localScale = heartBaseScale;
             float tensionProgress = Mathf.InverseLerp(10f, 100f, baseTension);
             float beatInterval = Mathf.Lerp(calmHeartbeatInterval, panicHeartbeatInterval, tensionProgress);
             yield return new WaitForSeconds(Mathf.Max(0.05f, beatInterval - beatDuration * 2f));
@@ -345,5 +392,7 @@ public class Inter_UI : MonoBehaviour
         }
 
         if (bpmIcon != null) bpmIcon.rectTransform.localScale = heartBaseScale;
+        // 숨김·심문 종료 때 선을 평평하게 되돌린다 (HideUI·OnDisable 이 여기를 거친다)
+        if (ecgGraph != null) ecgGraph.Clear();
     }
 }
