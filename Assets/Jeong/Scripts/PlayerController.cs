@@ -146,4 +146,12 @@ public class PlayerController : MonoBehaviour
     {
         return verticalRotation;
     }
+
+    /// <summary>
+    /// 지금 카메라 기본 높이(머리 흔들림을 뺀 값). 착석 연출이 일어선 뒤 되돌릴 높이로 기억한다.
+    /// </summary>
+    public float GetCameraHeight()
+    {
+        return currentDefaultCameraY;
+    }
 }

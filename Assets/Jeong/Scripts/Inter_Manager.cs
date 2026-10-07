@@ -14,9 +14,21 @@ public class Inter_Manager : MonoBehaviour
     public PlayerController playerController;
 
     [Header("착석 연출")]
+    [Tooltip("기억한 실제 높이(착석 시작 때의 PlayerController.GetCameraHeight)가 없을 때의 대체값")]
     public float standingCameraHeight = 1.6f;
     public float sittingCameraHeight = 1.2f;
     public float verticalRot = 10f;
+    [Tooltip("의자 앞까지 이동 속도(m/s). 2026-10-07 미리보기에서 사용자 확정 1.5")]
+    public float approachSpeed = 1.5f;
+    [Tooltip("의자 앞이 아주 가까울 때도 쓰는 최소 이동 시간(초). 2026-10-07 미리보기에서 사용자 확정 0.8")]
+    public float approachMinDuration = 0.8f;
+
+    // 착석 시작 때 기억한 실제 서 있는 카메라 높이 (Docs/Specs/Interrogation_Seating.md 4-3)
+    private float rememberedStandingCameraHeight;
+    private bool hasRememberedStandingCameraHeight;
+
+    // 착석~기립 연출 동안 꺼 둔 플레이어 CharacterController. 다시 켜는 곳은 RestorePlayerCollision 하나다 (4-4)
+    private CharacterController disabledPlayerCollision;
 
     [Header("UI 컴포넌트 연동")]
     public Inter_UI interrogationUI; // 심문 메인 UI
@@ -142,6 +154,9 @@ public class Inter_Manager : MonoBehaviour
             Debug.LogWarning("[Inter_Manager] 심문 진행 중 비활성화되어 조작 차단을 해제합니다.");
         }
         UIFocus.Release(this);
+
+        // 착석 연출이 끊겨도 CharacterController 가 꺼진 채 남지 않게 한다 (4-4)
+        RestorePlayerCollision();
     }
 
     private void OnDestroy()
@@ -343,40 +358,36 @@ public class Inter_Manager : MonoBehaviour
     {
         // 착석 연출 동안의 조작 차단은 StartInterrogation 의 UIFocus.Acquire 가 담당한다
 
-        // 1-1. 의자 앞 이동
+        // 연출 동안 CharacterController 를 끄고, 서 있는 실제 카메라 높이를 기억한다 (4-3·4-4)
+        DisablePlayerCollision();
+        RememberStandingCameraHeight();
+        float standHeight = GetStandingCameraHeight();
+
+        // 1-1. 의자 앞 이동: 거리 비례 시간, XZ 만 이동하며 몸(Y 회전)과 숙임을 함께 맞춘다 (4-1·4-2)
         Vector3 startPos = player.position;
         Quaternion startRot = player.rotation;
+        Vector3 approachPos = new Vector3(approachPoint.position.x, startPos.y, approachPoint.position.z);
+        Quaternion approachRot = Quaternion.Euler(0f, approachPoint.eulerAngles.y, 0f);
+
+        float approachDistance = Vector3.Distance(startPos, approachPos);
+        float moveDuration = Mathf.Max(approachDistance / Mathf.Max(approachSpeed, 0.01f), approachMinDuration);
+        float startPitch = playerController.GetVerticalRotation();
 
         float elapsed = 0f;
-        float moveDuration = 1.0f;
-
         while (elapsed < moveDuration)
         {
             elapsed += Time.deltaTime;
-            float t = elapsed / moveDuration;
-            player.position = Vector3.Lerp(startPos, approachPoint.position, t);
-            yield return null;
-        }
+            float t = Mathf.Clamp01(elapsed / moveDuration);
 
-        yield return new WaitForSeconds(0.1f);
-
-        float startPitch = playerController.GetVerticalRotation();
-        elapsed = 0f;
-
-        while (elapsed < 1f)
-        {
-            elapsed += Time.deltaTime;
-            float t = elapsed / 1f;
-
-            player.rotation = Quaternion.Slerp(startRot, approachPoint.rotation, t);
-
-            float pitch = Mathf.Lerp(startPitch, 20f, t);
-            playerController.SetVerticalRotation(pitch);
+            player.position = Vector3.Lerp(startPos, approachPos, t);
+            player.rotation = Quaternion.Slerp(startRot, approachRot, t);
+            playerController.SetVerticalRotation(Mathf.Lerp(startPitch, verticalRot, t));
 
             yield return null;
         }
 
-        player.rotation = approachPoint.rotation;
+        player.position = approachPos;
+        player.rotation = approachRot;
         playerController.SetVerticalRotation(verticalRot);
 
         yield return new WaitForSeconds(0.3f);
@@ -385,6 +396,7 @@ public class Inter_Manager : MonoBehaviour
         elapsed = 0f;
         float sitDuration = 0.8f;
         Vector3 sitStartPos = player.position;
+        Quaternion sitStartRot = player.rotation;
 
         while (elapsed < sitDuration)
         {
@@ -392,9 +404,9 @@ public class Inter_Manager : MonoBehaviour
             float t = elapsed / sitDuration;
 
             player.position = Vector3.Lerp(sitStartPos, seatPoint.position, t);
-            player.rotation = Quaternion.Slerp(approachPoint.rotation, seatPoint.rotation, t);
+            player.rotation = Quaternion.Slerp(sitStartRot, seatPoint.rotation, t);
 
-            float cameraHeight = Mathf.Lerp(standingCameraHeight, sittingCameraHeight, t);
+            float cameraHeight = Mathf.Lerp(standHeight, sittingCameraHeight, t);
             playerController.SetCameraHeight(cameraHeight);
 
             yield return null;
@@ -677,8 +689,11 @@ public class Inter_Manager : MonoBehaviour
         if (player == null || approachPoint == null || playerController == null)
         {
             Debug.LogError("[Inter_Manager] player / approachPoint / playerController 가 연결되어 있지 않아 기립 연출을 건너뜁니다.");
+            RestorePlayerCollision();
             yield break;
         }
+
+        float standHeight = GetStandingCameraHeight();
 
         // 착석 코루틴 마지막 대기(0.5s)의 역순
         yield return new WaitForSeconds(0.5f);
@@ -697,7 +712,7 @@ public class Inter_Manager : MonoBehaviour
             player.position = Vector3.Lerp(standStartPos, approachPoint.position, t);
             player.rotation = Quaternion.Slerp(standStartRot, approachPoint.rotation, t);
 
-            float cameraHeight = Mathf.Lerp(sittingCameraHeight, standingCameraHeight, t);
+            float cameraHeight = Mathf.Lerp(sittingCameraHeight, standHeight, t);
             playerController.SetCameraHeight(cameraHeight);
 
             yield return null;
@@ -705,7 +720,7 @@ public class Inter_Manager : MonoBehaviour
 
         player.position = approachPoint.position;
         player.rotation = approachPoint.rotation;
-        playerController.SetCameraHeight(standingCameraHeight);
+        playerController.SetCameraHeight(standHeight);
 
         yield return new WaitForSeconds(0.3f);
 
@@ -727,6 +742,50 @@ public class Inter_Manager : MonoBehaviour
         playerController.SetVerticalRotation(0f);
 
         yield return new WaitForSeconds(0.1f);
+
+        // 기립이 끝났으니 다시 걸을 수 있게 한다. 다음 착석은 새로 기억한다 (4-3·4-4)
+        hasRememberedStandingCameraHeight = false;
+        RestorePlayerCollision();
+    }
+
+    // 착석 시작 때 서 있는 실제 카메라 높이를 기억한다. 인스펙터 대체값과 0.05 이상 다르면 씬 값 점검용 경고 (4-3)
+    private void RememberStandingCameraHeight()
+    {
+        if (playerController == null) return;
+
+        rememberedStandingCameraHeight = playerController.GetCameraHeight();
+        hasRememberedStandingCameraHeight = true;
+
+        if (Mathf.Abs(rememberedStandingCameraHeight - standingCameraHeight) >= 0.05f)
+        {
+            Debug.LogWarning($"[Inter_Manager] 실제 서 있는 카메라 높이({rememberedStandingCameraHeight:0.###})가 standingCameraHeight({standingCameraHeight:0.###})와 다릅니다. 기립 때는 실제 높이로 되돌립니다.");
+        }
+    }
+
+    private float GetStandingCameraHeight()
+    {
+        return hasRememberedStandingCameraHeight ? rememberedStandingCameraHeight : standingCameraHeight;
+    }
+
+    // 연출 동안 transform 을 직접 옮기므로 CharacterController 를 끈다. 없거나 이미 꺼져 있으면 아무것도 안 한다 (4-4)
+    private void DisablePlayerCollision()
+    {
+        if (player == null) return;
+
+        CharacterController controller = player.GetComponent<CharacterController>();
+        if (controller == null || !controller.enabled) return;
+
+        controller.enabled = false;
+        disabledPlayerCollision = controller;
+    }
+
+    // 꺼 둔 CharacterController 를 다시 켠다. 기립 끝·기립 건너뜀·비활성화 경로가 모두 여기로 온다 (4-4)
+    private void RestorePlayerCollision()
+    {
+        if (disabledPlayerCollision == null) return;
+
+        disabledPlayerCollision.enabled = true;
+        disabledPlayerCollision = null;
     }
 
     private void OpenSuspectSelectUI()
