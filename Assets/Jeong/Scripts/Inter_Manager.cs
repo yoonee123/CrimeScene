@@ -18,10 +18,10 @@ public class Inter_Manager : MonoBehaviour
     public float standingCameraHeight = 1.6f;
     public float sittingCameraHeight = 1.2f;
     public float verticalRot = 10f;
-    [Tooltip("⚠ 확인 필요(제안 3, 플레이어 moveSpeed 와 같은 값): 의자 앞까지 이동 속도(m/s)")]
-    public float approachSpeed = 3f;
-    [Tooltip("⚠ 확인 필요(제안 0.3): 의자 앞이 아주 가까울 때도 쓰는 최소 이동 시간(초)")]
-    public float approachMinDuration = 0.3f;
+    [Tooltip("의자 앞까지 이동 속도(m/s). 2026-10-07 미리보기에서 사용자 확정 1.5")]
+    public float approachSpeed = 1.5f;
+    [Tooltip("의자 앞이 아주 가까울 때도 쓰는 최소 이동 시간(초). 2026-10-07 미리보기에서 사용자 확정 0.8")]
+    public float approachMinDuration = 0.8f;
 
     // 착석 시작 때 기억한 실제 서 있는 카메라 높이 (Docs/Specs/Interrogation_Seating.md 4-3)
     private float rememberedStandingCameraHeight;
