@@ -41,6 +41,10 @@ public class SuspectEntrance : MonoBehaviour
     // 착석 완료 알림을 Sitting Idle 진입까지 기다리는 최대 시간(초). 상체 레이어 대기와 같은 값 (3-3)
     private const float SittingIdleWaitTimeout = 3f;
 
+    [Header("대기 중 숨김 (Docs/Specs/Suspect_Hide_While_Idle.md)")]
+    [Tooltip("참이면 시작 위치에서 대기하는 동안 렌더러를 끄고, 부를 때(TriggerWalkToChair)부터 퇴장이 끝날 때까지만 보인다. 거짓이면 늘 보인다")]
+    public bool hideWhileIdle = true;
+
     [Header("용의자 착석 완료 후 띄울 심문 채팅 UI")]
     // 🔴 [핵심 추가]: 용의자가 착석 완료 시 띄워줄 Inter_UI 스크립트를 연결합니다.
     public Inter_UI interrogationUI;
@@ -73,6 +77,10 @@ public class SuspectEntrance : MonoBehaviour
     private Coroutine upperBodyRoutine;
     private Coroutine arriveNotifyRoutine;
 
+    // 숨김 대상 렌더러(자기와 자식)와 시작 때의 enabled 상태. 원래 꺼져 있던 렌더러는 보이게 할 때도 켜지 않는다
+    private Renderer[] cachedRenderers;
+    private bool[] rendererOriginallyEnabled;
+
     /// <summary>
     /// 의자에 도착해 착석한 상태. 퇴장 루틴이 끝나면 false 로 돌아간다
     /// </summary>
@@ -89,6 +97,41 @@ public class SuspectEntrance : MonoBehaviour
         CacheStartPose();
         ResolveUpperBodyLayerIndex();
         SetUpperBodyLayerWeight(0f);
+
+        // 앉아 있지도 이동 중이지도 않으면 시작 위치에서 대기 중이므로 숨긴다
+        if (!isArrived && !isMoving)
+        {
+            SetIdleHidden(true);
+        }
+    }
+
+    private void CacheRenderers()
+    {
+        if (cachedRenderers != null) return;
+
+        cachedRenderers = GetComponentsInChildren<Renderer>(true);
+        rendererOriginallyEnabled = new bool[cachedRenderers.Length];
+        for (int i = 0; i < cachedRenderers.Length; i++)
+        {
+            rendererOriginallyEnabled[i] = cachedRenderers[i] != null && cachedRenderers[i].enabled;
+        }
+    }
+
+    /// <summary>
+    /// 대기 중 숨김을 켜고 끈다. GameObject 는 끄지 않고 자기와 자식의 Renderer.enabled 만 바꾼다
+    /// (애니메이터·코루틴·FindObjectsOfType 참조를 살려 둔다). hideWhileIdle 이 거짓이면 아무것도 하지 않는다.
+    /// </summary>
+    private void SetIdleHidden(bool hidden)
+    {
+        if (!hideWhileIdle) return;
+
+        CacheRenderers();
+        for (int i = 0; i < cachedRenderers.Length; i++)
+        {
+            Renderer renderer = cachedRenderers[i];
+            if (renderer == null || !rendererOriginallyEnabled[i]) continue;
+            renderer.enabled = !hidden;
+        }
     }
 
     private void CacheStartPose()
@@ -117,6 +160,8 @@ public class SuspectEntrance : MonoBehaviour
 
         CacheStartPose();
         SetUpperBodyLayerWeight(0f);
+        // 실제로 걷기를 시작하는 순간부터 보인다 (거절 경로에서는 위에서 이미 돌아갔다)
+        SetIdleHidden(false);
         walkRoutine = StartCoroutine(WalkToChairRoutine());
 
         // 이동을 시작하는 시점에 바로 바인딩한다. 걸어오는 동안 응답이 올 수 있으므로 도착을 기다리지 않는다.
@@ -372,6 +417,9 @@ public class SuspectEntrance : MonoBehaviour
         isMoving = false;
         isArrived = false;
         leaveRoutine = null;
+
+        // 시작 위치로 돌아왔으니 다시 숨긴다
+        SetIdleHidden(true);
 
         // 내가 바인딩돼 있을 때만 해제한다. 다른 용의자가 이미 바인딩돼 있으면 건드리지 않는다.
         ChatManager manager = ResolveChatManager();
