@@ -74,7 +74,7 @@ jira: UNITY-238
 
 - `INTERACTION` 밖의 루트 직속 옛 메시(`bank`, `Desk`×2, `Box066`, `Plane001`, `Wall_3m_Window_G`, `Door_A_Grp`, `Floor_3x3_1Side`, `OfficeDesk_1`, `printer`, `screen`, `filing-cabinet`, `ceiling-fan`, `Desk`, `Objects_1`)는 **지운다.** 시스템이 잡고 있지 않다(3장)
 - 의자 두 개의 옛 `MeshRenderer` 는 끈다. 옛 콜라이더는 seo 의자에 콜라이더가 있으면 끄고, 없으면 남긴다 — 플레이어가 의자를 통과하지 않으면 된다
-- **⚠2 씬 덧붙임.** `Main_Scene` 의 심문실 인스턴스에 씬에서 덧붙인 것이 있다: 루트 아래 `Plane001 (1)`·`Point Light`·`Spot Light`·`Spot Light (1)`(각각 자식 하나), 삭제 1건. 새 조명을 프리팹 안에 넣으면 **씬 덧붙임 조명은 지운다**(두 벌이 겹친다). `INTERACTION` 아래 용의자 5명 덧붙임은 **그대로 둔다**
+- **⚠2 씬 덧붙임.** `Main_Scene` 의 심문실 인스턴스에 씬에서 덧붙인 것이 있다: 루트 아래 `Plane001 (1)`·`Point Light`·`Spot Light`·`Spot Light (1)`(자식은 두 `Spot Light` 에만 하나씩 — `Global Volume`. 2026-10-07 제작 실측으로 정정), 삭제 1건. 새 조명을 프리팹 안에 넣으면 **씬 덧붙임 조명은 지운다**(두 벌이 겹친다). `INTERACTION` 아래 용의자 5명 덧붙임은 **그대로 둔다**
 
 ### 4-4. 조명
 
