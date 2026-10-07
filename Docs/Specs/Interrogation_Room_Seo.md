@@ -1,10 +1,11 @@
 ---
 role: integration
+jira: UNITY-238
 ---
 # 명세: 심문실 겉모습 교체 — seo `Police Department` 팩
 
 - 작성: `[브레인]` 세션, 2026-10-07. **상태: 1단계(시안) 확정, 2단계(제작)는 시안 선택 뒤 확정**. 근거: 같은 날 사용자 결정 4건(2장)
-- Jira: **미정** — 사용자 확인 뒤 브레인이 만들어 이 줄에 적는다
+- Jira **UNITY-238** (에픽 UNITY-84)
 - **작업 보드 비대상** — `task:` 가 없다. 에디터 전용 작업이라 S2·S3 가 없다(`Field_Structure.md`·`Seo_Asset_Packs.md` 와 같은 이유). 통합 세션이 메인 트리에서 에디터로 만든다
 - 범위: `Assets/Jeong/Prefabs/InterragationRoom.prefab`, `Assets/Main/Main_Scene.unity`(심문실 인스턴스 오버라이드 정리만), `git add -f` 로 올릴 `Assets/Assets/seo/` 에셋. **코드는 바꾸지 않는다**
 
