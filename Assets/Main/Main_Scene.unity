@@ -8758,6 +8758,10 @@ MonoBehaviour:
   rotationSpeed: 3
   stopDistance: 0.1
   YAxisFixAngle: 3
+  alignToChairRotation: 1
+  seatTurnSpeed: 180
+  seatSnapDuration: 0.15
+  useChairHeight: 0
   interrogationUI: {fileID: 1817276934}
   suspectId: director
   chatManager: {fileID: 1189414659}
@@ -14600,6 +14604,10 @@ MonoBehaviour:
   rotationSpeed: 3
   stopDistance: 0.1
   YAxisFixAngle: 3
+  alignToChairRotation: 1
+  seatTurnSpeed: 180
+  seatSnapDuration: 0.15
+  useChairHeight: 0
   interrogationUI: {fileID: 1817276934}
   suspectId: reporter
   chatManager: {fileID: 1189414659}
@@ -16962,6 +16970,8 @@ MonoBehaviour:
   standingCameraHeight: 4
   sittingCameraHeight: 3.5
   verticalRot: 20
+  approachSpeed: 1.5
+  approachMinDuration: 0.8
   interrogationUI: {fileID: 1817276934}
   suspectSelectUI: {fileID: 540049524}
   chatManager: {fileID: 1189414659}
@@ -34764,6 +34774,10 @@ MonoBehaviour:
   rotationSpeed: 3
   stopDistance: 0.1
   YAxisFixAngle: 3
+  alignToChairRotation: 1
+  seatTurnSpeed: 180
+  seatSnapDuration: 0.15
+  useChairHeight: 0
   interrogationUI: {fileID: 1817276934}
   suspectId: beautiful
   chatManager: {fileID: 1189414659}
@@ -35540,6 +35554,10 @@ MonoBehaviour:
   rotationSpeed: 3
   stopDistance: 0.1
   YAxisFixAngle: 3
+  alignToChairRotation: 1
+  seatTurnSpeed: 180
+  seatSnapDuration: 0.15
+  useChairHeight: 0
   interrogationUI: {fileID: 1817276934}
   suspectId: swan
   chatManager: {fileID: 1189414659}
@@ -37123,6 +37141,10 @@ MonoBehaviour:
   rotationSpeed: 3
   stopDistance: 0.1
   YAxisFixAngle: 3
+  alignToChairRotation: 1
+  seatTurnSpeed: 180
+  seatSnapDuration: 0.15
+  useChairHeight: 0
   interrogationUI: {fileID: 1817276934}
   suspectId: screening
   chatManager: {fileID: 1189414659}
@@ -45285,8 +45307,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1919491109}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.9643971, z: 0, w: -0.2644587}
-  m_LocalPosition: {x: -28.8, y: 0, z: -16.13}
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: -0.7071068}
+  m_LocalPosition: {x: -41.5, y: 0.41, z: -18.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
