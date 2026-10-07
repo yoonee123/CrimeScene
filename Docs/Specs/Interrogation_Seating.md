@@ -145,5 +145,5 @@ S5(직선 경로가 책상·벽을 뚫는 문제)와 P3(앉은 눈높이)·P5(�
 
 ## 8. ⚠ 확인 필요
 
-- **⚠1 속도·시간 기본값** — `seatTurnSpeed` 180°/s, `seatSnapDuration` 0.15초, `approachSpeed` 3, `approachMinDuration` 0.3초. 미리보기에서 사용자가 느낌으로 조정할 수 있다(값)
-- **⚠2 지금 방의 `SittingPivot` Y 회전** — 3° 가 아니면 3-1 로 앉는 방향이 바뀐다. 미리보기 #2 에서 보고, 브레인이 "기준점 값을 고친다 / 토글을 끈다" 를 정한다
+- **⚠1 속도·시간 기본값 — 해소(2026-10-07 미리보기)** — ~~`seatTurnSpeed` 180°/s, `seatSnapDuration` 0.15초, `approachSpeed` 3, `approachMinDuration` 0.3초. 미리보기에서 사용자가 느낌으로 조정할 수 있다(값)~~ → `approachSpeed` **1.5**·`approachMinDuration` **0.8** 은 사용자 확정값(코드 기본값으로 반영, PR #323). `seatTurnSpeed` 180·`seatSnapDuration` 0.15 는 미리보기에서 사용자 지적이 없어 그대로 유지(브레인 판정). 근거 `Reviews/2026-10-07_S2_Seating.md`·`Reviews/2026-10-07_S3_Seating.md`
+- **⚠2 지금 방의 `SittingPivot` Y 회전 — 해소(2026-10-07 미리보기)** — ~~3° 가 아니면 3-1 로 앉는 방향이 바뀐다. 미리보기 #2 에서 보고, 브레인이 "기준점 값을 고친다 / 토글을 끈다" 를 정한다~~ → `SittingPivot` 의 Y 회전은 0° 라 옛 3° 와 3° 차이가 나지만 눈으로 차이가 없고 사용자 지적도 없어 **`alignToChairRotation` true 유지**, 기준점 회전도 그대로. 별개로 용의자가 의자 가운데에 앉지 않던 것은 통합에서 `SittingPivot` 위치를 의자 가운데(프리팹 로컬 x 0.05 → 0)로 고쳤다(`Reviews/2026-10-07_Integration_Seating.md` 2-1)
