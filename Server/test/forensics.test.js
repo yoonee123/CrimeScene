@@ -10,15 +10,15 @@ import { fakePool, startServer, silent } from "./helpers.js";
 
 // 감정용 가짜 items. 순서는 실제 DB 처럼 섞어 둔다 (F5 순서 검사용)
 const ITEMS = [
-    { item_id: "insulin", room_id: "room_lodging", item_name: "인슐린", desc_after: "1R 인슐린", desc_r2: "2R 에스트라디올데포", is_appraisable: 1, is_takeable: 1, is_used_in_int: 0 },
-    { item_id: "yearbook", room_id: "room_lodging", item_name: "졸업앨범", desc_after: "1R 졸업앨범", desc_r2: null, is_appraisable: 0, is_takeable: 1, is_used_in_int: 0 },
-    { item_id: "credit_card", room_id: "room_keep", item_name: "신용카드", desc_after: "1R 신용카드", desc_r2: null, is_appraisable: 1, is_takeable: 1, is_used_in_int: 0 },
-    { item_id: "makeup_bag", room_id: "room_keep", item_name: "화장품 파우치", desc_after: "1R 파우치", desc_r2: "쓰이면 안 되는 값", is_appraisable: 0, is_takeable: 1, is_used_in_int: 0 },
-    { item_id: "energy_drink", room_id: "room_keep", item_name: "에너지 드링크", desc_after: "1R 드링크", desc_r2: "2R 미검출", is_appraisable: 1, is_takeable: 1, is_used_in_int: 0 },
-    { item_id: "park_sp", room_id: "room_lodging", item_name: "박미녀 스마트폰", desc_after: "1R 폰", desc_r2: "2R 00700", is_appraisable: 1, is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "insulin", room_id: "room_lodging", item_name: "인슐린", desc_round1: "1R 인슐린", desc_round2: "2R 에스트라디올데포", is_appraisable: 1, is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "yearbook", room_id: "room_lodging", item_name: "졸업앨범", desc_round1: "1R 졸업앨범", desc_round2: null, is_appraisable: 0, is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "credit_card", room_id: "room_keep", item_name: "신용카드", desc_round1: "1R 신용카드", desc_round2: null, is_appraisable: 1, is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "makeup_bag", room_id: "room_keep", item_name: "화장품 파우치", desc_round1: "1R 파우치", desc_round2: "쓰이면 안 되는 값", is_appraisable: 0, is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "energy_drink", room_id: "room_keep", item_name: "에너지 드링크", desc_round1: "1R 드링크", desc_round2: "2R 미검출", is_appraisable: 1, is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "park_sp", room_id: "room_lodging", item_name: "박미녀 스마트폰", desc_round1: "1R 폰", desc_round2: "2R 00700", is_appraisable: 1, is_takeable: 1, is_used_in_int: 0 },
     // 감정서 2종: 2026-10-06 결정으로 현장에서 줍는 일반 아이템, 감정 대상 아님
-    { item_id: "autopsy_report", room_id: "room_keep", item_name: "시신 부검 소견서", desc_after: "부검 전문", desc_r2: null, is_appraisable: 0, is_takeable: 1, is_used_in_int: 0 },
-    { item_id: "phone_forensics", room_id: "room_keep", item_name: "스마트폰 포렌식 보고서", desc_after: "포렌식 전문", desc_r2: null, is_appraisable: 0, is_takeable: 1, is_used_in_int: 0 }
+    { item_id: "autopsy_report", room_id: "room_keep", item_name: "시신 부검 소견서", desc_round1: "부검 전문", desc_round2: null, is_appraisable: 0, is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "phone_forensics", room_id: "room_keep", item_name: "스마트폰 포렌식 보고서", desc_round1: "포렌식 전문", desc_round2: null, is_appraisable: 0, is_takeable: 1, is_used_in_int: 0 }
 ];
 
 // 라운드당 질문 2 -> 10회에 쉬는 시간
@@ -136,8 +136,8 @@ test("감정 6: 행 수와 순서가 감정 전후로 같다 (F5)", async () => 
         assert.equal(post.inventory.length, ITEMS.length);
         assert.deepEqual(post.inventory.map(r => r.item_id), pre.inventory.map(r => r.item_id));
         assert.deepEqual(post.inventory.map(r => r.item_id), ITEMS.map(r => r.item_id));
-        // 기존 필드는 이름도 자리도 그대로 (가짜 풀은 SELECT 와 무관하게 모든 열을 주므로 is_appraisable 은 빼고 본다)
-        assert.deepEqual(Object.keys(post.inventory[0]).filter(k => k !== "is_appraisable"),
+        // 기존 필드는 이름도 자리도 그대로 (가짜 풀은 SELECT 가 고른 열만 준다 — DB 열 이름 desc_round1/2 가 새지 않는다)
+        assert.deepEqual(Object.keys(post.inventory[0]),
             ["item_id", "room_id", "item_name", "desc_after", "is_takeable", "is_used_in_int", "is_acquired", "is_forensics_done"]);
     } finally { await s.close(); }
 });
@@ -198,7 +198,7 @@ test("감정 10: inventory/reset 뒤 전부 1라운드 텍스트로 돌아간다
         const inv = (await s.call("GET", "/api/inventory")).body;
         for (const item of ITEMS) {
             const row = rowOf(inv, item.item_id);
-            assert.equal(row.desc_after, item.desc_after);
+            assert.equal(row.desc_after, item.desc_round1);
             assert.equal(row.is_forensics_done, 0);
             assert.equal(row.is_acquired, 0);
         }
