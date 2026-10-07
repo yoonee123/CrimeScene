@@ -3,7 +3,7 @@
 > Node.js 18+ / Express 5 / `@google/genai`(Gemini `gemini-3.1-flash-lite`) / `mysql2` / `bcryptjs` / `jsonwebtoken`. 배포 `http://15.165.65.99:3000` (HTTP 평문).
 > 소유: 정서윤. 환경변수 `.env`: `PORT`, `GEMINI_API_KEY`, `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `JWT_SECRET`, `INTERROGATION_STATE_FILE`(선택).
 > 기획 근거: `100_game_design.md` 3~5장. 구현 명세: `Specs/Interrogation_Engine_v2.md`.
-> **기준: 심문 엔진 v2 (2026-09-11 배포, 문서 갱신 2026-09-16).**
+> **기준: 심문 엔진 v2 (2026-09-11 배포, 문서 갱신 2026-09-16).** 국과수 자동 감정(UNITY-230, `Specs/Forensics_Round2.md`)·`items` 열 이름 변경(UNITY-240, `Specs/Inventory_Column_Rename.md`) 반영 2026-10-07 (배포 `675491f`).
 
 ## 0. 파일 구성
 
@@ -40,7 +40,7 @@ round 1 · interrogating ─(다섯 명 질문 0)→ round 1 · break ─(POST /
 |---|---|
 | R1 | 질문은 `phase == interrogating` 이고 그 용의자 `questions_left > 0` 일 때만. 아니면 409 `NO_QUESTIONS_LEFT`(`extra` 에 `round`·`phase`) |
 | R2 | 질문 1회에 `questions_left -1`. 0 이면 그 용의자 `session_active=false`·`evidence_left=0` |
-| R3 | 다섯 명 모두 0 이면 같은 쓰기 안에서 round 1 → `break`, round 2 → `final`. 응답 `round_ended: true` |
+| R3 | 다섯 명 모두 0 이면 같은 쓰기 안에서 round 1 → `break`, round 2 → `final`. 응답 `round_ended: true`. **`break` 로 바뀔 때만 같은 쓰기 안에서 국과수 감정도 한다**(2026-10-07, UNITY-230 — 3장 "국과수 감정"). `final` 에서는 감정하지 않는다 |
 | R4 | `POST /api/round/next` 는 `break` 에서만. round+1·`interrogating`·다섯 명 질문 8·증거 1·`session_start_tension = 현재 tension`·잠금 해제. 아니면 409 `ROUND_NOT_BREAK` |
 | R5 | 긴장도 하한은 **라운드 시작 긴장도**. 공식은 그대로 |
 | R6 | 긴장도·누설 사다리·`used_item_ids`·기록은 라운드를 넘어 이어진다 |
@@ -63,7 +63,7 @@ round 1 · interrogating ─(다섯 명 질문 0)→ round 1 · break ─(POST /
 | **`POST /api/suspects/interrogate`** | `{suspect_id}` | 위와 같은 핸들러의 별칭 | `SuspectManager` 심문 버튼(한지호) |
 | `POST /api/interrogation/end` | `{suspect_id}` | `{success, ended:false, ...상태요약}` — **아무것도 바꾸지 않는다** | 없음 |
 | `GET /api/interrogation/state/:suspect_id` | — | `{success, ...상태요약, state}` | 조회 전용 |
-| **`GET /api/round`** | — | `{success, round, rounds, phase, questions_per_round, round_questions_left, can_accuse, locked_suspect_id, accusation:{done, suspect_id}, suspects:[{suspect_id, questions_left, evidence_left}]}` — `isKiller` 는 없다 | `RoundState` |
+| **`GET /api/round`** | — | `{success, round, rounds, phase, questions_per_round, round_questions_left, can_accuse, locked_suspect_id, accusation:{done, suspect_id}, suspects:[{suspect_id, questions_left, evidence_left}], forensics:{done, item_ids, new_item_ids}}` — `isKiller` 는 없다. `forensics`(2026-10-07, UNITY-230): `done` 감정했는지, `item_ids` 감정 완료 목록, `new_item_ids` 이번 감정에서 새로 열린 것(비면 쉬는 시간 화면이 "확보하지 못했습니다") | `RoundState` |
 | **`POST /api/round/next`** | — | R4. 성공 시 `GET /api/round` 와 같은 모양 | `RoundState.RequestNextRound`(쉬는 시간 화면 "2라운드 시작") |
 | **`GET /api/interrogation/history/:id`** | — | `{success, suspect_id, turns:[{round, role, text, item_id}]}` — 긴장도·누설·감정 없음. 옛 기록 `round:null` | `RoundBreakPanel`(쉬는 시간 기록 화면) |
 
@@ -101,7 +101,9 @@ round 1 · interrogating ─(다섯 명 질문 0)→ round 1 · break ─(POST /
 3. 압박 점수 계산 + 증거 등급(`EVIDENCE_TIERS`)으로 증거 델타
 4. 시스템·사용자 프롬프트 조립 후 Gemini 호출
 5. 긴장도 갱신, 누설 주사위, `questions_left -= 1`, 증거를 냈으면 `evidence_left -= 1` + `used_item_ids` 에 추가
-6. 쓰기 큐 안에서 R1·R10 재검사 → 잠금 걸기(첫 질문)·`questions_left == 0` 이면 `session_active = false`·잠금 해제 → 라운드 종료 판정(R3). 이 라운드 첫 질문이면 `sessions_used +1`·`chat_count` 동기화(R8)
+6. 쓰기 큐 안에서 R1·R10 재검사 → 잠금 걸기(첫 질문)·`questions_left == 0` 이면 `session_active = false`·잠금 해제 → 라운드 종료 판정(R3), `break` 전환이면 감정. 이 라운드 첫 질문이면 `sessions_used +1`·`chat_count` 동기화(R8)
+
+**1라운드 마지막 질문일 수 있는 턴**(1라운드이고 다섯 명 남은 질문 합 ≤ 1)에는 4번의 Gemini 호출과 **동시에** 감정 대상 목록(`SELECT item_id FROM items WHERE is_appraisable = 1`)을 읽어 둔다 — 쓰기 큐 안에서는 DB 를 기다릴 수 없어서다. 평소 질문에는 DB 조회가 늘지 않는다. **이 조회가 실패하면 Gemini 실패와 같이 500 이고 상태는 그대로**(질문 소비·전환·감정 모두 없음)이며, 같은 질문을 다시 보내면 정상 전환한다. 미리 읽지 못한 턴이 동시 요청 때문에 라운드를 끝냈으면 전환 쓰기 바로 뒤에 감정만 한 번 더 쓴다(멱등, 실패는 경고 로그). 로그 `[forensics] 감정 N건 (id, …)`
 
 ### 2-3. 지목 `POST /api/accuse`
 
@@ -115,14 +117,14 @@ round 1 · interrogating ─(다섯 명 질문 0)→ round 1 · break ─(POST /
 
 | 메서드·경로 | 요청 | 응답 | 호출자 |
 |---|---|---|---|
-| `POST /api/reset-tension` | `{suspect_id}` **필수** | 그 용의자 상태 초기화 **+ 지목 기록 삭제**. 빈 값은 400 `SUSPECT_ID_REQUIRED` | `ChatManager.ResetTension` (디버그) |
+| `POST /api/reset-tension` | `{suspect_id}` **필수** | 그 용의자 상태 초기화 **+ 지목 기록 삭제 + 감정 상태 비움**(2026-10-07). 빈 값은 400 `SUSPECT_ID_REQUIRED` | `ChatManager.ResetTension` (디버그) |
 | `GET /api/suspects` | — | `{success, total_suspects, suspects:[...]}` (`ORDER BY suspect_id`) | `SuspectManager` |
 | `GET /api/suspects/interrogate-count` | — | `{interrogations:[{suspect_id, chat_count}]}` | `SuspectManager` |
 | `GET /api/interrogation-log/:suspectId` | — | 인메모리 통계 로그 (대사 원문 없음) | 없음 |
-| `GET /api/inventory` | — | `{success, total_items, acquired_count, inventory:[...]}` — 항목마다 DB 필드 + **`is_acquired`(0/1, 2026-09-18)** | `ItemInventoryManager`, `RoomInventoryManager`, `EvidenceState` |
-| `POST /api/inventory/use` | `{item_id}` | `is_used_in_int = TRUE` | 없음(호출처 없음). **되돌리는 엔드포인트가 없다** — `POST /api/inventory/reset` 은 획득 목록만 비운다(2026-09-23 확인) |
+| `GET /api/inventory` | — | `{success, total_items, acquired_count, inventory:[...]}` — 항목마다 `item_id, room_id, item_name, desc_after, is_takeable, is_used_in_int` + **`is_acquired`(0/1, 2026-09-18)** + **`is_forensics_done`(0/1, 2026-10-07)**. `desc_after` 는 DB `desc_round1` 의 별칭이고, **감정 완료 행만 `desc_round2` 로 바꿔 준다**(2라운드 값이 NULL·빈 문자열이면 원래 값). `item_name` 은 바꾸지 않는다. 2라운드 열 자체(`desc_round2`)는 응답에 싣지 않는다 — 감정 전 아이템의 답이 새면 안 된다. 행 수·순서는 감정과 무관하게 그대로(`ORDER BY` 없음) | `ItemInventoryManager`, `RoomInventoryManager`, `EvidenceState` |
+| `POST /api/inventory/use` | `{item_id}` | `is_used_in_int = TRUE` | 없음(호출처 없음). **되돌리는 엔드포인트가 없다** — `POST /api/inventory/reset` 은 획득 목록(과 2026-10-07 부터 감정 상태)만 비운다(2026-09-23 확인) |
 | **`POST /api/inventory/acquire`** | `{item_id}` | `{success, item_id(DB 표기), already, acquired_item_ids}`. 빈 값 400 `ITEM_ID_REQUIRED`, DB 에 없음 404 `ITEM_NOT_FOUND`, `is_takeable=0` 409 `NOT_TAKEABLE`, 이미 있으면 200 `already:true`(멱등). 대소문자 무시 | `EvidenceState.Acquire` (현장 획득) |
-| **`POST /api/inventory/reset`** | — | `{success, acquired_item_ids: []}` — 획득 목록만 비운다(DB `is_used_in_int` 는 그대로, ⚠ "다시 하기" 때 별도) | `EvidenceState.ResetAll` (다시 하기, 미연결) |
+| **`POST /api/inventory/reset`** | — | `{success, acquired_item_ids: []}` — 획득 목록과 **감정 상태**(2026-10-07)를 비운다. 용의자 상태·지목 기록은 그대로(DB `is_used_in_int` 도 그대로, ⚠ "다시 하기" 때 별도) | `EvidenceState.ResetAll` (다시 하기, 미연결) |
 | `GET /api/test-db` | — | `{db_time}` | 없음 |
 | `POST /api/auth/register` · `/login` · `/find-id` · `/reset-password` | — | `routes/auth.js` (bcrypt + JWT) | `AuthManager` (Jiho) |
 | `GET /` | — | 상태 문자열 | |
@@ -147,7 +149,7 @@ round 1 · interrogating ─(다섯 명 질문 0)→ round 1 · break ─(POST /
 
 `lib/state.js` 의 `createStateStore({ filePath })`. 기본 경로는 `Server/data/interrogation_state.json` 이고 환경변수 `INTERROGATION_STATE_FILE` 로 바꿀 수 있다. pm2 의 cwd 와 무관하도록 `index.js` 기준 절대 경로로 잡는다.
 
-용의자별로 보관하는 값 (`STATE_VERSION = 3`, 2026-09-18):
+용의자별로 보관하는 값 (`STATE_VERSION = 4`, 2026-10-07 — v3 은 2026-09-18):
 
 `suspect_id`, `tension`, `sessions_used`, `session_active`, `questions_left`, `session_start_tension`, `evidence_left`, `used_item_ids`, `leaked_secrets`, `history`
 
@@ -155,12 +157,25 @@ round 1 · interrogating ─(다섯 명 질문 0)→ round 1 · break ─(POST /
 
 루트에는 `accusation: { done, suspect_id, isKiller, at }` 과 **`round`·`phase`·`locked_suspect_id`**(UNITY-221)가 들어간다. 기록 한 줄(`history`)에는 `round` 가 붙는다. 옛 파일(round 없음)은 `1 · interrogating · null` 로 채우고 용의자 필드는 그대로 두므로, **배포 뒤 5명 초기화가 필요하다**(2026-09-18 배포 때 했다).
 
+**국과수 감정 (v4, 2026-10-07, UNITY-230, `Specs/Forensics_Round2.md`).** 루트에 세 칸이 더 있다.
+
+| 칸 | 뜻 |
+|---|---|
+| `forensics_done` | 감정을 했는지 (`/api/round` 의 `forensics.done`) |
+| `forensics_item_ids` | 감정 완료 `item_id` 목록. `/api/inventory` 가 이 목록의 행만 2라운드 설명으로 바꾼다 |
+| `forensics_new_item_ids` | 이번 감정에서 새로 열린 것 (`forensics.new_item_ids`). 쉬는 시간 내내·재시작 뒤에도 같은 값을 돌려주려고 저장한다 |
+
+- 감정 대상 = DB `is_appraisable = 1` ∩ `acquired_item_ids`(대소문자 무시). 이미 감정한 것은 건너뛴다(멱등)
+- 감정서 2종(`autopsy_report`·`phone_forensics`)은 감정 대상이 아니다 — 현장에서 줍는 일반 아이템이다(자동 지급 없음)
+- `POST /api/round/next` 는 감정 칸을 건드리지 않는다(2라운드에도 남는다). 초기화 두 경로(`reset-tension`·`inventory/reset`)는 세 칸을 비운다
+- v3 이하 파일은 로드 때 세 칸을 빈 값으로 채우고, 첫 쓰기 때 `"version": 4` 로 저장된다(2026-10-07 배포 때 확인)
+
 - **재시작해도 유지된다.** v1 처럼 인메모리가 아니다
 - 모든 클라이언트가 같은 파일을 공유한다. 여러 명이 동시에 테스트하면 서로 영향을 준다
 
 **초기화 (다시 하기의 근거).** `POST /api/reset-tension` 은 `suspect_id` 가 **필수**다. 전체를 한 번에 지우는 API 는 없으므로 **용의자 5명(`beautiful`, `director`, `reporter`, `screening`, `swan`)을 각각 호출**한다.
 
-`reset(id)` 는 그 용의자 상태를 초기화하면서 **루트의 지목 기록(`accusation`)도 함께 지우고 라운드를 `1 · interrogating`·잠금 해제로 돌린다.** 그래서 5회 호출이면 두 번째 플레이가 가능해진다. 계획 항목 N(다시 하기, UNITY-207)은 서버 변경 없이 클라이언트가 5회 호출하는 것으로 끝난다.
+`reset(id)` 는 그 용의자 상태를 초기화하면서 **루트의 지목 기록(`accusation`)과 감정 상태도 함께 지우고 라운드를 `1 · interrogating`·잠금 해제로 돌린다.** 그래서 5회 호출이면 두 번째 플레이가 가능해진다. 계획 항목 N(다시 하기, UNITY-207)은 서버 변경 없이 클라이언트가 5회 호출하는 것으로 끝난다.
 
 ## 4. DB (MySQL)
 
@@ -168,8 +183,10 @@ round 1 · interrogating ─(다섯 명 질문 0)→ round 1 · break ─(POST /
 |---|---|
 | `suspects` | `suspect_id` PK, `name`, `profile`, `relations`, `arrest_status` INT |
 | `interrogation_log` | `suspect_id`, `chat_count` INT (= `sessions_used`) |
-| `items` | `item_id` PK, `room_id`, `item_name`, `desc_after`, `is_takeable` BOOL, `is_used_in_int` BOOL |
+| `items` | `item_id` PK, `room_id`, `item_name`, **`desc_round1`**(1라운드 설명 — 서버가 `AS desc_after` 로 읽는다), **`desc_round2`**(2라운드 설명 — `AS desc_r2` 로 읽어 감정 완료 행에만 쓴다), **`is_appraisable`** BOOL(감정 대상), `is_takeable` BOOL, `is_used_in_int` BOOL. `item_name_round2` 열도 있으나 서버는 읽지 않는다(이름은 라운드가 바뀌어도 그대로). 2026-10-07 한지호가 `desc_after`→`desc_round1` 로 바꾸고 2라운드 열을 `desc_round2` 로 만들어, 서버가 별칭으로 맞췄다(UNITY-240) — 그 사이 운영 `/api/inventory` 가 500 이었다 |
 | `users` | `user_id` PK, `username`, `password_hash`(bcrypt), `nickname`, `real_name`, `phone_number` (`routes/auth.js` 의 INSERT 기준). RDS 에 있고 실제 로그인이 된다(2026-09-18 확인). DDL 은 아직 저장소에 없다(UNITY-6) |
+
+운영 DB 이름은 **`unity_crime_db`** 다(6장). 2026-10-07 실측: `is_appraisable = 1` 7행(`credit_card`·`energy_drink`·`fire_extinguisher`·`glass_chop`·`hong_notebook`·`insulin`·`park_sp`), 감정서 2행(`autopsy_report`·`phone_forensics`) 있음.
 
 ⚠ 확인 필요: DDL 을 `Server/schema.sql` 로 저장소에 넣을 것 (UNITY-6, 한지호에게 받는다). ~~`items.item_id` 의 `fire extinguisher` 공백~~ 은 해소됐다(2026-09-17 확인, DB·클라이언트 모두 `fire_extinguisher`).
 
@@ -218,7 +235,7 @@ npm start        # node server.js, PORT 기본 3000
 | ~~I~~ | ~~EC2 디스크 98%~~ — **해소** (2026-09-17~18, UNITY-219): 여유 2.2G·69% (apt 캐시 정리 + sparse-checkout). 그 과정에서 지워진 `.env`·상태 파일·`node_modules` 는 복구했고 **재시작 검증도 통과**했다(2026-09-18: DB API·Gemini·심문 상태 보존 확인). `.git` 1.3G 는 남아 있다. 경과는 `Reviews/2026-09-17_Integration_EC2SparseCheckout.md` |
 | J | ~~서버 코드가 `main` 보다 뒤다 / sparse 상태 pull 미실측~~ **해소 (2026-09-18, 배포 커밋 `459c5d3`, PR #192·#195).** `JWT_SECRET` 을 2026-09-18 에 새 값으로 넣었으므로 그 전에 발급된 로그인 토큰은 무효다(지금은 토큰을 검증하는 API 가 없어 영향 없음) |
 | ~~K~~ | ~~로그인 요청의 비밀번호가 pm2 `out.log` 에 평문으로 남는다~~ — **해소 (2026-09-18, UNITY-220, PR #210).** `auth.js` 의 요청 본문 로그 1줄 삭제, 콘솔 출력에 비밀번호가 없는지 확인하는 테스트 2건(`test/auth.test.js`). 배포 `4393e4a` 뒤 `pm2 flush crime-server` 로 기존 로그(out 63KB·error 93KB)를 비웠고 사용자가 로그인 1회 뒤 직접 확인(`Reviews/2026-09-18_Integration_AuthLogMasking.md`) |
-| L | 배포 기록: `459c5d3 → 73b0ec8`(2026-09-18, UNITY-42 증거 획득 API, `Server/` 4개 파일, 백업 `~/backup-2026-09-18-evidence/`, 테스트 77/77, 디스크 70%) → `4393e4a`(2026-09-18, UNITY-220 로그 마스킹, `Server/` 2개 파일, 백업 `~/backup-2026-09-18-authlog/`, 79/79, 디스크 70%, sparse pull 두 번째 실측 정상) → `fd94d66`(2026-09-18, UNITY-221 심문 라운드제, `Server/` 7개 파일, 백업 `~/backup-2026-09-18-rounds/`, 96/96, 디스크 70%, 배포 뒤 5명 초기화). `api.test.js` 에 거절 순서 `NOT_ACQUIRED`↔`ITEM_ALREADY_USED` 를 구분하는 테스트가 없다(S3 D2, UNITY-97 라운드에서 추가) |
+| L | 배포 기록: `459c5d3 → 73b0ec8`(2026-09-18, UNITY-42 증거 획득 API, `Server/` 4개 파일, 백업 `~/backup-2026-09-18-evidence/`, 테스트 77/77, 디스크 70%) → `4393e4a`(2026-09-18, UNITY-220 로그 마스킹, `Server/` 2개 파일, 백업 `~/backup-2026-09-18-authlog/`, 79/79, 디스크 70%, sparse pull 두 번째 실측 정상) → `fd94d66`(2026-09-18, UNITY-221 심문 라운드제, `Server/` 7개 파일, 백업 `~/backup-2026-09-18-rounds/`, 96/96, 디스크 70%, 배포 뒤 5명 초기화). `api.test.js` 에 거절 순서 `NOT_ACQUIRED`↔`ITEM_ALREADY_USED` 를 구분하는 테스트가 없다(S3 D2, UNITY-97 라운드에서 추가) → `675491f`(2026-10-07, UNITY-230 국과수 감정 + UNITY-240 열 이름 맞춤, PR #312·#326, 백업 `~/backup-2026-10-07-unity230/`, 110/110, `npm ci` 생략(lock 불변), 운영 `/api/inventory` 500 복구, `Reviews/2026-10-07_Integration_Forensics.md`) |
 
 ---
-**관련 문서**: `100_game_design.md` · `202_interrogation.md` · `203_suspect_items.md` · `204_rooms_notebook.md` · `201_common.md` · `207_suspect_prompt_rules.md` · `Specs/Interrogation_Engine_v2.md` · `Specs/Interrogation_Client_v2.md` · `Specs/Evidence_Per_Session.md`
+**관련 문서**: `100_game_design.md` · `202_interrogation.md` · `203_suspect_items.md` · `204_rooms_notebook.md` · `201_common.md` · `207_suspect_prompt_rules.md` · `Specs/Interrogation_Engine_v2.md` · `Specs/Interrogation_Client_v2.md` · `Specs/Evidence_Per_Session.md` · `Specs/Forensics_Round2.md` · `Specs/Inventory_Column_Rename.md`

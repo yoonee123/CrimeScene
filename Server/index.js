@@ -617,7 +617,8 @@ export function createApp({ store, generate, pool = null, random = Math.random, 
     // 행 수와 순서는 감정 여부와 무관하게 그대로다 (F5 — 아이템 창이 "슬롯 i = 응답 i" 로 매핑한다). desc_r2 는 응답에 싣지 않는다.
     app.get("/api/inventory", async (req, res, next) => {
         try {
-            const [rows] = await pool.query("SELECT item_id, room_id, item_name, desc_after, desc_r2, is_takeable, is_used_in_int FROM items");
+            // DB 열은 desc_round1·desc_round2 (Inventory_Column_Rename.md). 응답 필드 이름 desc_after 를 지키려고 별칭으로 읽는다.
+            const [rows] = await pool.query("SELECT item_id, room_id, item_name, desc_round1 AS desc_after, desc_round2 AS desc_r2, is_takeable, is_used_in_int FROM items");
             const acquired = new Set(store.getAcquired().map(v => String(v).toLowerCase()));
             const forensics = new Set(store.getForensics().item_ids.map(v => String(v).toLowerCase()));
             const inventory = rows.map(({ desc_r2: descR2, ...row }) => {
