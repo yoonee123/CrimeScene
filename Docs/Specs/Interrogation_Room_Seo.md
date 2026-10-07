@@ -6,7 +6,7 @@ jira: UNITY-238
 
 - 작성: `[브레인]` 세션, 2026-10-07. **상태: 확정**(1단계 시안 촬영 끝, 2단계 제작은 시안 A — 2026-10-07 사용자 선택). **2단계 제작 완료 2026-10-07 (PR #340)** — 보고 `Reviews/2026-10-07_Integration_InterrogationRoomBuild.md`. 근거: 같은 날 사용자 결정 7건(2장)
 - Jira **UNITY-238** (에픽 UNITY-84)
-- **2026-10-07 같은 날 교체 결정**: 사용자가 시안 A 가 마음에 들지 않아 **`OfficeAndPoliceStation` 팩 스토어 사진대로 다시 짓기로** 했다 → **`Interrogation_Room_OPS.md`(UNITY-242)**. 이 문서의 **3장 계약·배율 2.6·조명 방식은 그대로 유효**하고, 시안 A 의 겉모습(5·6장)은 교체된다
+- **2026-10-07 같은 날 교체 결정 → UNITY-242 로 교체 완료(PR #357)**: 사용자가 시안 A 가 마음에 들지 않아 **`OfficeAndPoliceStation` 팩 스토어 사진대로 다시 지었다** → **`Interrogation_Room_OPS.md`(UNITY-242)**, 보고 `Reviews/2026-10-07_Integration_InterrogationRoomOPS.md`. `Room_Seo`·`Lights_Seo` 는 프리팹에서 `Room_OPS`·`Lights_OPS` 로 바뀌었다. 이 문서의 **3장 계약·배율 2.6·조명 방식은 그대로 유효**하고, 시안 A 의 겉모습(5·6장)은 교체된다
 - **작업 보드 비대상** — `task:` 가 없다. 에디터 전용 작업이라 S2·S3 가 없다(`Field_Structure.md`·`Seo_Asset_Packs.md` 와 같은 이유). 통합 세션이 메인 트리에서 에디터로 만든다
 - 범위: `Assets/Jeong/Prefabs/InterragationRoom.prefab`, `Assets/Main/Main_Scene.unity`(심문실 인스턴스 오버라이드 정리만), `git add -f` 로 올릴 `Assets/Assets/seo/` 에셋. **코드는 바꾸지 않는다**
 
