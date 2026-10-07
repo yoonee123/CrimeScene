@@ -10,7 +10,8 @@
 
 ## 0. 브레인 채택
 
-- [ ] S3 판정·해시 — S3 보고 뒤 브레인이 채운다
+- [x] **채택 (2026-10-07).** S3 판정 **통과**(`Reviews/2026-10-07_S3_Seating.md`, PR #330). **head `2b5e9c4`** — 미리보기 값 재작업(approachSpeed 1.5·approachMinDuration 0.8) 포함. 배치모드 `error CS` 0, 흐름(플래그·UIFocus·이벤트·SetSuspectArrived 순서) origin/main 과 동일, 공개 API 불변, 명세 항목·경계 전부 일치
+- S3 참고 2건(수정 요구 아님): 기립은 `approachPoint` 의 위치(Y 포함)·회전(X·Z 포함)으로 돌아간다 → UNITY-238 명세 6장에 반영했다
 
 ## 1. 미리보기에서 정해진 것 (2026-10-07, `[통합] 착석·입장 움직임 미리보기`)
 
