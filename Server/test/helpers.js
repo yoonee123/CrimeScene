@@ -42,6 +42,10 @@ export function fakePool(items = FAKE_ITEMS) {
                 const want = String(params[0]).toLowerCase();
                 return [items.filter(i => i.item_id.toLowerCase() === want).map(i => ({ item_id: i.item_id, is_takeable: i.is_takeable }))];
             }
+            // 감정 대상 목록 (Forensics_Round2.md F2)
+            if (sql.includes("FROM items WHERE is_appraisable = 1")) {
+                return [items.filter(i => Number(i.is_appraisable)).map(i => ({ item_id: i.item_id }))];
+            }
             if (sql.includes("FROM items")) return [items.map(i => ({ ...i }))];
             return [[]];
         }

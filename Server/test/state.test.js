@@ -29,7 +29,7 @@ test("파일 없음 -> 캐릭터별 시작 긴장도로 초기화하고 파일 �
         assert.deepEqual(s.history, []);
     }
     const written = JSON.parse(await fs.readFile(file, "utf8"));
-    assert.equal(written.version, 3);
+    assert.equal(written.version, 4);
     assert.equal(written.round, 1);
     assert.equal(written.phase, "interrogating");
     assert.equal(written.locked_suspect_id, null);

@@ -47,6 +47,15 @@ public class RoundState : MonoBehaviour
 
     public bool AccusationDone { get; private set; }
 
+    /// <summary>국과수 감정이 끝났는지 (Docs/Specs/Forensics_Round2.md F7). 1라운드가 끝나 쉬는 시간에 들어갈 때 서버가 감정한다</summary>
+    public bool ForensicsDone { get; private set; }
+
+    /// <summary>감정이 끝난 item_id 목록</summary>
+    public IReadOnlyList<string> ForensicsItemIds => forensicsItemIds;
+
+    /// <summary>이번 전환에서 새로 열린 item_id 목록 (쉬는 시간 알림용). 비었으면 감정할 증거를 확보하지 못한 것이다</summary>
+    public IReadOnlyList<string> NewForensicsItemIds => newForensicsItemIds;
+
     /// <summary>Refresh·ApplyChatResponse·RequestNextRound 로 값이 바뀐 뒤</summary>
     public event System.Action OnChanged;
 
@@ -54,6 +63,10 @@ public class RoundState : MonoBehaviour
     public event System.Action<RoundPhase> OnPhaseChanged;
 
     private readonly Dictionary<string, int> questionsLeftById = new Dictionary<string, int>();
+    private readonly List<string> forensicsItemIds = new List<string>();
+    private readonly List<string> newForensicsItemIds = new List<string>();
+    // 마지막으로 반영한 감정 상태. 바뀌면 EvidenceState 를 한 번 다시 받는다 (설명이 2라운드 값으로 바뀌므로)
+    private string forensicsSignature = "";
 
     private Coroutine refreshRoutine;
     private bool refreshQueued;
@@ -79,6 +92,14 @@ public class RoundState : MonoBehaviour
     }
 
     [System.Serializable]
+    private class RoundForensics
+    {
+        public bool done;
+        public List<string> item_ids;
+        public List<string> new_item_ids;
+    }
+
+    [System.Serializable]
     private class RoundResponse
     {
         public bool success;
@@ -91,6 +112,7 @@ public class RoundState : MonoBehaviour
         public string locked_suspect_id;
         public RoundAccusation accusation;
         public List<RoundSuspect> suspects;
+        public RoundForensics forensics; // 감정 이전 서버는 없다 -> null
     }
 
     [System.Serializable]
@@ -186,6 +208,9 @@ public class RoundState : MonoBehaviour
 
         RaiseChanged();
         if (IsReady && previous != Phase) RaisePhaseChanged(Phase);
+
+        // 쉬는 시간 진입: 채팅 응답에는 감정 결과가 없으므로 라운드를 다시 조회한다. 감정이 바뀌었으면 그 조회가 EvidenceState 를 갱신한다
+        if (previous != RoundPhase.Break && Phase == RoundPhase.Break) Refresh();
     }
 
     /// <summary>
@@ -347,11 +372,47 @@ public class RoundState : MonoBehaviour
             }
         }
 
+        bool forensicsChanged = ApplyForensics(data.forensics);
+
         IsReady = true;
         LastRequestFailed = false;
 
+        // 감정 상태가 바뀌면 증거 설명(desc_after)을 새로 받아야 수첩·아이템 창이 2라운드 텍스트를 보여 준다 (명세 5-1).
+        // 첫 조회는 EvidenceState 가 스스로 Start 에서 받으므로 부르지 않는다
+        if (wasReady && forensicsChanged) RefreshEvidence();
+
         RaiseChanged();
         if (wasReady && previous != Phase) RaisePhaseChanged(Phase);
+    }
+
+    // 감정 필드를 반영한다. 반영 전후로 값이 달라졌으면 true
+    private bool ApplyForensics(RoundForensics forensics)
+    {
+        forensicsItemIds.Clear();
+        newForensicsItemIds.Clear();
+        ForensicsDone = forensics != null && forensics.done;
+        if (forensics != null)
+        {
+            if (forensics.item_ids != null) forensicsItemIds.AddRange(forensics.item_ids.FindAll(id => !string.IsNullOrEmpty(id)));
+            if (forensics.new_item_ids != null) newForensicsItemIds.AddRange(forensics.new_item_ids.FindAll(id => !string.IsNullOrEmpty(id)));
+        }
+
+        string signature = ForensicsDone + "|" + string.Join(",", forensicsItemIds);
+        bool changed = signature != forensicsSignature;
+        forensicsSignature = signature;
+        return changed;
+    }
+
+    private void RefreshEvidence()
+    {
+        EvidenceState evidence = EvidenceState.Instance;
+        if (evidence == null)
+        {
+            Debug.LogWarning("[RoundState] 감정 결과가 바뀌었지만 EvidenceState 가 없어 증거 설명을 갱신하지 못했습니다.");
+            return;
+        }
+        Debug.Log($"[RoundState] 국과수 감정 반영: {forensicsItemIds.Count}건, 증거 목록을 다시 받습니다.");
+        evidence.Refresh();
     }
 
     // ---------------------------------------------------------------
