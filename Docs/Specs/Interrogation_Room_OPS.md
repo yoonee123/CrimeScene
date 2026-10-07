@@ -4,7 +4,12 @@ jira: UNITY-242
 ---
 # 명세: 심문실 다시 짓기 — OfficeAndPoliceStation 취조실 (스토어 사진 기준)
 
-- 작성: `[브레인]` 세션, 2026-10-07. **상태: 확정**
+- 작성: `[브레인]` 세션, 2026-10-07. **상태: 확정. 제작 완료 2026-10-07 (PR #357)** — 보고 `Reviews/2026-10-07_Integration_InterrogationRoomOPS.md`. 제작 결과(아래 본문은 제작 전 기준):
+  - **예시 씬에 취조실이 없다.** 원본 패키지의 `OfficePack_Example`·`Showcase` 에 사진 속 방이 없어 **스토어 사진을 기준으로 지었다**(2장 "예시 씬이 정답" 은 해당 없음)
+  - 문은 후보 `Door_Metal_Dark`(유리 큰 틀 문) 대신 **`Door_Wooden_Black`**(막힌 짙은 문, 닫힘). 애니메이터는 문 루트가 아니라 **자식 `Door_Metal_Gray_mesh`** 에 있다(컨트롤러 `Door`, 열리면 복도 쪽). 표지는 `Sign_exit_B`(초록)
+  - 벽 재질은 인스턴스에서 팩 재질 **`Wall_Brick_Green`**(위 흰·아래 짙은 녹청 벽돌)으로 바꿨다 — 사진의 청록 타일 색은 팩에 없다. 의자 `Chair_wooden` 은 `Other_WoodBlack_Tiled`, 책상은 `Table_office`. 배율 2.6·기준점은 그대로, 부모 이름 `Room_OPS`·조명 `Lights_OPS`
+  - 사용자 확정(3층, 같은 날): 사진의 **넘어진 의자는 삭제**, 앉은 시점에서 **용의자 손이 안 보이게 책상을 옮김**(책상 가장자리 값), 조명은 **더 어둡고 차갑게**(얼굴 포함). 브레인 추가 지시로 **플레이어 쪽 책상을 맞붙여 하나 더**, **물잔 하나 더**(양쪽 하나씩), **서류는 플레이어 쪽**으로
+  - 용의자 5명 시작 위치는 `Main_Scene` 값으로 로컬 z −1.67 → **0.151**(문 가운데 경로, 문까지 7.57). 문 열림 코드는 UNITY-243
 - Jira **UNITY-242** (에픽 UNITY-84). 앞 작업 **UNITY-238**(`Interrogation_Room_Seo.md`, 시안 A — 이 명세로 **교체된다**). 함께 가는 작업 **UNITY-243**(`Interrogation_Door.md`, 문 열림 코드)
 - **작업 보드 비대상**(에디터 전용, S2·S3 없음). 통합 세션이 메인 트리에서 에디터로 짓는다
 - 범위: `Assets/Jeong/Prefabs/InterragationRoom.prefab`, `Assets/Main/Main_Scene.unity`(용의자 시작 위치·플레이어 시작 위치 값이 필요할 때만), `git add -f` 할 `Assets/Assets/seo/OfficeAndPoliceStation/` 에셋. **코드는 바꾸지 않는다**

@@ -54,7 +54,7 @@
 | `SuspectUI` | `CanvasMouseController` | 용의자 선택 캔버스 |
 | `Player (Interrogation)` (활성) | `PlayerController`, `PlayerFootsteps` | 자식 `Main Camera`. 시작 구역(`startZone = Interrogation`)의 플레이어 |
 | `Player (Office)` (**비활성**) | `PlayerController`, `PlayerFootsteps` | Opening 구역의 플레이어 — `GameFlowManager` 가 켠다. `CanvasMouseController` 2개가 이쪽을 가리킴 (⚠ 재연결 필요, S3 H2) |
-| `InterragationRoom` 프리팹 | `Inter_Trigger`, `SuspectEntrance` ×5, 의자 | Jeong/Prefabs. **조명은 프리팹 안(`Lights_Seo`, 실시간 6개)이다**(2026-10-07, UNITY-238 PR #340). 씬에서 덧붙였던 `Plane001 (1)`·`Point Light`·`Spot Light`·`Spot Light (1)` 과 두 스폿의 자식 `Global Volume`×2 는 지웠다. 씬 덧붙임으로 남은 것은 `INTERACTION` 아래 용의자 5명과 삭제 1건뿐. 구조는 `202_interrogation.md` 4장 |
+| `InterragationRoom` 프리팹 | `Inter_Trigger`, `SuspectEntrance` ×5, 의자 | Jeong/Prefabs. **조명은 프리팹 안(`Lights_OPS`, 실시간 6개)이다**(2026-10-07, UNITY-238 PR #340 → UNITY-242 PR #357 에서 이름·값 변경). 씬에서 덧붙였던 `Plane001 (1)`·`Point Light`·`Spot Light`·`Spot Light (1)` 과 두 스폿의 자식 `Global Volume`×2 는 지웠다. 씬 덧붙임으로 남은 것은 `INTERACTION` 아래 용의자 5명과 삭제 1건뿐. **용의자 5명 시작 위치는 인스턴스 로컬 z 0.151**(x −22.52·y 0, 월드 (−63.16, −24.95)) — 시작점 → `SittingPivot` 직선이 서쪽 문 가운데를 지나게 −1.67 에서 옮겼다(UNITY-242 PR #357). 구조는 `202_interrogation.md` 4장 |
 | `Office Room` 프리팹 (**루트만 비활성**) | `OpeningSequence`, `PhoneTrigger`, `ShowTextOnInput` | 정본 `Assets/Main/Office Room.prefab`(2026-09-17 PR #168, 끝 공백 제거·guid 유지). 자식 `INTERACTION` 은 활성으로 저장. 루트와 `Player (Office)` 를 켜면 오프닝이 돈다. `OpeningSequence.playerObject`·`playerCamera` 는 씬에서 `Player (Office)` 로 덮어써 연결돼 있다. 음원 3종은 재연결됨(UNITY-218, PR #174). 남은 문제는 `205_audio_sequence.md` 2장 |
 | `'@AudioSystem'` | `AudioManager` | `ambienceSource` 미연결 |
 | `InterUI/InterPanel/SessionInfoText` | (`Inter_UI.sessionInfoText`) | **2026-09-16 신설 (PR #118).** 남은 질문·증거 수 표시 |
@@ -233,6 +233,8 @@ class ItemData { string item_id; string room_id; string item_name; string desc_a
 - **`seo/` 는 git 에 올리지 않는다.** `.gitignore` 에 `/Assets/Assets/seo/` 와 `/Assets/Assets/seo.meta` 두 줄이 있다(폴더 `.meta` 가 따로 남아 두 줄이다). 정리 뒤에도 8.8 GB 라, 그대로 올리면 팀원 전원이 그만큼 클론한다
 - **배치가 끝난 뒤 쓰는 것만 올린다.** 에디터에서 배치한 오브젝트를 모두 선택 → `Edit > Select Dependencies` → 그 파일과 **각 `.meta` 를** `git add -f`. `.meta` 를 빠뜨리면 팀원 쪽에서 guid 가 새로 생겨 참조가 끊긴다. 프리팹만 올리면 빈 껍데기가 되므로 메시·재질·텍스처가 같이 가야 한다
 - **올라간 것 (2026-10-07, UNITY-238 PR #340)**: 심문실이 쓰는 `seo/Police Department/` 의존 **164개**(프리팹 21·모델 18·재질 21·텍스처 104) + 각 `.meta` 164 + 새 폴더 `.meta` 34 = **362개**를 `git add -f` 로 올렸다. 약 290 MB(최대 단일 파일 33 MB), LFS 없음. 큰 푸시가 `RPC failed; curl 65` 로 끊기면 그 명령에만 `-c http.postBuffer=524288000` 을 붙인다
+- **올라간 것 (2026-10-07, UNITY-242 PR #357)**: 심문실을 `OfficeAndPoliceStation` 팩으로 다시 지으면서 `seo/OfficeAndPoliceStation/` 의존 중 git 에 없던 것 + 각 `.meta` + 새 폴더 `.meta` = **168개**를 `git add -f` 로 올렸다(텍스처 32·FBX 18·프리팹 18·재질 11·애니메이터 1·애니메이션 1). 약 354 MB(최대 단일 파일 16.8 MB)
+- **`seo/Police Department/` 362개는 이제 심문실이 참조하지 않지만 추적은 유지한다.** 추적 해제(`git rm --cached`)를 하면 팀원이 pull 할 때 그들 PC 의 팩 파일이 지워진다
 - 팩 6종은 **전부 URP 로 전환됐다**(프리팹 817개, 깨진 재질 0). 어떤 팩이 어떤 방에 쓸만한지는 `100_game_design.md` 4.1
 - `*.unitypackage` 는 이미 `.gitignore` 에 있다(75~76행). 압축파일은 애초에 커밋되지 않는다
 
