@@ -80,6 +80,7 @@ RoundUI/StandUpButton("일어나기", 좌석 대기에서만 보임. 앵커·피
 | `Suspect.prefab` | 용의자 모델 + Animator(Suspect.controller) + SuspectEntrance |
 | `Player_Chair.prefab`, `Suspect_Chair.prefab` | 의자 + Inter_Trigger(플레이어 의자) |
 | `InterragationRoom.prefab` | 심문실 전체 (용의자 5명 배치, 의자, 책상). 용의자 착석 기준점 `SittingPivot`(`Suspect_Chair` 자식)은 **의자 가운데**(로컬 x 0, 2026-10-07 UNITY-239), Y 회전 0° — `alignToChairRotation` 으로 용의자가 이 방향으로 앉는다 — `Assets/Main/Prefabs`, `Assets/Sleepyeon/Prefab` 에 사본 있음 (⚠ 원본 하나로 정리) |
+| ↳ 구조 (2026-10-07, UNITY-238 PR #340) | 루트 직속은 셋: **`INTERACTION`**(의자·기준점·용의자 5명, 그대로), **`Room_Seo`**(로컬 (−7.21, 0.40, 2.80), 스케일 **2.6** — seo `Police Department` 시안 A 의 시각물 55개와 콜라이더), **`Lights_Seo`**(실시간 조명 6개 — 책상 위 키 스폿·필·복도 점광, 용의자 얼굴용 `Face_Key`·`Face_Fill`·`Face_Rim`. 값은 `Reviews/2026-10-07_Integration_InterrogationRoomBuild.md` 3장). 배율은 `Room_Seo` 한 곳에만 건다. 옛 메시 15개(`bank`·`Box066`·`Plane001`·`OfficeDesk_1`·`Desk`×3 등)는 지웠다. **`Suspect_Chair`·`Player_Chair` 는 `MeshRenderer` 만 끄고 박스 콜라이더·기준점은 남긴다** — seo 의자 시각물은 의자 자식이 아니라 `Room_Seo` 아래에 있고, 좌판 가운데가 기준점 위에 온다(기준점 위치는 바뀌지 않았다). seo 모듈에는 콜라이더가 없어 `Room_Seo/TableA` 박스 콜라이더와 `Room_Seo/Colliders`(`Floor`·`Wall_West/East/South/North` 박스)를 새로 달았다. **서쪽 벽에 용의자용 문 구멍**(문짝 없음, `Wall_DoorA`)이 있고 그 밖 **복도가 용의자 대기 위치**(시작 로컬 (−22.52, −1.67))다 — `Wall_West` 콜라이더가 문 구멍까지 막아 플레이어는 복도로 못 나가고, 용의자는 트랜스폼 이동이라 지나간다. 북쪽 플레이어 문 `DoorA` 는 닫힌 채 |
 | `Player_Message.prefab`, `AI_Message.prefab` | 말풍선 (TextMeshProUGUI 자식) |
 | `Desk.prefab`, `Office Room.prefab` | 환경 |
 
