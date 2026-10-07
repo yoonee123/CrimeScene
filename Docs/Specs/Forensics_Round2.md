@@ -38,9 +38,11 @@ role: S2
 
 **판정 규칙: `is_appraisable` 이 참이면 감정 대상이다.** 서버 하드코딩 목록은 만들지 않는다 — 기획이 바뀌면 DB 한 곳만 고치면 되게 한다.
 
-> **2026-10-06 갱신 (UNITY-231 답, 실서버 적용 완료).** 한지호가 만든 DB 는 처음 안과 두 가지가 다르고, **DB 를 따른다**: ① 2라운드 설명 컬럼 이름은 **`desc_r2`**(처음 안 `desc_round2`), ② 감정 대상은 플래그 **`is_appraisable`** 로 표시한다(처음 안은 "설명이 비어 있지 않으면"). `item_name_round2` 는 만들지 않았다 — 이름은 라운드가 바뀌어도 그대로다. 그리고 **`victim_sp` 는 감정 대상이 아니다** — 포렌식 보고서를 따로 얻을 수 있기 때문이다(아래 신규 2종).
+> **2026-10-07 갱신 (UNITY-240).** 아래 2026-10-06 메모의 "`desc_r2`… 실서버 적용 완료" 는 사실과 달랐다. 운영 DB 에 `desc_r2` 열은 없었고, 한지호가 열 이름을 **`desc_after` → `desc_round1`**(1라운드 설명), 2라운드 설명은 **`desc_round2`** 로 만들었다(그 순간부터 운영 `/api/inventory` 가 500). 사용자 결정으로 DB 이름을 되돌리지 않고 **서버가 별칭으로 맞췄다** — `SELECT … desc_round1 AS desc_after, desc_round2 AS desc_r2 …`(`Specs/Inventory_Column_Rename.md`, PR #326, 배포 `675491f`). 그래서 이 명세의 `desc_r2` 는 **서버 안의 별칭 이름**으로 읽고, DB 열은 `desc_round2` 다. 응답 필드는 `desc_after` 그대로이고 2라운드 열은 응답에 싣지 않는다. `item_name_round2` 열도 생겼지만 **서버는 쓰지 않는다**(이름은 라운드가 바뀌어도 그대로 — F4 유지). `is_appraisable` 은 그대로다.
+>
+> **2026-10-06 갱신 (UNITY-231 답, ~~실서버 적용 완료~~ → 2026-10-07 위 메모로 정정).** 한지호가 만든 DB 는 처음 안과 두 가지가 다르고, **DB 를 따른다**: ① 2라운드 설명 컬럼 이름은 ~~**`desc_r2`**(처음 안 `desc_round2`)~~ → **`desc_round2`**(서버 별칭 `desc_r2`, 2026-10-07), ② 감정 대상은 플래그 **`is_appraisable`** 로 표시한다(처음 안은 "설명이 비어 있지 않으면"). ~~`item_name_round2` 는 만들지 않았다~~ (2026-10-07: 열은 있으나 서버 미사용) — 이름은 라운드가 바뀌어도 그대로다. 그리고 **`victim_sp` 는 감정 대상이 아니다** — 포렌식 보고서를 따로 얻을 수 있기 때문이다(아래 신규 2종).
 
-| # | `item_id` | 해명 (용의자) | 감정 결과 (= `desc_r2` 의 뼈대. 실제 문구는 DB 가 정본) | 닿는 비밀 |
+| # | `item_id` | 해명 (용의자) | 감정 결과 (= DB `desc_round2`(서버 별칭 `desc_r2`) 의 뼈대. 실제 문구는 DB 가 정본) | 닿는 비밀 |
 |---|---|---|---|---|
 | 1 | `insulin` | 한미녀 "당뇨가 있어 맞는 약" | 성분 분석 결과 인슐린이 아니라 **에스트라디올데포**(호르몬제 계열)로 확인 | 한미녀 ② |
 | 2 | `glass_chop` | 채원장 "갔을 때 이미 깨져 있었다" | 유리 조각 사이에서 **꽃병과 재질이 다른 파편** 검출 | 한미녀 killerTell(앰플) |
@@ -72,6 +74,8 @@ role: S2
 
 `forensics_item_ids` = **감정이 끝난 아이템 id 목록**(중복 없음). 이 목록에 있으면 2라운드 텍스트로 응답한다.
 
+> 구현(2026-10-07 배포)은 F7 의 `done`·`new_item_ids` 를 재시작 뒤에도 같게 돌려주려고 **`forensics_done`·`forensics_new_item_ids` 두 칸을 더 둔다**(S2 보고 2절 1번). 정본 기술은 `206_server.md` 3장.
+
 ### 4-2. 규칙 F1~F9
 
 | # | 규칙 |
@@ -92,7 +96,7 @@ role: S2
 
 | 경로 | 변화 |
 |---|---|
-| `GET /api/inventory` | 행마다 `is_forensics_done` 추가. 감정 완료 행은 `item_name`·`desc_after` 가 2라운드 값 |
+| `GET /api/inventory` | 행마다 `is_forensics_done` 추가. 감정 완료 행은 ~~`item_name`·`desc_after` 가 2라운드 값~~ → **이름(`item_name`)은 그대로, 설명(`desc_after`)만 2라운드 값**(2026-10-07 정정 — F4 가 맞고 코드도 F4 대로다. 통합 보고 I3) |
 | `GET /api/round` | `forensics: { done: bool, item_ids: [], new_item_ids: [] }` 추가 |
 
 기존 필드는 이름도 자리도 바꾸지 않는다 — `EvidenceState`·`ItemInventoryManager`·`RoomInventoryManager` 셋이 이 응답을 읽는다.
@@ -142,10 +146,11 @@ role: S2
 
 우리가 하지 않는다. 다만 이 명세가 기대하는 모양을 적어 둔다.
 
-- ~~`items` 에 `desc_round2` TEXT NULL, `item_name_round2` VARCHAR NULL~~ → **실제: `desc_r2`, `is_appraisable`**(2026-10-06 실서버 적용, 3장 갱신 메모)
-- 기존 23종의 `desc_after` 를 1라운드판으로 교체(기획서 3쪽), 감정 대상 7종에 `desc_r2`·`is_appraisable`
+- ~~`items` 에 `desc_round2` TEXT NULL, `item_name_round2` VARCHAR NULL~~ → ~~**실제: `desc_r2`, `is_appraisable`**(2026-10-06 실서버 적용, 3장 갱신 메모)~~ → **실제(2026-10-07 운영 DB `unity_crime_db` 확인): `desc_round1`(옛 `desc_after`)·`desc_round2`·`is_appraisable`·`item_name_round2`(서버 미사용)**. 서버는 `desc_round1 AS desc_after`, `desc_round2 AS desc_r2` 로 읽는다(3장 2026-10-07 메모, UNITY-240)
+- 기존 23종의 1라운드 설명(~~`desc_after`~~ → `desc_round1`)을 1라운드판으로 교체(기획서 3쪽), 감정 대상 7종에 ~~`desc_r2`~~ `desc_round2`·`is_appraisable`
 - 신규 2행 `autopsy_report`·`phone_forensics`, **`is_takeable = 1`, `is_appraisable` 거짓**, `room_id` 는 놓을 방(⚠3)
-- **2026-10-06 미확인 둘**: ① 신규 2행이 실제로 들어갔는지(같은 날 오전 실측 23행). 서버 쪽 전용 처리가 없으니 행이 생기면 그대로 동작한다 — 통합이 배포 뒤 확인한다 ② `fire_extinguisher` 의 `desc_r2` 에 옛 이름 **'오원장'** 이 들어 있다 → '채원장' 으로 고쳐 달라고 한지호에 요청(DB 정본이라 우리가 고치지 않는다)
+- **2026-10-06 미확인 둘**: ① 신규 2행이 실제로 들어갔는지(같은 날 오전 실측 23행). 서버 쪽 전용 처리가 없으니 행이 생기면 그대로 동작한다 — 통합이 배포 뒤 확인한다 ② `fire_extinguisher` 의 ~~`desc_r2`~~ `desc_round2` 에 옛 이름 **'오원장'** 이 들어 있다 → '채원장' 으로 고쳐 달라고 한지호에 요청(DB 정본이라 우리가 고치지 않는다)
+  - **2026-10-07 통합 확인**: ① 들어갔다 — 감정서 2행 있음, `/api/inventory` 25행. 감정 대상(`is_appraisable = 1`)은 7행(3장 표와 같다, `victim_sp` 없음) ② 아직 '오원장' 이다(한지호 대기). `autopsy_report` 본문은 한 줄짜리다(`Reviews/2026-10-07_Integration_Forensics.md` 4장)
 - 아이템 23 → 25. **한지호 씬의 `prePlacedSlots` 도 25개로** 늘려야 한다(23개 고정이라 뒤 2개가 안 나온다). 아이콘 2개 필요
 
 ## 7. 통합 메모
