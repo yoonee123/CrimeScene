@@ -20,14 +20,33 @@ export function fakeGenerate(queue = []) {
     return fn;
 }
 
-// 가짜 items 테이블 (증거 획득 테스트용). 실제 DB 의 일부만 흉내 낸다.
+// 가짜 items 테이블 (증거 획득 테스트용). 실제 DB 의 일부만 흉내 낸다. 열 이름은 실제 DB 와 같게 둔다 (Inventory_Column_Rename.md).
 export const FAKE_ITEMS = [
-    { item_id: "dress", room_id: "room_keep", item_name: "드레스", desc_after: "찢긴 드레스", is_takeable: 1, is_used_in_int: 0 },
-    { item_id: "yearbook", room_id: "room_lodging", item_name: "졸업앨범", desc_after: "졸업앨범", is_takeable: 1, is_used_in_int: 0 },
-    { item_id: "park_tb", room_id: "room_lodging", item_name: "박미녀 태블릿", desc_after: "태블릿", is_takeable: 1, is_used_in_int: 0 },
-    { item_id: "insulin", room_id: "room_lodging", item_name: "인슐린", desc_after: "인슐린", is_takeable: 1, is_used_in_int: 0 },
-    { item_id: "fixed_vase", room_id: "room_keep", item_name: "고정 꽃병", desc_after: "꽃병", is_takeable: 0, is_used_in_int: 0 }
+    { item_id: "dress", room_id: "room_keep", item_name: "드레스", desc_round1: "찢긴 드레스", desc_round2: null, is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "yearbook", room_id: "room_lodging", item_name: "졸업앨범", desc_round1: "졸업앨범", desc_round2: null, is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "park_tb", room_id: "room_lodging", item_name: "박미녀 태블릿", desc_round1: "태블릿", desc_round2: null, is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "insulin", room_id: "room_lodging", item_name: "인슐린", desc_round1: "인슐린", desc_round2: null, is_takeable: 1, is_used_in_int: 0 },
+    { item_id: "fixed_vase", room_id: "room_keep", item_name: "고정 꽃병", desc_round1: "꽃병", desc_round2: null, is_takeable: 0, is_used_in_int: 0 }
 ];
+
+// "SELECT a, b AS c FROM items" 의 열 목록대로 행을 깎는다. 없는 열을 고르면 실제 MySQL 처럼 던진다 (ER_BAD_FIELD_ERROR).
+function projectItems(sql, items) {
+    const m = /^\s*SELECT\s+([\s\S]+?)\s+FROM\s+items\s*$/i.exec(sql);
+    if (!m) return items.map(i => ({ ...i }));
+    const cols = m[1].split(",").map(part => {
+        const [, col, alias] = /^\s*(\w+)(?:\s+AS\s+(\w+))?\s*$/i.exec(part) || [];
+        if (!col) throw new Error(`fakePool: SELECT 열을 해석하지 못했다: ${part.trim()}`);
+        return { col, alias: alias || col };
+    });
+    return items.map(i => {
+        const row = {};
+        for (const { col, alias } of cols) {
+            if (!(col in i)) throw Object.assign(new Error(`Unknown column '${col}' in 'field list'`), { code: "ER_BAD_FIELD_ERROR" });
+            row[alias] = i[col];
+        }
+        return row;
+    });
+}
 
 // 가짜 DB 풀: 쿼리 기록 + items 조회만 응답
 export function fakePool(items = FAKE_ITEMS) {
@@ -46,7 +65,7 @@ export function fakePool(items = FAKE_ITEMS) {
             if (sql.includes("FROM items WHERE is_appraisable = 1")) {
                 return [items.filter(i => Number(i.is_appraisable)).map(i => ({ item_id: i.item_id }))];
             }
-            if (sql.includes("FROM items")) return [items.map(i => ({ ...i }))];
+            if (sql.includes("FROM items")) return [projectItems(sql, items)];
             return [[]];
         }
     };
