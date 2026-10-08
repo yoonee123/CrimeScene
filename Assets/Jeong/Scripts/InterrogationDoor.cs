@@ -75,8 +75,8 @@ public class InterrogationDoor : MonoBehaviour
     {
         if (needsClosedPose && doorAnimator != null && doorAnimator.isActiveAndEnabled)
         {
-            // Close 는 거꾸로 재생이라 normalizedTime 0 이 닫힌 자세다
-            doorAnimator.Play(closeHash, 0, 0f);
+            // Close 는 속도 -1 이라 자세가 클립의 (1 - nt) 다. nt 1 이 닫힌 자세
+            doorAnimator.Play(closeHash, 0, 1f);
             needsClosedPose = false;
         }
 
@@ -149,9 +149,9 @@ public class InterrogationDoor : MonoBehaviour
         isOpen = true;
         needsClosedPose = false;
 
-        // 닫히는 중이었으면 그 자리부터 연다. 아니면 처음(닫힌 자세)부터
-        float start = CurrentProgress(closeHash, 0f);
-        doorAnimator.Play(openHash, 0, start);
+        // 닫히는 중이었으면 그 자리부터 연다. 아니면 처음(닫힌 자세)부터. Open 의 nt = 열린 정도
+        float openness = CurrentOpenness(0f);
+        doorAnimator.Play(openHash, 0, openness);
         PlaySound(openSound);
     }
 
@@ -162,24 +162,26 @@ public class InterrogationDoor : MonoBehaviour
 
         isOpen = false;
 
-        // 열리는 중이었으면 그 자리부터 거꾸로 닫는다. 아니면 끝(열린 자세)부터
-        float start = CurrentProgress(openHash, 1f);
-        doorAnimator.Play(closeHash, 0, start);
+        // 열리는 중이었으면 그 자리부터 거꾸로 닫는다. 아니면 다 열린 자세부터. Close 의 nt = 1 - 열린 정도
+        float openness = CurrentOpenness(1f);
+        doorAnimator.Play(closeHash, 0, 1f - openness);
         PlaySound(closeSound);
     }
 
     /// <summary>
-    /// 지금 재생 중인 상태가 expectedHash 이면 그 진행도(0~1, 0=닫힘·1=열림)를, 아니면 fallback 을 돌려준다.
-    /// Open·Close 는 같은 클립이라 normalizedTime 이 곧 문이 열린 정도다
+    /// 문이 열린 정도(0=닫힘·1=열림). Open·Close 는 같은 클립이다.
+    /// 속도 -1 인 Close 도 normalizedTime 은 시간과 함께 늘고 자세는 클립의 (1 - nt) 이므로 열린 정도 = 1 - nt.
+    /// Open·Close 가 아니면(Idle·전환 직후) fallback
     /// </summary>
-    private float CurrentProgress(int expectedHash, float fallback)
+    private float CurrentOpenness(float fallback)
     {
         if (!doorAnimator.isActiveAndEnabled) return fallback;
 
         AnimatorStateInfo info = doorAnimator.GetCurrentAnimatorStateInfo(0);
-        if (info.shortNameHash != expectedHash) return fallback;
+        if (info.shortNameHash == openHash) return Mathf.Clamp01(info.normalizedTime);
+        if (info.shortNameHash == closeHash) return 1f - Mathf.Clamp01(info.normalizedTime);
 
-        return Mathf.Clamp01(info.normalizedTime);
+        return fallback;
     }
 
     private bool HasAnimator()
