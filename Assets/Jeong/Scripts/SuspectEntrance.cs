@@ -91,6 +91,14 @@ public class SuspectEntrance : MonoBehaviour
     /// </summary>
     public bool IsMoving => isMoving;
 
+    // 심문실 문 알림 (Docs/Specs/Interrogation_Door.md 3-1). 흐름에는 관여하지 않는다
+    /// <summary>TriggerWalkToChair 가 실제로 걷기를 시작할 때(거절 경로에서는 보내지 않는다)</summary>
+    public static event System.Action<SuspectEntrance> WalkStarted;
+    /// <summary>LeaveChairRoutine 이 기립 대기를 끝내고 시작 위치로 걷기 시작할 때</summary>
+    public static event System.Action<SuspectEntrance> LeaveWalkStarted;
+    /// <summary>퇴장 상태 초기화 직후</summary>
+    public static event System.Action<SuspectEntrance> LeaveFinished;
+
     void Start()
     {
         animator = GetComponent<Animator>();
@@ -163,6 +171,7 @@ public class SuspectEntrance : MonoBehaviour
         // 실제로 걷기를 시작하는 순간부터 보인다 (거절 경로에서는 위에서 이미 돌아갔다)
         SetIdleHidden(false);
         walkRoutine = StartCoroutine(WalkToChairRoutine());
+        WalkStarted?.Invoke(this);
 
         // 이동을 시작하는 시점에 바로 바인딩한다. 걸어오는 동안 응답이 올 수 있으므로 도착을 기다리지 않는다.
         ChatManager manager = ResolveChatManager();
@@ -374,6 +383,7 @@ public class SuspectEntrance : MonoBehaviour
 
         // [시작 위치로 이동 루프]
         if (animator != null) animator.SetBool("isWalking", true);
+        LeaveWalkStarted?.Invoke(this);
 
         while (true)
         {
@@ -420,6 +430,7 @@ public class SuspectEntrance : MonoBehaviour
 
         // 시작 위치로 돌아왔으니 다시 숨긴다
         SetIdleHidden(true);
+        LeaveFinished?.Invoke(this);
 
         // 내가 바인딩돼 있을 때만 해제한다. 다른 용의자가 이미 바인딩돼 있으면 건드리지 않는다.
         ChatManager manager = ResolveChatManager();
