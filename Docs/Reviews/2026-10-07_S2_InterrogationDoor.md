@@ -127,6 +127,18 @@
 
 **통합 메모 보강**: 7장 3번에 `Door_Wooden_Black` 루트 forward 가 복도 쪽이라 `insideDirection` 빈 자식을 반드시 연결해야 한다는 것을 적었다.
 
+## 9. 문 속도 0.55배 (2026-10-08, 사용자 확정값)
+
+미리보기 재작업(`bce2762`)은 통과했다(애니메이션 실제 재생, 6항목 정상). 타이밍·`passDistance` 2.0·문 방향은 사용자가 그대로 확정했고, **문 여닫는 속도를 0.55배**(열림·닫힘 각 약 1.43초)로 하라는 요청 하나가 더해졌다.
+
+- `InterrogationDoor` 에 `public float animationSpeed = 0.55f` 를 더했다(툴팁에 확정일과 "더 느리면 문이 다 열리기 전에 용의자가 닿을 수 있다"). 기존 필드가 모두 `public` 이라 그 꼴을 따랐다.
+- `Awake` 에서 애니메이터를 잡은 직후 `doorAnimator.speed = animationSpeed`. 애니메이터가 없으면 건너뛰고, 기존대로 `Open`·`Close` 의 `HasAnimator()` 가 경고 한 줄을 남긴다.
+- `Open()`·`Close()` 에서도 `Play` 직전에 같은 값을 다시 넣는다 — 구역이 꺼졌다 켜질 때 애니메이터가 상태를 다시 만들거나 인스펙터에서 값을 바꿔도 다음 여닫이부터 맞게 하려는 것이다.
+- `animator.speed` 는 상태 속도(`Open` 1·`Close` −1)에 곱해지므로 방향은 그대로이고 빠르기만 바뀐다. seo 팩 `Door.controller` 는 건드리지 않았다.
+- **영향 확인**: 열린 정도(`CurrentOpenness`)는 `normalizedTime` 기준이라 속도와 무관하다. `passDistance` 판정은 용의자 위치만 보므로 무관하다. 시간(초)을 가정한 계산은 없다. `Assets/Jeong` 에 테스트 어셈블리가 없어 테스트는 더하지 않았다(명세 4장).
+- 통합 메모 7장 7번(⚠2)의 "다 열린 뒤 닿는 거리" 는 이제 1.43초 × `moveSpeed` 2.0 ≈ 2.9 이상이다. 1배속 미리보기에서는 문짝 겹침이 없었지만(경로에서 1.35), 느려진 문이 다 열리기 전에 용의자가 닿는지는 다음 확인에서 본다.
+- 검증: 워크트리 배치모드 컴파일 **`error CS` 0**, 종료 코드 0, 어셈블리에 `animationSpeed` 반영 확인.
+
 ## 문서 영향
 
 - `Docs/202_interrogation.md`(심문 흐름·`Assets/Jeong`): `SuspectEntrance` 에 정적 이벤트 `WalkStarted`·`LeaveWalkStarted`·`LeaveFinished` 가 생겼고, 신규 `InterrogationDoor` 가 그것을 구독해 심문실 문을 연다·닫는다 — 클래스·이벤트 목록에 한 줄씩 추가.

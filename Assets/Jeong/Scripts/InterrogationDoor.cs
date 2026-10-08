@@ -13,6 +13,8 @@ public class InterrogationDoor : MonoBehaviour
     public string openState = "Open";
     [Tooltip("속도 -1 로 Door_open 을 거꾸로 재생하는 상태")]
     public string closeState = "Close";
+    [Tooltip("문 애니메이터 재생 속도 배율. 0.55 = 사용자 확정(2026-10-08). 이보다 느리면 문이 다 열리기 전에 용의자가 닿을 수 있다")]
+    public float animationSpeed = 0.55f;
 
     [Header("통과 판정")]
     [Tooltip("통과 판정 기준점. 비어 있으면 자기 transform")]
@@ -45,6 +47,7 @@ public class InterrogationDoor : MonoBehaviour
         closeHash = Animator.StringToHash(closeState);
 
         if (doorAnimator == null) doorAnimator = GetComponentInChildren<Animator>(true);
+        if (doorAnimator != null) doorAnimator.speed = animationSpeed;
         if (audioSource == null) audioSource = GetComponent<AudioSource>();
     }
 
@@ -151,6 +154,7 @@ public class InterrogationDoor : MonoBehaviour
 
         // 닫히는 중이었으면 그 자리부터 연다. 아니면 처음(닫힌 자세)부터. Open 의 nt = 열린 정도
         float openness = CurrentOpenness(0f);
+        doorAnimator.speed = animationSpeed;
         doorAnimator.Play(openHash, 0, openness);
         PlaySound(openSound);
     }
@@ -164,6 +168,7 @@ public class InterrogationDoor : MonoBehaviour
 
         // 열리는 중이었으면 그 자리부터 거꾸로 닫는다. 아니면 다 열린 자세부터. Close 의 nt = 1 - 열린 정도
         float openness = CurrentOpenness(1f);
+        doorAnimator.speed = animationSpeed;
         doorAnimator.Play(closeHash, 0, 1f - openness);
         PlaySound(closeSound);
     }
