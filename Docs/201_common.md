@@ -49,7 +49,8 @@
 | `GameManager/ChatManager` | `ChatManager` | Jiho/Prefabs/ChatManager.prefab 인스턴스 |
 | `GameManager/SuspectManager` | `SuspectManager` | 상시 활성 → 용의자 목록은 씬 로드 시 1회 조회 |
 | `GameManager/ItemInventoryManager` | `ItemInventoryManager` | |
-| `InterUI` | `Inter_UI`, `CanvasMouseController` | 자식 `InterPanel`(`CloseButton` → `Inter_UI.OnClickClose`, `UserInputField`, `SendButton`), `BpmPanel`, `InteractText`(비활성), `NoticeBox`. `Inter_UI.interrogationManager` ← `InterrogationManager` |
+| `InterUI` | `Inter_UI`, `CanvasMouseController` | 자식 `InterPanel`(`CloseButton` → `Inter_UI.OnClickClose`, `UserInputField`, `SendButton`), `BpmPanel`, `InteractText`(비활성), `NoticeBox`. `Inter_UI.interrogationManager` ← `InterrogationManager`. **`InterPanel` 은 화면보다 크고 중심이 −129 어긋나 있어 그 오른쪽 위 앵커가 화면 밖이다** — 화면 오른쪽 위 구석에 붙일 UI 는 `InterPanel` 이 아니라 `InterUI` 캔버스 루트에 붙인다(2026-10-08 UNITY-244 심박수 판) |
+| `InterUI/BpmPanel` | (`Inter_UI.bpmPanel`) | **2026-10-08 교체 (UNITY-244, 씬 PR #371).** 심전도 판. `InterUI` 루트 마지막 자식, 앵커·피벗 (1,1), (−20, −90), 260×100, 하위 `Canvas`(overrideSorting 끔, `GraphicRaycaster` 없음). 자식 `Ecg`(`EcgGraph` → `ecgGraph`)·`Number`(→ `bpmText`)·`Label`("BPM" → `bpmLabelText`). 옛 하트 상자는 `BpmPanel_Old`(안의 `Panel` 꺼 둠, 참조 없음). 상세 `202_interrogation.md` 4장 |
 | `ItemSlotPrefab` ×23 | `ItemSlot` (프리팹 인스턴스) | `ItemInventoryManager.prePlacedSlots` 에 순서대로 연결된 고정 슬롯 (증거 23종) |
 | `SuspectUI` | `CanvasMouseController` | 용의자 선택 캔버스 |
 | `Player (Interrogation)` (활성) | `PlayerController`, `PlayerFootsteps` | 자식 `Main Camera`. 시작 구역(`startZone = Interrogation`)의 플레이어 |
@@ -57,7 +58,7 @@
 | `InterragationRoom` 프리팹 | `Inter_Trigger`, `SuspectEntrance` ×5, 의자 | Jeong/Prefabs. **조명은 프리팹 안(`Lights_OPS`, 실시간 6개)이다**(2026-10-07, UNITY-238 PR #340 → UNITY-242 PR #357 에서 이름·값 변경). 씬에서 덧붙였던 `Plane001 (1)`·`Point Light`·`Spot Light`·`Spot Light (1)` 과 두 스폿의 자식 `Global Volume`×2 는 지웠다. 씬 덧붙임으로 남은 것은 `INTERACTION` 아래 용의자 5명과 삭제 1건뿐. **용의자 5명 시작 위치는 인스턴스 로컬 z 0.151**(x −22.52·y 0, 월드 (−63.16, −24.95)) — 시작점 → `SittingPivot` 직선이 서쪽 문 가운데를 지나게 −1.67 에서 옮겼다(UNITY-242 PR #357). 구조는 `202_interrogation.md` 4장 |
 | `Office Room` 프리팹 (**루트만 비활성**) | `OpeningSequence`, `PhoneTrigger`, `ShowTextOnInput` | 정본 `Assets/Main/Office Room.prefab`(2026-09-17 PR #168, 끝 공백 제거·guid 유지). 자식 `INTERACTION` 은 활성으로 저장. 루트와 `Player (Office)` 를 켜면 오프닝이 돈다. `OpeningSequence.playerObject`·`playerCamera` 는 씬에서 `Player (Office)` 로 덮어써 연결돼 있다. 음원 3종은 재연결됨(UNITY-218, PR #174). 남은 문제는 `205_audio_sequence.md` 2장 |
 | `'@AudioSystem'` | `AudioManager` | `ambienceSource` 미연결 |
-| `InterUI/InterPanel/SessionInfoText` | (`Inter_UI.sessionInfoText`) | **2026-09-16 신설 (PR #118).** 남은 질문·증거 수 표시 |
+| `InterUI/InterPanel/SessionInfoText` | (`Inter_UI.sessionInfoText`) | **2026-09-16 신설 (PR #118).** 남은 질문·증거 수 표시. 2026-10-08(UNITY-244) `InterPanel` 에 둔 채 심박수 판 바로 아래(8px)로 옮겼다 — 피벗 (1,1), (1069, 342), 360×40, 위·오른쪽 정렬 |
 | `InterUI/InterPanel/SessionNoticeText` | (`Inter_UI.noticeText`) | **2026-09-16 신설.** 질문 소진·세션 소진·증거 거절 안내. 기본 비활성. **`InterPanel/NoticeBox` 와 다른 오브젝트다** — `NoticeBox` 는 `ItemInventoryManager` 전용이라 재사용하면 `HideNotice()` 가 잠금 사유까지 지운다 |
 | **수첩** | `NotebookManager`, `NotebookToggle` | **2026-09-14 통합 (PR #87·#88). Tab 키로 열고 닫는다.** 심문 중에도 열린다 |
 | `GameManager` | `GameFlowManager` | **2026-09-18 통합 (PR #182, UNITY-206).** `zones` **3항목**(PR #202) — Interrogation = `roots` [`InterragationRoom`] + `Player (Interrogation)`, Opening = `roots` [`Office Room`] + `Player (Office)`, **Field = `roots` [`Field`] + `Player (Field)`**. `startZone = Interrogation` 으로 저장. `InterUI`·`SuspectUI` 는 어느 구역의 `roots` 에도 넣지 않는다(넣으면 재진입 때 선택 창이 열린 채 시작 — `Specs/Game_Flow_Manager.md` 4-1). Ending 구역과 `ZoneTriggerVolume` 은 아직 없다. 전환은 Play 중 컴포넌트 우클릭 `검증: … 으로` 메뉴로 확인 |
@@ -196,8 +197,10 @@ class ItemData { string item_id; string room_id; string item_name; string desc_a
 | `UIFocus` | Jeong | 정적 참조 카운트. UI·연출은 `isUIActive` 를 직접 쓰지 말고 `Acquire(this)`/`Release(this)` | `202` |
 | `Inter_Trigger` | Jeong | 심문석 트리거. `E` 키로 `Inter_Manager.StartInterrogation()` | `202` |
 | `Inter_Manager` | Jeong | 심문 흐름(착석 → 용의자 선택 → `SetSuspectArrived` → UI 오픈 → 종료·퇴장). 이벤트 `OnInterrogationStarted/Ended` | `202` |
-| `SuspectEntrance` | Jeong | 용의자 이동·착석·퇴장 애니메이션. `TriggerWalkToChair()` / `TriggerLeaveChair()`, `SuspectId` | `202` |
-| `Inter_UI` | Jeong | 심문 패널·BPM 표시 | `202` |
+| `SuspectEntrance` | Jeong | 용의자 이동·착석·퇴장 애니메이션. `TriggerWalkToChair()` / `TriggerLeaveChair()`, `SuspectId`. 정적 이벤트 `WalkStarted`·`LeaveWalkStarted`·`LeaveFinished` | `202` |
+| `InterrogationDoor` | Jeong | 심문실 문. `SuspectEntrance` 이벤트를 받아 입장·퇴장 때 열고 지나가면 닫는다 | `202` |
+| `Inter_UI` | Jeong | 심문 패널·BPM 표시(심전도 판) | `202` |
+| `EcgGraph` | Jeong | 심박수 판의 심전도 선(UI `MaskableGraphic`). `Beat()`·`Clear()` | `202` |
 | `ChatManager` | Jeong | 채팅 말풍선, `POST /api/chat`, emotion → Animator, tension → BPM. 용의자별 대화 기록 | `202`·`206` |
 | `NotebookToggle` | Jeong | **Tab 키로 수첩 열기/닫기** | `204` |
 | `SuspectManager` | Jiho | 용의자 슬롯 채우기, 심문 버튼 → 세션 시작 + `TriggerWalkToChair` | `203`·`206` |
