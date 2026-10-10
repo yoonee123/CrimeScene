@@ -193,7 +193,7 @@ class ItemData { string item_id; string room_id; string item_name; string desc_a
 
 | 클래스 | 폴더 | 역할 | 상세 |
 |---|---|---|---|
-| `PlayerController` | Jeong | 1인칭 이동·회전·헤드밥. `IsBlocked` 면 조작 차단 + 커서 해제. **커서는 이 클래스만 만진다** | `202` |
+| `PlayerController` | Jeong | 1인칭 이동·회전·헤드밥. `IsBlocked` 면 조작 차단 + 커서 해제. **커서는 이 클래스만 만진다.** 바닥 아래로 빠지면 마지막 접지 위치로 되돌린다(UNITY-245) | `202` |
 | `UIFocus` | Jeong | 정적 참조 카운트. UI·연출은 `isUIActive` 를 직접 쓰지 말고 `Acquire(this)`/`Release(this)` | `202` |
 | `Inter_Trigger` | Jeong | 심문석 트리거. `E` 키로 `Inter_Manager.StartInterrogation()` | `202` |
 | `Inter_Manager` | Jeong | 심문 흐름(착석 → 용의자 선택 → `SetSuspectArrived` → UI 오픈 → 종료·퇴장). 이벤트 `OnInterrogationStarted/Ended` | `202` |
