@@ -237,7 +237,9 @@ class ItemData { string item_id; string room_id; string item_name; string desc_a
 - **배치가 끝난 뒤 쓰는 것만 올린다.** 에디터에서 배치한 오브젝트를 모두 선택 → `Edit > Select Dependencies` → 그 파일과 **각 `.meta` 를** `git add -f`. `.meta` 를 빠뜨리면 팀원 쪽에서 guid 가 새로 생겨 참조가 끊긴다. 프리팹만 올리면 빈 껍데기가 되므로 메시·재질·텍스처가 같이 가야 한다
 - **올라간 것 (2026-10-07, UNITY-238 PR #340)**: 심문실이 쓰는 `seo/Police Department/` 의존 **164개**(프리팹 21·모델 18·재질 21·텍스처 104) + 각 `.meta` 164 + 새 폴더 `.meta` 34 = **362개**를 `git add -f` 로 올렸다. 약 290 MB(최대 단일 파일 33 MB), LFS 없음. 큰 푸시가 `RPC failed; curl 65` 로 끊기면 그 명령에만 `-c http.postBuffer=524288000` 을 붙인다
 - **올라간 것 (2026-10-07, UNITY-242 PR #357)**: 심문실을 `OfficeAndPoliceStation` 팩으로 다시 지으면서 `seo/OfficeAndPoliceStation/` 의존 중 git 에 없던 것 + 각 `.meta` + 새 폴더 `.meta` = **168개**를 `git add -f` 로 올렸다(텍스처 32·FBX 18·프리팹 18·재질 11·애니메이터 1·애니메이션 1). 약 354 MB(최대 단일 파일 16.8 MB)
-- **`seo/Police Department/` 362개는 이제 심문실이 참조하지 않지만 추적은 유지한다.** 추적 해제(`git rm --cached`)를 하면 팀원이 pull 할 때 그들 PC 의 팩 파일이 지워진다
+- **올라간 것 (2026-10-10, UNITY-247 PR #386)**: 심문실 바닥에 쓴 `seo/OfficeAndPoliceStation/Materials/Floor_PaintedGrey` 재질 + 텍스처 3 + 각 `.meta` = **8개**(약 12 MB)
+- **`seo/Police Department/` 362개는 추적을 유지한다** — 심문실은 2026-10-10(UNITY-247)부터 그 가운데 천장 재질 `Material/Modules/Ceiling.mat` 하나를 다시 참조한다. 추적 해제(`git rm --cached`)를 하면 팀원이 pull 할 때 그들 PC 의 팩 파일이 지워진다
+- **팩 재질을 바꾸고 싶으면 원본을 고치지 않는다** — `Assets/Jeong/` 아래에 복사본을 만들어 그 렌더러에만 연결한다(사례: 심문실 벽 `Assets/Jeong/Materials/InterrogationRoom/Wall_Brick_Green_Interrogation_G2.mat`, UNITY-247). 같은 팩을 다른 구역이 함께 쓰기 때문이다
 - 팩 6종은 **전부 URP 로 전환됐다**(프리팹 817개, 깨진 재질 0). 어떤 팩이 어떤 방에 쓸만한지는 `100_game_design.md` 4.1
 - `*.unitypackage` 는 이미 `.gitignore` 에 있다(75~76행). 압축파일은 애초에 커밋되지 않는다
 
