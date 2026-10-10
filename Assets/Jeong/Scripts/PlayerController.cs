@@ -12,7 +12,15 @@ public class PlayerController : MonoBehaviour
 
     [Header("중력 설정")]
     public float gravity = 9.81f;
+    [Tooltip("떨어질 때 아래쪽 속도의 상한(m/s). ⚠ 확인 필요 — 제안값 20")]
+    public float maxFallSpeed = 20f;
+    [Tooltip("마지막 접지 위치보다 이만큼 아래로 내려가면 그 위치로 되돌린다(m). ⚠ 확인 필요 — 제안값 10")]
+    public float fallResetDepth = 10f;
     private float verticalVelocity = 0f;
+
+    // 낙하 안전망: 서 있던 마지막 위치. OnEnable 에서 지우고 다음 접지 프레임에서 새로 기억한다.
+    private Vector3 lastGroundedPosition;
+    private bool hasGroundedPosition = false;
 
     // 🔴 UI 활성화 또는 착석 연출 등 조작 차단 플래그 (기본값 false)
     // 다른 폴더(CanvasMouseController 등)가 직접 대입하므로 호환용으로 남긴다.
@@ -43,12 +51,31 @@ public class PlayerController : MonoBehaviour
         SetCursorLock(true);
     }
 
+    void OnEnable()
+    {
+        // 구역 전환으로 다시 켜지면 이전 구역의 접지 위치를 버린다
+        hasGroundedPosition = false;
+    }
+
     void Update()
     {
+        // 낙하 안전망: 조작이 막혀 있어도 돈다. CC 가 꺼져 있으면(착석 연출 등) 하지 않는다.
+        if (cc != null && cc.enabled && hasGroundedPosition
+            && transform.position.y < lastGroundedPosition.y - fallResetDepth)
+        {
+            Vector3 fallenPosition = transform.position;
+            cc.enabled = false;
+            transform.position = lastGroundedPosition;
+            cc.enabled = true;
+            verticalVelocity = -0.5f;
+            Debug.LogWarning($"[PlayerController] 낙하 감지 — 마지막 접지 위치로 되돌림: {fallenPosition} → {lastGroundedPosition}");
+        }
+
         // UI 가 켜져 있거나(UIFocus·호환 플래그) 조작 차단 상태일 때
         if (IsBlocked)
         {
             SetCursorLock(false); // 마우스 커서 해제
+            verticalVelocity = -0.5f; // 막힘이 풀린 첫 프레임에 쌓인 속도로 튀어 내려가지 않게
             return; // 이동 및 회전 완벽 차단
         }
 
@@ -98,10 +125,17 @@ public class PlayerController : MonoBehaviour
         if (cc.isGrounded)
         {
             verticalVelocity = -0.5f; 
+            // 서 있는 프레임: 마지막 접지 위치로 기억 (CC 가 꺼져 있으면 기억하지 않는다)
+            if (cc.enabled)
+            {
+                lastGroundedPosition = transform.position;
+                hasGroundedPosition = true;
+            }
         }
         else
         {
             verticalVelocity -= gravity * Time.deltaTime;
+            if (verticalVelocity < -maxFallSpeed) verticalVelocity = -maxFallSpeed;
         }
 
         Vector3 finalVelocity = horizontalVelocity;
