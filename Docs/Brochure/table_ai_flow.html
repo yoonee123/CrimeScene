@@ -1,0 +1,12 @@
+﻿<!doctype html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="tables.css"></head><body>
+<table>
+  <tr><th style="width:8%">순서</th><th style="width:18%">단계</th><th style="width:14%">처리</th><th>하는 일</th></tr>
+  <tr><td class="c">1</td><td class="k">질문 · 증거 제시</td><td class="c">게임</td><td>플레이어가 자유롭게 질문을 입력하고, 확보한 증거를 함께 제시</td></tr>
+  <tr><td class="c">2</td><td class="k">검문</td><td class="c">서버</td><td>남은 질문 수 · 증거 확보 여부 확인 (미확보 시 거절)</td></tr>
+  <tr><td class="c">3</td><td class="k">판정</td><td class="c">서버</td><td>증거 연관도 판정 (결정적 · 관련 · 무관), 비밀 누설 여부 결정</td></tr>
+  <tr><td class="c">4</td><td class="k">프롬프트 조립</td><td class="c">서버</td><td>용의자 설정 · 흘려도 되는 비밀 · 긴장도별 말투 · 대화 기록</td></tr>
+  <tr><td class="c">5</td><td class="k">답변 생성</td><td class="c">AI (Gemini)</td><td>대사 · 감정 · 압박 점수 생성</td></tr>
+  <tr><td class="c">6</td><td class="k">긴장도 계산</td><td class="c">서버</td><td>압박 점수 검증 + 증거 점수 → 긴장도 0~100, 심박수 갱신</td></tr>
+  <tr><td class="c">7</td><td class="k">화면 표시</td><td class="c">게임</td><td>답변 말풍선 · 감정 애니메이션 · 심박수 모니터</td></tr>
+</table>
+</body></html>
