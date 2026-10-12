@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:#ffffff;}
+  svg{display:block;font-family:"Malgun Gothic","맑은 고딕",sans-serif;}
+  .t{font-size:28px;font-weight:700;fill:#1d2430;}
+  .s{font-size:19px;fill:#5b6472;}
+  .b{font-size:19.5px;fill:#333;}
+  .lbl{font-size:17.5px;fill:#3a4250;}
+</style></head><body>
+<svg width="1600" height="900" viewBox="0 0 1600 900" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3a4250"/></marker>
+  </defs>
+
+  <text x="50" y="62" font-size="38" font-weight="700" fill="#1d2430">시스템 구성도</text>
+  <text x="50" y="96" font-size="20" fill="#5b6472">게임 클라이언트 · 게임 서버 · 생성형 AI · 데이터베이스</text>
+
+  <!-- 클라우드 영역 -->
+  <rect x="560" y="140" width="1000" height="560" rx="24" fill="#f7f9fb" stroke="#b9c3d0" stroke-width="2.5" stroke-dasharray="10 7"/>
+  <text x="590" y="182" font-size="22" font-weight="700" fill="#5b6472">AWS 클라우드</text>
+
+  <!-- 클라이언트 -->
+  <rect x="50" y="250" width="410" height="340" rx="20" fill="#e8eef7" stroke="#5a7bb0" stroke-width="3"/>
+  <text x="80" y="300" class="t">게임 클라이언트</text>
+  <text x="80" y="332" class="s">Unity 2022.3 · URP · C#</text>
+  <text x="80" y="384" class="b">· 로그인 · 오프닝 연출</text>
+  <text x="80" y="418" class="b">· 3D 현장 수사 · 증거 수집</text>
+  <text x="80" y="452" class="b">· 심문실 채팅 · 감정 애니메이션</text>
+  <text x="80" y="486" class="b">· 심박수 심전도 모니터</text>
+  <text x="80" y="520" class="b">· 수사 수첩 · 아이템 인벤토리</text>
+  <text x="80" y="554" class="b">· 엔딩 (뉴스 보도 연출)</text>
+
+  <!-- 서버 -->
+  <rect x="610" y="230" width="430" height="380" rx="20" fill="#e3f3f0" stroke="#2f8f7f" stroke-width="3"/>
+  <text x="640" y="280" class="t">게임 서버</text>
+  <text x="640" y="312" class="s">Node.js · Express · AWS EC2 (pm2)</text>
+  <text x="640" y="364" class="b">· 로그인 · 게임 세션 관리</text>
+  <text x="640" y="398" class="b">· 심문 규칙 (질문 횟수 · 라운드)</text>
+  <text x="640" y="432" class="b">· 증거 확보 · 판정 (결정적/관련/무관)</text>
+  <text x="640" y="466" class="b">· 긴장도 · 심박수 계산</text>
+  <text x="640" y="500" class="b">· 비밀 누설 단계 관리</text>
+  <text x="640" y="534" class="b">· AI 프롬프트 조립 · 응답 검증</text>
+  <text x="640" y="568" class="b">· 국과수 자동 감정</text>
+
+  <!-- AI -->
+  <rect x="1110" y="230" width="410" height="170" rx="20" fill="#fdeedd" stroke="#d9822b" stroke-width="3"/>
+  <text x="1140" y="280" class="t">생성형 AI</text>
+  <text x="1140" y="312" class="s">Google Gemini (gemini-3.1-flash-lite)</text>
+  <text x="1140" y="356" class="b">용의자 대사 · 감정 · 압박 점수</text>
+  <text x="1140" y="386" class="b">를 JSON 으로 생성</text>
+
+  <!-- DB -->
+  <rect x="1110" y="440" width="410" height="170" rx="20" fill="#eeeaf7" stroke="#7a62b0" stroke-width="3"/>
+  <text x="1140" y="490" class="t">데이터베이스</text>
+  <text x="1140" y="522" class="s">MySQL · AWS RDS</text>
+  <text x="1140" y="566" class="b">회원 · 진행 상태 · 대화 기록</text>
+  <text x="1140" y="596" class="b">증거 23종 (설명 · 감정 결과)</text>
+
+  <!-- 화살표 -->
+  <line x1="460" y1="395" x2="606" y2="395" stroke="#3a4250" stroke-width="4" marker-end="url(#a)"/>
+  <line x1="606" y1="455" x2="464" y2="455" stroke="#3a4250" stroke-width="4" marker-end="url(#a)"/>
+  <text x="468" y="380" class="lbl">질문 · 증거</text>
+  <text x="468" y="484" class="lbl">답변 · 감정</text>
+  <text x="468" y="508" class="lbl">긴장도</text>
+  <text x="482" y="428" font-size="15" fill="#5b6472">HTTP / JSON</text>
+
+  <line x1="1040" y1="300" x2="1106" y2="300" stroke="#3a4250" stroke-width="4" marker-end="url(#a)"/>
+  <line x1="1106" y1="345" x2="1044" y2="345" stroke="#3a4250" stroke-width="4" marker-end="url(#a)"/>
+  <line x1="1040" y1="520" x2="1106" y2="520" stroke="#3a4250" stroke-width="4" marker-end="url(#a)"/>
+  <line x1="1106" y1="560" x2="1044" y2="560" stroke="#3a4250" stroke-width="4" marker-end="url(#a)"/>
+
+  <!-- 하단: 협업 도구 -->
+  <rect x="50" y="740" width="1510" height="120" rx="16" fill="#f5f6f8" stroke="#d3d7de" stroke-width="2"/>
+  <text x="80" y="780" font-size="22" font-weight="700" fill="#1d2430">개발 · 협업</text>
+  <text x="80" y="820" class="b">GitHub (브랜치 → PR → 검토 후 머지) · Jira (스프린트 · 작업 관리) · Figma (UI 설계) · 3D Asset Store (캐릭터 · 배경)</text>
+  <text x="80" y="850" class="b">AI 코딩 도구를 역할별(기획 · 구현 · 검증 · 통합)로 나눠 쓰는 개발 체계</text>
+</svg>
+</body></html>
