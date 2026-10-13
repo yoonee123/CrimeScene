@@ -22,7 +22,7 @@ role: S2
 ## 2. 동작
 
 1. **벨 반복**: `StartPhoneRinging()` 에서 `ringtoneAudioSource.loop = true` 로 두고 재생한다(프리팹 값을 코드가 맞춘다). 받으면 멈춘다
-2. **받는 키**: `[SerializeField] KeyCode answerKey = KeyCode.E` ⚠1 — 지금은 M 이다. 현장·사무실 문이 모두 E 라 맞춘다. 안내 문구의 키 이름도 이 값으로 만든다
+2. **받는 키**: `[SerializeField] KeyCode answerKey = KeyCode.E` — 지금은 M 이다. 현장·사무실 문이 모두 E 라 맞춘다(**사용자 확정 2026-10-13**). 안내 문구의 키 이름도 이 값으로 만든다
 3. **수신음**: `public AudioSource acceptAudioSource` 추가. 받는 순간 `Play()`(비어 있으면 건너뜀)
 4. **통화 대사**: `[TextArea] public string[] callLines` ⚠2 + `public float lineSeconds = 2.5f` ⚠2. 받은 뒤 `phonePanel`/`phoneText` 에 한 줄씩 띄운다(지금의 "전화를 받았습니다" 자리). 마지막 줄 뒤에 **문 안내** `public string doorGuide = "[안내] 사무실 문으로 나가 현장으로 출발하세요."` 를 띄우고 그대로 둔다(문 앞에서 E 를 누를 때까지)
    - 대사 동안 플레이어 조작은 막지 않는다(걸어가며 들어도 된다)
@@ -57,5 +57,5 @@ role: S2
 
 ## 6. ⚠ 확인 필요
 
-- **⚠1 받는 키 E** — 지금 M. 바꾸면 기획서 `100_game_design.md` 조작 표(M 전화 받기)도 고친다(문서 영향)
+- ~~⚠1 받는 키 E~~ — **확정(사용자 2026-10-13)**. 기획서 `100_game_design.md` 조작 표(M 전화 받기)도 고친다(문서 영향)
 - **⚠2 통화 대사 4줄·2.5초**
