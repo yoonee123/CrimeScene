@@ -112,6 +112,18 @@ jira: UNITY-235
 - 연습 씬에는 서버 연결(`EvidenceState`)이 없다. `E` 를 누르면 `EvidenceState 가 준비되지 않아` 경고가 나오고 증거가 사라지지 않는다 — **정상이다.** 안내 문구·윤곽선은 보인다. 실제 획득은 통합이 `Main_Scene` 에서 확인한다
 - 아래 표의 규칙은 그대로다. "프리팹 루트" 는 연습 씬의 `Room_<room_id>` 로 읽는다
 
+**방별 담당·상태 (2026-10-13 사용자 확정)**
+
+| 방 | 담당 | 상태 |
+|---|---|---|
+| `room_keep` 짐 보관소 | 정서윤 | **완료(PR #409).** 연습 씬 단계 없이 `Assets/Jeong/Prefabs/Field.prefab` 의 `Room_room_keep` 에 바로 지었다. 증거 6개(노출 1 · 숨김 5), 기준 그림 `Specs/images/Field_room_keep_Plan.png`, 보고 `Reviews/2026-10-13_Integration_FieldRoomKeep.md`. 소품 추가·조명은 후속 진행 중(`Integration/Integration_2026-10-13_FieldRoomKeepProps.md`) |
+| `room_panel` 심사 사무실 | 정서윤 | 미착수 — 짐 보관소와 같은 방식(프리팹에 바로) |
+| `room_stay` 대기실 | 채연주 | 진행 중(초안 #395) |
+| `room_press` 프레스룸 | 김서연 | 진행 중 |
+| `room_lodging` 숙소 | 한지호 | 진행 중 |
+
+**현장 조명 (2026-10-13 짐 보관소 통합에서 확인).** 틀의 방·복도 조명은 그림자가 없어 **옆방·복도 조명(범위 10)이 벽을 뚫고 들어온다.** 방마다 분위기를 따로 잡으려면 그림자를 켜야 한다 — 후속 지시서에서 현장 조명 전부를 그림자 Soft 로 바꾼다.
+
 
 **이 장이 이 작업의 핵심 산출물이다.** 팀원이 이대로 만들면 내가 틀에 그대로 꽂을 수 있다.
 
@@ -140,6 +152,8 @@ jira: UNITY-235
 | `room_stay` 대기실 | `makeup_bag` |
 | `room_panel` 심사 사무실 | `deposit` |
 | `room_press` 프레스룸 | `hong_notebook` |
+
+- `room_keep` 의 샘플 `fire_extinguisher` 는 방 꾸미기 때 **동남쪽 구석**(방 로컬 루트 (5.15, 0.75, −3.15))으로 옮겼다(PR #409)
 
 각 샘플에 붙어 있는 것: `EvidencePickup`(`itemId` 채워짐, `hideWhenAcquired = true`) + 트리거 콜라이더 + 눈에 보이는 임시 메시.
 
