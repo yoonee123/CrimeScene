@@ -88,7 +88,7 @@ export async function startServer({ generate, pool, random, env = {}, store } = 
         return { status: res.status, body: await res.json() };
     };
     const close = () => new Promise(resolve => server.close(resolve));
-    return { store: st, generate: gen, call, close };
+    return { store: st, generate: gen, call, close, base };
 }
 
 // 질문을 다 쓴 것처럼 현재 라운드를 끝낸다 (다섯 명 질문·증거 0, 잠금 해제, break 또는 final). API 로 40회를 돌리지 않는 테스트용.
