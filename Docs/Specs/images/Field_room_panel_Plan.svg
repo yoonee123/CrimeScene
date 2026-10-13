@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 900" width="1500" height="900" font-family="Malgun Gothic, 'Noto Sans KR', sans-serif">
+  <rect width="1500" height="900" fill="#ffffff"/>
+  <text x="40" y="52" font-size="34" font-weight="700" fill="#1f2937">심사 사무실 (room_panel) 배치안 — 위에서 본 모습</text>
+  <text x="40" y="86" font-size="18" fill="#4b5563">12 × 8 m · 북쪽 가운데 문(복도 쪽) · 1칸 = 1 m · ● 노출 증거 / ◆ 숨긴 증거(가구를 열어야 보임) · 장심사(리조트 대표·심사위원장)의 방</text>
+
+  <!-- grid: origin (80,150), 80 px per m, 12 x 8 m -->
+  <g stroke="#eef0f3" stroke-width="1">
+    <line x1="160" y1="150" x2="160" y2="790"/><line x1="240" y1="150" x2="240" y2="790"/><line x1="320" y1="150" x2="320" y2="790"/>
+    <line x1="400" y1="150" x2="400" y2="790"/><line x1="480" y1="150" x2="480" y2="790"/><line x1="560" y1="150" x2="560" y2="790"/>
+    <line x1="640" y1="150" x2="640" y2="790"/><line x1="720" y1="150" x2="720" y2="790"/><line x1="800" y1="150" x2="800" y2="790"/>
+    <line x1="880" y1="150" x2="880" y2="790"/><line x1="960" y1="150" x2="960" y2="790"/>
+    <line x1="80" y1="230" x2="1040" y2="230"/><line x1="80" y1="310" x2="1040" y2="310"/><line x1="80" y1="390" x2="1040" y2="390"/>
+    <line x1="80" y1="470" x2="1040" y2="470"/><line x1="80" y1="550" x2="1040" y2="550"/><line x1="80" y1="630" x2="1040" y2="630"/>
+    <line x1="80" y1="710" x2="1040" y2="710"/>
+  </g>
+
+  <!-- walls with north door gap (x 5.4..6.6 m) -->
+  <g stroke="#1f2937" stroke-width="8" fill="none">
+    <line x1="80" y1="150" x2="512" y2="150"/>
+    <line x1="608" y1="150" x2="1040" y2="150"/>
+    <line x1="1040" y1="150" x2="1040" y2="790"/>
+    <line x1="1040" y1="790" x2="80" y2="790"/>
+    <line x1="80" y1="790" x2="80" y2="150"/>
+  </g>
+  <text x="560" y="125" font-size="20" text-anchor="middle" fill="#1f2937">문 (복도)</text>
+  <text x="96" y="140" font-size="16" fill="#6b7280">북</text>
+
+  <!-- bookcase west wall -->
+  <rect x="88" y="230" width="44" height="240" fill="#d1d5db" stroke="#6b7280" stroke-width="2"/>
+  <text x="110" y="350" font-size="17" fill="#374151" text-anchor="middle" transform="rotate(-90 110 350)">책장 · 서류철</text>
+
+  <!-- reception set -->
+  <rect x="224" y="262" width="112" height="64" rx="6" fill="#e7dccb" stroke="#8b6f47" stroke-width="2"/>
+  <text x="280" y="320" font-size="14" fill="#5b4630" text-anchor="middle">낮은 탁자</text>
+  <rect x="208" y="342" width="144" height="56" rx="10" fill="#c9d3e6" stroke="#4a6aa5" stroke-width="2"/>
+  <text x="280" y="376" font-size="16" fill="#1f3b70" text-anchor="middle">2인 소파</text>
+  <rect x="352" y="262" width="56" height="64" rx="10" fill="#c9d3e6" stroke="#4a6aa5" stroke-width="2"/>
+  <text x="380" y="300" font-size="14" fill="#1f3b70" text-anchor="middle">1인</text>
+  <circle cx="280" cy="286" r="16" fill="#dc4b4b"/>
+  <text x="280" y="292" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+
+  <!-- filing cabinet + whiteboard east wall -->
+  <rect x="992" y="198" width="42" height="112" fill="#d1d5db" stroke="#6b7280" stroke-width="2"/>
+  <text x="1013" y="258" font-size="15" fill="#374151" text-anchor="middle" transform="rotate(90 1013 258)">서류 캐비닛</text>
+  <rect x="1026" y="390" width="10" height="160" fill="#f3f4f6" stroke="#6b7280" stroke-width="2"/>
+  <text x="1006" y="472" font-size="15" fill="#374151" text-anchor="middle" transform="rotate(90 1006 472)">심사표 보드</text>
+
+  <!-- desk + chair -->
+  <rect x="440" y="518" width="240" height="80" rx="4" fill="#cbb08a" stroke="#7a5c33" stroke-width="2"/>
+  <text x="560" y="555" font-size="20" fill="#4a3519" text-anchor="middle">대표 책상</text>
+  <text x="560" y="580" font-size="14" fill="#4a3519" text-anchor="middle">램프 · 전화 · 서류</text>
+  <rect x="528" y="612" width="64" height="56" rx="12" fill="#6b4f3a" stroke="#3f2d20" stroke-width="2"/>
+  <text x="560" y="646" font-size="14" fill="#fff" text-anchor="middle">의자</text>
+
+  <!-- trophy cabinet south wall -->
+  <rect x="360" y="742" width="400" height="40" fill="#efe3c0" stroke="#a88a3a" stroke-width="2"/>
+  <text x="560" y="768" font-size="16" fill="#6b5418" text-anchor="middle">트로피 · 상패 진열장 / 위 벽에 리조트 사진 액자</text>
+
+  <!-- safe SE corner -->
+  <rect x="928" y="670" width="96" height="104" rx="4" fill="#5b6470" stroke="#2f353c" stroke-width="3"/>
+  <circle cx="976" cy="712" r="14" fill="none" stroke="#d1d5db" stroke-width="3"/>
+  <text x="976" y="754" font-size="18" fill="#fff" text-anchor="middle">금고</text>
+  <rect x="894" y="652" width="30" height="30" fill="#2a8f7b" transform="rotate(45 909 667)"/>
+  <text x="909" y="673" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+  <rect x="894" y="704" width="30" height="30" fill="#2a8f7b" transform="rotate(45 909 719)"/>
+  <text x="909" y="725" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+
+  <!-- plants -->
+  <circle cx="116" cy="752" r="22" fill="#9cc8a0" stroke="#4b7f52" stroke-width="2"/>
+  <text x="116" y="757" font-size="13" fill="#2f5a35" text-anchor="middle">화분</text>
+  <circle cx="1002" cy="180" r="0" fill="none"/>
+  <circle cx="870" cy="752" r="22" fill="#9cc8a0" stroke="#4b7f52" stroke-width="2"/>
+  <text x="870" y="757" font-size="13" fill="#2f5a35" text-anchor="middle">화분</text>
+
+  <!-- legend -->
+  <text x="1090" y="180" font-size="24" font-weight="700" fill="#1f2937">증거 3개</text>
+  <circle cx="1104" cy="216" r="13" fill="#dc4b4b"/>
+  <text x="1126" y="222" font-size="18" fill="#1f2937">1 약혼 발표 기사 — 낮은 탁자 위 신문, 노출</text>
+  <rect x="1093" y="243" width="22" height="22" fill="#2a8f7b" transform="rotate(45 1104 254)"/>
+  <text x="1126" y="260" font-size="18" fill="#1f2937">2 2억원 입금증 — 금고 문 열기</text>
+  <rect x="1093" y="281" width="22" height="22" fill="#2a8f7b" transform="rotate(45 1104 292)"/>
+  <text x="1126" y="298" font-size="18" fill="#1f2937">3 파파라치 사진 — 금고 문 열기</text>
+  <text x="1090" y="326" font-size="15" fill="#6b7280">2·3 은 DB 설명대로 "사무실 금고에서 나온" 것</text>
+
+  <text x="1090" y="380" font-size="24" font-weight="700" fill="#1f2937">이야기 소품</text>
+  <text x="1090" y="414" font-size="17" fill="#374151">· 트로피 진열장: 미인대회 심사위원장</text>
+  <text x="1090" y="442" font-size="17" fill="#374151">· 리조트 사진 액자: '뽀얀트리' 대표</text>
+  <text x="1090" y="470" font-size="17" fill="#374151">· 심사표 보드: 대회 점수표</text>
+  <text x="1090" y="498" font-size="17" fill="#374151">· 금고: 단순 도형(팩에 금고 없음), 문만 열림</text>
+
+  <text x="1090" y="552" font-size="24" font-weight="700" fill="#1f2937">분위기</text>
+  <text x="1090" y="586" font-size="17" fill="#374151">· 정돈된 고급 사무실 — 짐 보관소보다 밝게</text>
+  <text x="1090" y="614" font-size="17" fill="#374151">  (방 조명 3 그대로, 그림자 Soft)</text>
+  <text x="1090" y="642" font-size="17" fill="#374151">· 팩: OfficeAndPoliceStation(책상·소파·캐비닛)</text>
+  <text x="1090" y="670" font-size="17" fill="#374151">  + Police Department · 1890s(액자·화분 — 작은 것만)</text>
+  <text x="1090" y="698" font-size="17" fill="#374151">· 이미 git 에 있는 에셋 먼저(용량)</text>
+</svg>
