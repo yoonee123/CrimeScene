@@ -22,6 +22,8 @@
 
 `.cs`·프리팹·팀원 폴더는 바꾸지 않는다. 씬 잡음은 hunk 단위로 뺀다.
 
+**덧붙임 (2026-10-13, 짐 보관소 소품 통합 보고 6번 — 브레인 판단): CSF 재질 4개의 URP 버전 표시를 한 번 커밋한다.** `Assets/Assets/seo/Crime Scene Forensics/Models/Materials/` 의 `crime_tape_01.mat`·`handbag_01.mat`·`phone_01.mat`·`phone_02.mat` 은 Unity 가 가져올 때마다 재질 버전 표시 블록(`MonoBehaviour` … `version: 7`, 13줄)을 붙여 다시 저장한다. 메인 트리를 여는 통합마다 같은 잡음이 생기므로 **버전 표시만 담은 별도 커밋 하나**로 씬 PR 에 넣는다(커밋 `[Chore] CSF 재질 4개 URP 버전 표시`). 다른 줄이 바뀌어 있으면 넣지 않고 보고한다. 이 넷은 편집 허용 파일에 더한다(에디터가 만든 변경을 커밋만 한다 — 텍스트로 고치지 않는다).
+
 ## 1. 순서
 
 1. `[통합]` 선언 → 착수 조건 셋 확인 → `python "$env:USERPROFILE\.claude\hooks\task_guard.py" set UNITY-248 INTEGRATION_READY --role integration`, 249 도 같게
@@ -105,6 +107,8 @@ Jira 반영용: **UNITY-248·249** — 완료 전이는 브레인.
 |---|---|
 | `keen-merkle-b78627`(248 S2)·`serene-kowalevski-4acb01`(248 S3)·`intelligent-herschel-2f9667`(249 S2)·`sad-diffie-d5cebd`(249 S3), 그 로컬 브랜치(`feat/unity-248-demo-tools`·`feat/unity-249-ending-video`·`docs/s3-demo-tools`·`docs/s3-ending-video`·`claude/*`) | 세션 보관 뒤. 원격은 머지 때 또는 이미 삭제 |
 | `docs-interrogation-room`(옛 브레인, 보관됨) | 바로 |
+| 로컬 `feat/field-room-keep-props` | PR #422 가 사용자 머지된 뒤(`git branch -d`) — 짐 보관소 통합 세션이 남긴 것 |
+| `gracious-allen-502d40`(짐 보관소 통합 세션 cwd) | 그 세션이 보관된 뒤(브레인 회신에) |
 | 원격 `feat/demo-ending-scene` | 머지 때 삭제 |
 
-**지우지 않는 것**: 이 세션의 cwd, `brain-presentation-1013`(브레인), `gracious-allen-502d40`(짐 보관소 통합 — 그 세션이 끝나 보관된 뒤 다음 라운드), 지금 돌고 있는 UNITY-97·250·251 S2 워크트리(`gracious-edison-dae55f`·`mystifying-wilbur-07a648`·`friendly-noether-b8e5d8`).
+**지우지 않는 것**: 이 세션의 cwd, `brain-presentation-1013`(브레인), 현장 묶음(UNITY-97·250·251·252)의 S2·S3 워크트리(`gracious-edison-dae55f`·`mystifying-wilbur-07a648`·`friendly-noether-b8e5d8` 등 — 다음 통합 몫).
