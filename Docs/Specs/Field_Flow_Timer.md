@@ -55,7 +55,7 @@ role: S2
 - `public bool IsFading`
 - `public bool FadeOutIn(System.Action atBlack)` — 검게 → `atBlack` 호출 → 머묾 → 밝게. **이미 페이드 중이면 아무것도 하지 않고 `false`**. 시간은 `Time.unscaledDeltaTime`
 - 부르는 쪽은 `Instance` 가 null 이면 **`atBlack` 을 바로 부른다**(페이드 없이 동작 — 팀원 연습 씬 등)
-- `atBlack` 안에서 예외가 나도 화면이 검은 채 멈추지 않게 `try/finally` 로 밝히기까지 간다
+- `atBlack` 안에서 예외가 나도 화면이 검은 채 멈추지 않게 밝히기까지 간다 — 코루틴에서는 `finally` 안에 `yield` 를 쓸 수 없어(CS1625) `try/catch` + `Debug.LogException` 으로 잡는다(2026-10-13 구현·S3 확인으로 정정)
 
 ## 4. `ZoneDoor` (신규)
 
