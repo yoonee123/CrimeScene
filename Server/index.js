@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
-    ROUNDS, resolveQuestionsPerRound,
+    ROUNDS, resolveQuestionsPerRound, TENSION_MIN, TENSION_MAX, clamp,
     clampPressure, guardPressure, evidenceDelta, applyTurn, rollLeak, tensionToBpm, bpmForTurn
 } from "./lib/tension.js";
 import { createStateStore, applyForensicsToRoot } from "./lib/state.js";
@@ -87,6 +87,49 @@ export async function fetchAppraisableIds(pool) {
     if (!pool) return [];
     const [rows] = await pool.query("SELECT item_id FROM items WHERE is_appraisable = 1");
     return Array.isArray(rows) ? rows.map(r => String(r.item_id)) : [];
+}
+
+// R2·R10: 그 용의자의 이번 라운드 질문을 0 으로 끝낸다 — session_active=false·evidence_left=0, 그 용의자가 잠겨 있으면 해제.
+// draft 를 직접 고친다 (updateGame mutator 안에서). /api/chat(마지막 질문)과 발표 모드 /api/demo/* 가 같이 쓴다.
+export function exhaustSuspect(draft, id) {
+    const s = draft.suspects[id];
+    s.questions_left = 0;
+    s.session_active = false;
+    s.evidence_left = 0;
+    if (draft.locked_suspect_id === id) draft.locked_suspect_id = null;
+}
+
+// R3: 다섯 명 모두 0 이면 라운드를 끝낸다 (1라운드 -> break, 2라운드 -> final). draft 를 직접 고친다.
+// break 로 바뀔 때만 같은 쓰기 안에서 감정한다 (F1). appraisableIds 는 쓰기 큐 밖에서 미리 읽은 감정 대상 목록이고,
+// 못 읽었으면(null) forensicsPending 으로 알려 전환 쓰기 뒤에 따로 감정한다.
+export function endRoundIfExhausted(draft, appraisableIds) {
+    if (!Object.values(draft.suspects).every(x => x.questions_left === 0)) {
+        return { roundEnded: false, forensicsPending: false };
+    }
+    draft.phase = draft.round >= ROUNDS ? "final" : "break";
+    draft.locked_suspect_id = null;
+    let forensicsPending = false;
+    if (draft.phase === "break") {
+        if (appraisableIds) applyForensicsToRoot(draft, appraisableIds);
+        else forensicsPending = true;
+    }
+    return { roundEnded: true, forensicsPending };
+}
+
+// 라운드 전환 쓰기 뒤처리: 전환 로그, 미리 읽지 못한 감정의 후속 적용(멱등이라 겹쳐도 안전, 실패는 경고만), 감정 결과 로그.
+async function afterRoundTransition({ store, pool, logger }, root, { roundEnded, forensicsPending }) {
+    if (roundEnded) logger.log(`[round] ${root.round}라운드 종료 -> ${root.phase}`);
+    if (forensicsPending) {
+        try {
+            await store.applyForensics(await fetchAppraisableIds(pool));
+        } catch (err) {
+            logger.warn(`[forensics] 감정 후속 적용 실패: ${err.message}`);
+        }
+    }
+    if (roundEnded && root.phase === "break") {
+        const f = store.getForensics();
+        logger.log(`[forensics] 감정 ${f.new_item_ids.length}건 (${f.new_item_ids.join(", ") || "없음"})`);
+    }
 }
 
 // 잠긴 다른 용의자가 있으면 409 SUSPECT_LOCKED (R10)
@@ -327,9 +370,8 @@ export function createChatHandler({ store, generate, pool = null, random = Math.
 
             // 용의자 갱신·잠금·라운드 종료 판정을 한 번의 원자적 쓰기로 (R2·R3·R8·R10).
             // LLM 을 기다리는 사이 다른 요청이 상태를 바꿨을 수 있으므로 쓰기 큐 안에서 R1·R10 을 다시 검사한다 (던지면 상태 불변).
-            let roundEnded = false;
+            let transition = { roundEnded: false, forensicsPending: false };
             let firstOfRound = false;
-            let forensicsPending = false;
             const root = await store.updateGame(draft => {
                 const s = draft.suspects[id];
                 const g = { round: draft.round, phase: draft.phase, locked_suspect_id: draft.locked_suspect_id };
@@ -353,43 +395,20 @@ export function createChatHandler({ store, generate, pool = null, random = Math.
                 // R10: 첫 질문에서 잠그고, 질문이 0 이 되면 푼다
                 if (!draft.locked_suspect_id) draft.locked_suspect_id = id;
                 if (s.questions_left === 0) {
-                    // R2: 질문 소진 시 표시값도 0
-                    s.session_active = false;
-                    s.evidence_left = 0;
-                    if (draft.locked_suspect_id === id) draft.locked_suspect_id = null;
-
-                    // R3: 다섯 명 모두 0 이면 라운드 종료
-                    if (Object.values(draft.suspects).every(x => x.questions_left === 0)) {
-                        draft.phase = draft.round >= ROUNDS ? "final" : "break";
-                        draft.locked_suspect_id = null;
-                        roundEnded = true;
-
-                        // F1: interrogating -> break 전환과 같은 쓰기 안에서 감정한다
-                        if (draft.phase === "break") {
-                            if (appraisableIds) applyForensicsToRoot(draft, appraisableIds);
-                            else forensicsPending = true;
-                        }
-                    }
+                    // R2: 질문 소진 시 표시값도 0, 잠금 해제 (R10)
+                    exhaustSuspect(draft, id);
+                    // R3: 다섯 명 모두 0 이면 라운드 종료. break 전환이면 같은 쓰기 안에서 감정 (F1)
+                    transition = endRoundIfExhausted(draft, appraisableIds);
                 }
             });
+            const roundEnded = transition.roundEnded;
             const updated = root.suspects[id];
             if (firstOfRound) await syncChatCount({ pool, logger, tag: "chat" }, id, updated.sessions_used);
 
             const bpm = bpmForTurn(updated.tension, leaked);
             logger.log(`[chat] ${suspect.name}: pressure ${pressure}${evidence ? ` + 증거(${evidence.tier}) ${evidence.delta}` : ""} = ${turn.delta} | 긴장도 ${state.tension} -> ${updated.tension} | bpm ${bpm} | 감정 ${emotion}${leaked ? ` | 누설 [${nextSecret.index}]` : ""} | 남은 질문 ${updated.questions_left}`);
-            if (roundEnded) logger.log(`[round] ${root.round}라운드 종료 -> ${root.phase}`);
             // 동시 요청 때문에 미리 읽지 못한 채 이 턴이 라운드를 끝냈으면, 바로 뒤 쓰기로 감정한다 (멱등이라 겹쳐도 안전)
-            if (forensicsPending) {
-                try {
-                    await store.applyForensics(await fetchAppraisableIds(pool));
-                } catch (err) {
-                    logger.warn(`[forensics] 감정 후속 적용 실패: ${err.message}`);
-                }
-            }
-            if (roundEnded && root.phase === "break") {
-                const f = store.getForensics();
-                logger.log(`[forensics] 감정 ${f.new_item_ids.length}건 (${f.new_item_ids.join(", ") || "없음"})`);
-            }
+            await afterRoundTransition({ store, pool, logger }, root, transition);
             const roundQuestionsLeft = Object.values(root.suspects).reduce((sum, x) => sum + x.questions_left, 0);
 
             res.json({
@@ -549,6 +568,107 @@ export function createHistoryHandler({ store }) {
 }
 
 // ==========================================
+// 발표 모드 (POST /api/demo/*) — Docs/Specs/Demo_Skip.md 3장. 시연 영상 녹화용이고 DEMO_MODE=1 일 때만 등록한다.
+// 기존 엔드포인트·상태 규칙은 바꾸지 않는다. 라운드 종료(R3)·감정(F1)·잠금 해제(R10)는 /api/chat 과 같은 함수를 쓴다.
+// 대화 기록·비밀 누설 기록·sessions_used 는 건드리지 않는다.
+// ==========================================
+
+// 심문 단계가 아니면 409 ROUND_NOT_INTERROGATING. game 은 getGame() 또는 쓰기 큐 안의 draft
+function assertInterrogating(game) {
+    if (game.phase !== "interrogating") {
+        throw new ApiError(409, "ROUND_NOT_INTERROGATING", "심문 단계에서만 쓸 수 있습니다.", {
+            round: game.round, phase: game.phase
+        });
+    }
+}
+
+// F8: 그 용의자의 이번 라운드 남은 질문을 0 으로, 잠금 해제. 그걸로 다섯 명이 모두 0 이 되면 평소처럼 라운드 종료.
+export function createDemoFinishSuspectHandler({ store, pool = null, logger = console }) {
+    return async (req, res, next) => {
+        try {
+            const id = requireSuspectId(req.body?.suspect_id);
+            const game = store.getGame();
+            assertInterrogating(game);
+
+            // 이 쓰기가 1라운드를 끝낼 수 있으면 감정 대상 목록을 쓰기 큐 밖에서 미리 읽는다 (/api/chat 과 같은 이유 — 큐 안에서는 DB 를 기다릴 수 없다).
+            // 조회가 실패하면 500 이고 상태는 그대로다.
+            const all = store.all();
+            const mayEndBreak = game.round < ROUNDS && SUSPECT_IDS.every(sid => sid === id || all[sid].questions_left === 0);
+            const appraisableIds = mayEndBreak ? await fetchAppraisableIds(pool) : null;
+
+            let transition = { roundEnded: false, forensicsPending: false };
+            const root = await store.updateGame(draft => {
+                assertInterrogating(draft);
+                exhaustSuspect(draft, id);
+                transition = endRoundIfExhausted(draft, appraisableIds);
+            });
+            logger.log(`[demo] ${getSuspect(id).name}: 이번 라운드 질문 끝내기 (잠금 ${root.locked_suspect_id ?? "없음"})`);
+            await afterRoundTransition({ store, pool, logger }, root, transition);
+            res.json({ ...summarizeRound(store), round_ended: transition.roundEnded });
+        } catch (error) {
+            next(error);
+        }
+    };
+}
+
+// F9: 다섯 명 모두 남은 질문 0·잠금 해제 -> 라운드 종료 (1라운드 -> break + 감정, 2라운드 -> final)
+export function createDemoEndRoundHandler({ store, pool = null, logger = console }) {
+    return async (req, res, next) => {
+        try {
+            const game = store.getGame();
+            assertInterrogating(game);
+
+            // 1라운드면 반드시 쉬는 시간 전환이므로 감정 대상 목록을 미리 읽는다
+            const appraisableIds = game.round < ROUNDS ? await fetchAppraisableIds(pool) : null;
+
+            let transition = { roundEnded: false, forensicsPending: false };
+            const root = await store.updateGame(draft => {
+                assertInterrogating(draft);
+                for (const sid of Object.keys(draft.suspects)) exhaustSuspect(draft, sid);
+                transition = endRoundIfExhausted(draft, appraisableIds);
+            });
+            logger.log(`[demo] ${root.round}라운드 끝내기`);
+            await afterRoundTransition({ store, pool, logger }, root, transition);
+            res.json({ ...summarizeRound(store), round_ended: transition.roundEnded });
+        } catch (error) {
+            next(error);
+        }
+    };
+}
+
+// F10·F11: 그 용의자 긴장도를 0~100 으로 잘라 대입. 라운드 시작 긴장도(바닥)·질문 수는 그대로
+export function createDemoTensionHandler({ store, logger = console }) {
+    return async (req, res, next) => {
+        try {
+            const id = requireSuspectId(req.body?.suspect_id);
+            const raw = req.body?.tension;
+            if (typeof raw !== "number" || !Number.isFinite(raw)) {
+                throw new ApiError(400, "INVALID_TENSION", "tension 은 숫자여야 합니다.", { tension: raw ?? null });
+            }
+            const tension = clamp(Math.round(raw), TENSION_MIN, TENSION_MAX);
+            assertInterrogating(store.getGame());
+
+            let before = null;
+            await store.updateGame(draft => {
+                assertInterrogating(draft);
+                before = draft.suspects[id].tension;
+                draft.suspects[id].tension = tension;
+            });
+            const bpm = tensionToBpm(tension);
+            logger.log(`[demo] ${getSuspect(id).name}: 긴장도 ${before} -> ${tension} | bpm ${bpm}`);
+            res.json({ success: true, suspect_id: id, tension, bpm });
+        } catch (error) {
+            next(error);
+        }
+    };
+}
+
+// DEMO_MODE 가 "1" 일 때만 발표 모드 라우트를 켠다
+export function isDemoMode(env = {}) {
+    return String(env?.DEMO_MODE ?? "").trim() === "1";
+}
+
+// ==========================================
 // 앱 조립
 // ==========================================
 export function createApp({ store, generate, pool = null, random = Math.random, logger = console, env = process.env } = {}) {
@@ -578,6 +698,14 @@ export function createApp({ store, generate, pool = null, random = Math.random, 
     app.post("/api/round/next", createNextRoundHandler({ store, logger }));
     app.post("/api/accuse", createAccuseHandler({ store, logger }));
     app.post("/api/reset-tension", createResetHandler({ store, pool, logger }));
+
+    // 발표 모드 (Docs/Specs/Demo_Skip.md). 꺼져 있으면 라우트가 없어 404 다
+    if (isDemoMode(env)) {
+        app.post("/api/demo/finish-suspect", createDemoFinishSuspectHandler({ store, pool, logger }));
+        app.post("/api/demo/end-round", createDemoEndRoundHandler({ store, pool, logger }));
+        app.post("/api/demo/tension", createDemoTensionHandler({ store, logger }));
+        logger.log("[demo] 발표 모드 켜짐");
+    }
 
     // v1 호환: 대화 기록 기반 통계 (대사 원문 포함, 디버그용)
     app.get("/api/interrogation-log/:suspectId", (req, res, next) => {
