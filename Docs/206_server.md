@@ -1,9 +1,9 @@
 # 206 — 서버 (Server/)
 
 > Node.js 18+ / Express 5 / `@google/genai`(Gemini `gemini-3.1-flash-lite`) / `mysql2` / `bcryptjs` / `jsonwebtoken`. 배포 `http://15.165.65.99:3000` (HTTP 평문).
-> 소유: 정서윤. 환경변수 `.env`: `PORT`, `GEMINI_API_KEY`, `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `JWT_SECRET`, `INTERROGATION_STATE_FILE`(선택).
+> 소유: 정서윤. 환경변수 `.env`: `PORT`, `GEMINI_API_KEY`, `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `JWT_SECRET`, `INTERROGATION_STATE_FILE`(선택), **`DEMO_MODE`**(선택, `1` 이면 발표 모드 라우트 등록 — 녹화 때만, EC2 `.env` 에는 녹화 동안만. 2-6·6장).
 > 기획 근거: `100_game_design.md` 3~5장. 구현 명세: `Specs/Interrogation_Engine_v2.md`.
-> **기준: 심문 엔진 v2 (2026-09-11 배포, 문서 갱신 2026-09-16).** 국과수 자동 감정(UNITY-230, `Specs/Forensics_Round2.md`)·`items` 열 이름 변경(UNITY-240, `Specs/Inventory_Column_Rename.md`) 반영 2026-10-07 (배포 `675491f`).
+> **기준: 심문 엔진 v2 (2026-09-11 배포, 문서 갱신 2026-09-16).** 국과수 자동 감정(UNITY-230, `Specs/Forensics_Round2.md`)·`items` 열 이름 변경(UNITY-240, `Specs/Inventory_Column_Rename.md`) 반영 2026-10-07 (배포 `675491f`). 발표 모드 `/api/demo/*`(UNITY-248, `Specs/Demo_Skip.md`) 반영 2026-10-14 (배포 `d559088`, 꺼진 채).
 
 ## 0. 파일 구성
 
@@ -102,6 +102,7 @@ round 1 · interrogating ─(다섯 명 질문 0)→ round 1 · break ─(POST /
 4. 시스템·사용자 프롬프트 조립 후 Gemini 호출
 5. 긴장도 갱신, 누설 주사위, `questions_left -= 1`, 증거를 냈으면 `evidence_left -= 1` + `used_item_ids` 에 추가
 6. 쓰기 큐 안에서 R1·R10 재검사 → 잠금 걸기(첫 질문)·`questions_left == 0` 이면 `session_active = false`·잠금 해제 → 라운드 종료 판정(R3), `break` 전환이면 감정. 이 라운드 첫 질문이면 `sessions_used +1`·`chat_count` 동기화(R8)
+   - R2·R10·R3·감정은 `exhaustSuspect`·`endRoundIfExhausted`·`afterRoundTransition` 공용 함수로 묶였다(2026-10-13 UNITY-248 — 발표 모드 2-6 과 공유, 동작 불변)
 
 **1라운드 마지막 질문일 수 있는 턴**(1라운드이고 다섯 명 남은 질문 합 ≤ 1)에는 4번의 Gemini 호출과 **동시에** 감정 대상 목록(`SELECT item_id FROM items WHERE is_appraisable = 1`)을 읽어 둔다 — 쓰기 큐 안에서는 DB 를 기다릴 수 없어서다. 평소 질문에는 DB 조회가 늘지 않는다. **이 조회가 실패하면 Gemini 실패와 같이 500 이고 상태는 그대로**(질문 소비·전환·감정 모두 없음)이며, 같은 질문을 다시 보내면 정상 전환한다. 미리 읽지 못한 턴이 동시 요청 때문에 라운드를 끝냈으면 전환 쓰기 바로 뒤에 감정만 한 번 더 쓴다(멱등, 실패는 경고 로그). 로그 `[forensics] 감정 N건 (id, …)`
 
@@ -142,8 +143,27 @@ round 1 · interrogating ─(다섯 명 질문 0)→ round 1 · break ─(POST /
 | `ROUND_NOT_BREAK` | 409 | 쉬는 시간이 아닌데 `/api/round/next` |
 | `ROUND_NOT_FINISHED` | 409 | 1라운드 전 지목 |
 | `ALREADY_ACCUSED` | 409 | 지목 중복 |
+| `ROUND_NOT_INTERROGATING` | 409 | 심문 단계(`interrogating`)가 아닐 때 발표 모드 라우트(2-6). `extra` 에 `round`·`phase` |
+| `INVALID_TENSION` | 400 | `POST /api/demo/tension` 의 `tension` 이 숫자가 아님(숫자 문자열·불린·없음 포함) — 명세에 없던 것(S2 248 판단 9) |
 
 > **클라이언트 주의.** `UnityWebRequest` 는 4xx 를 `ProtocolError` 로 분류한다. `request.result` 만 보고 "통신 실패" 로 처리하면 서버가 알려 준 이유가 버려진다. `downloadHandler.text` 에 본문이 들어 있으므로 `code` 로 분기해야 한다 (`Specs/Interrogation_Client_v2.md` 4-5).
+
+### 2-6. 발표 모드 `/api/demo/*` (`DEMO_MODE=1` 일 때만, UNITY-248)
+
+시연 영상 녹화용(`Specs/Demo_Skip.md` 3장, `Planning/시연영상_대본.md`). 호출자는 클라이언트 `DemoSkip`(F8·F9·F10·F11, `202_interrogation.md` 1장).
+
+- **환경변수 `DEMO_MODE` 가 앞뒤 공백을 빼고 정확히 `1` 일 때만 라우트를 등록**한다(`"0"`·`"true"`·없음은 꺼짐). 기동 로그 `[demo] 발표 모드 켜짐`. 꺼져 있으면 라우트가 없어 Express 기본 **404**(HTML "Cannot POST"). 켜고 끄는 법은 6장
+- 다른 게임 API 와 같이 인증 없음
+- 세 라우트 모두 `phase == interrogating` 이 아니면 409 `ROUND_NOT_INTERROGATING`(쓰기 큐 밖·안에서 두 번 본다 — `/api/chat` 과 같은 경합 처리). 없는 `suspect_id` 는 400 `UNKNOWN_SUSPECT`(기존 형식)
+- **대화 기록·비밀 누설 기록·`sessions_used`·`chat_count` 는 건드리지 않는다.** 라운드 종료·감정·잠금 해제는 `/api/chat` 과 같은 공용 함수(2-2 의 6번)를 쓴다
+
+| 메서드·경로 | 요청 | 동작 | 응답 |
+|---|---|---|---|
+| `POST /api/demo/finish-suspect` | `{suspect_id}` | 그 용의자 `questions_left = 0`·`session_active = false`·(그 용의자가 잠겨 있으면) 잠금 해제. 이미 0 이어도 200(멱등). 그걸로 다섯 명 모두 0 이면 R3 전환(1R → `break`+감정, 2R → `final`) — 1라운드 마지막이 될 수 있으면 감정 대상 목록을 쓰기 큐 밖에서 미리 읽는다(실패하면 500·상태 불변) | `GET /api/round` 모양 + `round_ended` |
+| `POST /api/demo/end-round` | — | 다섯 명 모두 위와 같이 0·잠금 해제 → R3 전환. 1R → `break`+감정(**획득한** 감정 대상만), 2R → `final`·감정 없음 | `GET /api/round` 모양 + `round_ended: true` |
+| `POST /api/demo/tension` | `{suspect_id, tension}` | `tension` 은 JSON 숫자만(아니면 400 `INVALID_TENSION`). 반올림 뒤 0~100 으로 잘라 대입. `session_start_tension`(바닥)·질문 수는 그대로. 다음 `/api/chat` 의 누설 주사위는 새 긴장도로 굴러간다 | `{success, suspect_id, tension, bpm}`(`bpm` = `tensionToBpm`) |
+
+테스트 `test/demo.test.js` 13건(전체 123). 상세는 `Reviews/2026-10-13_S2_DemoTools.md` 1장.
 
 ## 3. 서버 상태 (파일 영속)
 
@@ -219,6 +239,13 @@ npm start        # node server.js, PORT 기본 3000
 - 값이 틀렸을 때의 증상: `Unknown database` → `DB_NAME`, `Table '…' doesn't exist` → 다른 DB 를 가리킴, `Access denied` → 계정·비밀번호, `ENOTFOUND`·`ETIMEDOUT` → `DB_HOST`·보안 그룹. `GET /api/test-db` 는 접속만 확인하므로 200 이어도 `DB_NAME` 이 틀릴 수 있다 — `GET /api/suspects` 까지 본다
 - 서버 안 백업: `~/backup-2026-09-18/data/`(`Server/data` 사본). `.env` 의 사본은 서버 밖, 저장소 소유자의 안전한 곳에 둔다
 - 로컬 서버로 Unity 를 붙일 때는 각 스크립트의 주소를 `http://localhost:3000` 으로 바꾸되 커밋하지 않는다 (`201_common.md` 4.3)
+- **발표 모드(`/api/demo/*`, 2-6) 켜고 끄기** — 녹화 때만 켠다(2026-10-14)
+  - 로컬: `DEMO_MODE=1 npm start`
+  - EC2 켜기: `.env` 에 `DEMO_MODE=1` 한 줄 → `pm2 restart crime-server` → 기동 로그에 `[demo] 발표 모드 켜짐` 확인
+  - EC2 끄기(녹화가 끝나면): 그 줄을 지우고 `pm2 restart crime-server` → 로그에 `[demo]` 가 없고 `POST /api/demo/end-round` 가 404 인지 확인
+  - **셸 환경변수(`--update-env`)로 켜지 않는다** — pm2 가 그 값을 기억해 `.env` 를 지워도 안 꺼질 수 있다
+  - `.env` 만 바꾸므로 pull·`npm ci` 는 필요 없다(7장 I)
+  - **이 PC 에서는 로컬 서버가 RDS 에 붙지 않는다**(`/api/suspects` 500, `ETIMEDOUT`, 2026-10-14) — **녹화는 EC2 발표 모드로** 한다(`Reviews/2026-10-13_Integration_DemoEnding.md` 5-3)
 
 ## 7. 알려진 문제
 
@@ -226,16 +253,16 @@ npm start        # node server.js, PORT 기본 3000
 |---|---|
 | ~~A~~ | ~~`users` 테이블 없음 → 회원가입·로그인 실패~~ — **해소** (2026-09-18 확인: 실제 계정 로그인 성공). DDL 저장소 반영만 남음(UNITY-6) |
 | ~~B~~ | ~~클라이언트가 409 를 통신 에러로 표시~~ — **해결 (2026-09-16, PR #118).** 안내 영역에 사유를 띄우고 입력을 잠근다(문구는 2026-09-18 라운드제로 바뀜 — `202_interrogation.md`) |
-| C | ~~클라이언트가 `/api/accuse` 를 부르지 않는다~~ — 최소 지목이 쉬는 시간 화면에 들어갔다(2026-09-18, UNITY-221). 엔딩 구역이 씬에 없어 `RequestEnding` 은 경고만 남긴다(엔딩 영상 채연주). 한지호 지목 UI(UNITY-71)는 이것을 대체한다 |
+| C | ~~클라이언트가 `/api/accuse` 를 부르지 않는다~~ — 최소 지목이 쉬는 시간 화면에 들어갔다(2026-09-18, UNITY-221). ~~엔딩 구역이 씬에 없어 `RequestEnding` 은 경고만 남긴다(엔딩 영상 채연주)~~ — **해소: 엔딩 구역·영상 연결**(2026-10-14, UNITY-249, 코드 PR #408 + 씬 PR #437 — 지목 결과로 `EndingPlayer` 가 성공/실패 영상 재생). 한지호 지목 UI(UNITY-71)는 이것을 대체한다 |
 | ~~D~~ | ~~`items.item_id` 의 `fire extinguisher` 공백~~ — **해소** (2026-09-17 확인: DB 값이 `fire_extinguisher`) |
 | E | `EVIDENCE_TIERS` 가 서버 상수 — DB 이관 시 이중 소스 주의 |
 | F | HTTP 평문. 로그인 토큰이 평문으로 오간다 (발표 후 과제) |
 | G | ~~질문·증거 횟수 경합~~ — 쓰기 큐 안 재검사로 막혔다(2026-09-18, UNITY-221). **긴장도만** 같은 용의자 동시 요청 시 한 번분 반영되는 경합이 남는다(`Reviews/2026-09-18_S3_InterrogationRounds.md` F9, 클라이언트 직렬화로 실제로는 안 남). 옛 기술: 같은 세션에 증거 요청이 **동시에** 오면 둘 다 수락될 수 있다(횟수 검사와 갱신 사이에 LLM 대기가 낀다. 질문 횟수·긴장도에도 같은 경합). 클라이언트는 `ChatManager` 의 `isProcessing` 가드로 응답 대기 중 재전송을 막고 있어 우리 클라이언트 경로로는 나지 않는다. 서버 직렬화는 발표 범위 밖 (`Reviews/2026-09-17_S3_EvidencePerSession.md` F1) |
 | H | 증거 거절 응답의 대사(`rejectReply`)가 사유와 무관하게 "이미 본 증거" 투다. `NO_EVIDENCE_LEFT` 에서는 어색하다. 클라이언트는 거절 시 말풍선 없이 안내 문구만 띄우므로 화면에는 드러나지 않는다 |
-| ~~I~~ | ~~EC2 디스크 98%~~ — **해소** (2026-09-17~18, UNITY-219): 여유 2.2G·69% (apt 캐시 정리 + sparse-checkout). 그 과정에서 지워진 `.env`·상태 파일·`node_modules` 는 복구했고 **재시작 검증도 통과**했다(2026-09-18: DB API·Gemini·심문 상태 보존 확인). `.git` 1.3G 는 남아 있다. 경과는 `Reviews/2026-09-17_Integration_EC2SparseCheckout.md` |
+| I | **EC2 디스크 83%, 여유 1.2G (2026-10-14) — 열림.** sparse-checkout 이라도 `.git` 이 main 의 모든 객체(seo 에셋 포함)를 받아 pull 마다 는다 — 2026-10-14 배포 한 번에 +0.8G(72 → 83%, `Reviews/2026-10-13_Integration_DemoEnding.md` 3장). **브레인 결정(2026-10-14)**: 녹화 때 발표 모드는 `.env` 만 바꾸므로 pull 하지 않는다. 다음에 서버 코드를 배포해야 하면 그 전에 저장소 밖 백업(`.env`·`Server/data`) 뒤 **blobless 재클론**(`git clone --filter=blob:none --sparse <url>` → `git sparse-checkout set --cone Server`)으로 `.git` 을 줄인다 — 통합 지시서로. 재클론 뒤에는 백업을 되돌리고 `npm ci` 가 필요하다(6장). 이하 옛 기술: ~~EC2 디스크 98%~~ — **해소** (2026-09-17~18, UNITY-219): 여유 2.2G·69% (apt 캐시 정리 + sparse-checkout). 그 과정에서 지워진 `.env`·상태 파일·`node_modules` 는 복구했고 **재시작 검증도 통과**했다(2026-09-18: DB API·Gemini·심문 상태 보존 확인). `.git` 1.3G 는 남아 있다. 경과는 `Reviews/2026-09-17_Integration_EC2SparseCheckout.md` |
 | J | ~~서버 코드가 `main` 보다 뒤다 / sparse 상태 pull 미실측~~ **해소 (2026-09-18, 배포 커밋 `459c5d3`, PR #192·#195).** `JWT_SECRET` 을 2026-09-18 에 새 값으로 넣었으므로 그 전에 발급된 로그인 토큰은 무효다(지금은 토큰을 검증하는 API 가 없어 영향 없음) |
 | ~~K~~ | ~~로그인 요청의 비밀번호가 pm2 `out.log` 에 평문으로 남는다~~ — **해소 (2026-09-18, UNITY-220, PR #210).** `auth.js` 의 요청 본문 로그 1줄 삭제, 콘솔 출력에 비밀번호가 없는지 확인하는 테스트 2건(`test/auth.test.js`). 배포 `4393e4a` 뒤 `pm2 flush crime-server` 로 기존 로그(out 63KB·error 93KB)를 비웠고 사용자가 로그인 1회 뒤 직접 확인(`Reviews/2026-09-18_Integration_AuthLogMasking.md`) |
-| L | 배포 기록: `459c5d3 → 73b0ec8`(2026-09-18, UNITY-42 증거 획득 API, `Server/` 4개 파일, 백업 `~/backup-2026-09-18-evidence/`, 테스트 77/77, 디스크 70%) → `4393e4a`(2026-09-18, UNITY-220 로그 마스킹, `Server/` 2개 파일, 백업 `~/backup-2026-09-18-authlog/`, 79/79, 디스크 70%, sparse pull 두 번째 실측 정상) → `fd94d66`(2026-09-18, UNITY-221 심문 라운드제, `Server/` 7개 파일, 백업 `~/backup-2026-09-18-rounds/`, 96/96, 디스크 70%, 배포 뒤 5명 초기화). `api.test.js` 에 거절 순서 `NOT_ACQUIRED`↔`ITEM_ALREADY_USED` 를 구분하는 테스트가 없다(S3 D2, UNITY-97 라운드에서 추가) → `675491f`(2026-10-07, UNITY-230 국과수 감정 + UNITY-240 열 이름 맞춤, PR #312·#326, 백업 `~/backup-2026-10-07-unity230/`, 110/110, `npm ci` 생략(lock 불변), 운영 `/api/inventory` 500 복구, `Reviews/2026-10-07_Integration_Forensics.md`) |
+| L | 배포 기록: `459c5d3 → 73b0ec8`(2026-09-18, UNITY-42 증거 획득 API, `Server/` 4개 파일, 백업 `~/backup-2026-09-18-evidence/`, 테스트 77/77, 디스크 70%) → `4393e4a`(2026-09-18, UNITY-220 로그 마스킹, `Server/` 2개 파일, 백업 `~/backup-2026-09-18-authlog/`, 79/79, 디스크 70%, sparse pull 두 번째 실측 정상) → `fd94d66`(2026-09-18, UNITY-221 심문 라운드제, `Server/` 7개 파일, 백업 `~/backup-2026-09-18-rounds/`, 96/96, 디스크 70%, 배포 뒤 5명 초기화). `api.test.js` 에 거절 순서 `NOT_ACQUIRED`↔`ITEM_ALREADY_USED` 를 구분하는 테스트가 없다(S3 D2, UNITY-97 라운드에서 추가) → `675491f`(2026-10-07, UNITY-230 국과수 감정 + UNITY-240 열 이름 맞춤, PR #312·#326, 백업 `~/backup-2026-10-07-unity230/`, 110/110, `npm ci` 생략(lock 불변), 운영 `/api/inventory` 500 복구, `Reviews/2026-10-07_Integration_Forensics.md`) → `d559088`(2026-10-14, UNITY-248 발표 모드 라우트 — 꺼진 채 배포, PR #411·#408, 백업 `~/backup-2026-10-13-demo/`, 123/123, `npm ci` 생략(lock 불변), 디스크 72 → 83%, `Reviews/2026-10-13_Integration_DemoEnding.md` 3장) |
 
 ---
-**관련 문서**: `100_game_design.md` · `202_interrogation.md` · `203_suspect_items.md` · `204_rooms_notebook.md` · `201_common.md` · `207_suspect_prompt_rules.md` · `Specs/Interrogation_Engine_v2.md` · `Specs/Interrogation_Client_v2.md` · `Specs/Evidence_Per_Session.md` · `Specs/Forensics_Round2.md` · `Specs/Inventory_Column_Rename.md`
+**관련 문서**: `100_game_design.md` · `202_interrogation.md` · `203_suspect_items.md` · `204_rooms_notebook.md` · `201_common.md` · `207_suspect_prompt_rules.md` · `Specs/Interrogation_Engine_v2.md` · `Specs/Interrogation_Client_v2.md` · `Specs/Evidence_Per_Session.md` · `Specs/Forensics_Round2.md` · `Specs/Inventory_Column_Rename.md` · `Specs/Demo_Skip.md`
