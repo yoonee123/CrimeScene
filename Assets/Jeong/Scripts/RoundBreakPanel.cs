@@ -88,6 +88,8 @@ public class RoundBreakPanel : MonoBehaviour
     [SerializeField] private TMP_Text forensicsNoticeText;
     [Tooltip("단서 목록 줄을 담을 부모 (VerticalLayoutGroup 권장)")]
     [SerializeField] private Transform forensicsListRoot;
+    [Tooltip("회색 배경을 가진 목록 칸(보통 forensicsListRoot 의 부모 쪽). 그린 줄이 없으면 숨긴다(감정 전 포함). 비어 있으면 forensicsListRoot 를 쓴다")]
+    [SerializeField] private GameObject forensicsListBox;
     [Tooltip("단서 한 줄 템플릿. 자식 TMP_Text 에 '이름 — 요약' 이 들어간다. 씬에서 꺼 둔다(복제해서 쓴다)")]
     [SerializeField] private Button forensicsEntryTemplate;
     [Tooltip("보고서 전문 보기. 비어 있으면 씬에서 찾는다")]
@@ -450,21 +452,27 @@ public class RoundBreakPanel : MonoBehaviour
         }
 
         ClearForensicsEntries();
-        if (!done || forensicsListRoot == null || forensicsEntryTemplate == null) return;
-
-        List<string> ids = new List<string>();
-        EvidenceState evidence = EvidenceState.Instance;
-        if (forensicsReportItemIds != null)
+        if (done && forensicsListRoot != null && forensicsEntryTemplate != null)
         {
-            foreach (string id in forensicsReportItemIds)
+            List<string> ids = new List<string>();
+            EvidenceState evidence = EvidenceState.Instance;
+            if (forensicsReportItemIds != null)
             {
-                // 감정서는 자동 지급이 아니다 (2026-10-06 결정, 옛 F6 삭제). 현장에서 주운 것만
-                if (!string.IsNullOrEmpty(id) && evidence != null && evidence.IsAcquired(id)) AddUnique(ids, id);
+                foreach (string id in forensicsReportItemIds)
+                {
+                    // 감정서는 자동 지급이 아니다 (2026-10-06 결정, 옛 F6 삭제). 현장에서 주운 것만
+                    if (!string.IsNullOrEmpty(id) && evidence != null && evidence.IsAcquired(id)) AddUnique(ids, id);
+                }
             }
-        }
-        foreach (string id in round.NewForensicsItemIds) AddUnique(ids, id);
+            foreach (string id in round.NewForensicsItemIds) AddUnique(ids, id);
 
-        foreach (string id in ids) CreateForensicsEntry(id);
+            foreach (string id in ids) CreateForensicsEntry(id);
+        }
+
+        // 그린 줄이 없으면(감정 전·감정 0건) 빈 회색 칸을 남기지 않는다
+        GameObject box = forensicsListBox != null ? forensicsListBox : forensicsListRoot != null ? forensicsListRoot.gameObject : null;
+        bool visible = forensicsEntries.Count > 0;
+        if (box != null && box.activeSelf != visible) box.SetActive(visible);
     }
 
     private void CreateForensicsEntry(string itemId)
