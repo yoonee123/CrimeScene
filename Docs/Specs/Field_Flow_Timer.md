@@ -144,9 +144,9 @@ role: S2
 - **페이드**: `GameManager` 아래 상시 켜진 Screen Space Overlay 캔버스(정렬 순서를 다른 캔버스보다 높게) + 전체 화면 검은 `Image`(알파 0) + `ScreenFader`
 - **오프닝 출구**(`Assets/Main/Office Room.prefab` — 통합만 만진다): 사무실 문 앞 바닥에 트리거 상자 + `ZoneDoor`(target `Field`, `현장으로 출발`, `startLocked = false` — 4장), 사무실 캔버스에 작은 안내 UI(전화 안내 패널과 겹치지 않게)
 - **현장**(`Assets/Jeong/Prefabs/Field.prefab`, 에디터로): `FieldUI` 에 `FieldRoomTimer` + 2장 그림의 타이머 UI + 알림 라벨. 방마다 `area`(방 안쪽 12 × 8 × 3, `Field_Structure.md` 4장 중심 좌표 — 벽·문틀 안쪽으로, 복도에 삐져나오지 않게), `exitPoint`(문 앞 복도), `doorBlocker`(문 통로 0.95 × 2.3 을 막는 솔리드 상자, 꺼 둠). `playerSpawn` 은 지금 플레이어 시작 자리(`(−16, 0, 0)`, 동쪽을 봄)
-- **현장 출구**: 복도 서쪽 끝(플레이어 시작 자리 근처)에 `ZoneDoor`(target `Interrogation`, `수사 마치고 심문실로`, **`confirmTwice = true`** ⚠2)
+- **현장 출구**: 복도 서쪽 끝(플레이어 시작 자리 근처)에 `ZoneDoor`(target `Interrogation`, `수사 마치고 심문실로`, **`confirmTwice = true`** ⚠2) (2026-10-14 현장 후속 #470: 출구 자리에 **보이는 문** `Field/FieldExitDoorVisual` — 사무실과 같은 `Door_1.fbx` 를 실척(배율 0.722)으로 서쪽 벽에 붙이고 문 위에 `심문실` 표지. 콜라이더 없는 모양뿐이고 동작은 `FieldFlow/FieldExitDoor` 그대로 — 에임 대상 아님(4장))
 - `GameFlowManager.zones` 에 Field 구역이 들어 있는지 확인(없으면 등록), `startZone = Opening`(6장)
-- 조력자 대사 트리거(`room_*_Trigger`, 김서연 `HelperDialogueTrigger`)는 이 작업과 무관하다 — 건드리지 않는다
+- 조력자 대사 트리거(`room_*_Trigger`, 김서연 `HelperDialogueTrigger`)는 이 작업과 무관하다 — 건드리지 않는다 (2026-10-14 현장 후속 #470: 다섯 트리거는 꺼 두고 현장 진입 때 한 번 뜨는 `Field/FieldEntryGuide` 로 바꿨다 — `204_rooms_notebook.md` 1장. 방 타이머 동작은 그대로)
 
 **Play 확인**
 1. Play → 오프닝 독백 → 전화 → 사무실 문 앞 `현장으로 출발 [E]` → 어두워졌다 현장 복도 시작 자리에서 밝아짐
