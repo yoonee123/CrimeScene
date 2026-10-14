@@ -54,8 +54,8 @@ public class GameFlowManager : MonoBehaviour
 | 누가 | 언제 | 무엇을 부르나 |
 |---|---|---|
 | 로그인 씬 → 메인 씬 | 로그인 성공 | `LoginSceneLoader`(5-2)가 `Main_Scene` 을 로드한다. 메인 씬은 `startZone`(오프닝)에서 시작한다 |
-| 오프닝 → 현장 | 문을 지나갈 때 | 코드 수정 없이 `ZoneTriggerVolume`(5-1)을 문 뒤에 둔다. 현장 구역이 생기기 전까지는 대상을 `Interrogation` 으로 둔다 |
-| 현장 타이머 (C, 김서연) | 0 이 됐을 때 | `GameFlowManager.Instance?.RequestZone(GameZone.Interrogation)` |
+| 오프닝 → 현장 | 문을 지나갈 때 | 코드 수정 없이 `ZoneTriggerVolume`(5-1)을 문 뒤에 둔다. 현장 구역이 생기기 전까지는 대상을 `Interrogation` 으로 둔다. **→ 2026-10-14 실제로는 사무실 문 앞 `ZoneDoor`(E, 페이드)로 했다**(UNITY-97, `Specs/Field_Flow_Timer.md` 4장) |
+| 현장 타이머 (C, 김서연) | 0 이 됐을 때 | `GameFlowManager.Instance?.RequestZone(GameZone.Interrogation)`. **→ 2026-10-14 정서윤 `FieldRoomTimer`(방마다 2분, 다섯 방 소진 때)와 현장 출구 `ZoneDoor` 가 부른다**(UNITY-97) |
 | 체포 판정 (H, 한지호) | `/api/accuse` 응답을 받은 뒤 | `RequestEnding(isCorrect)` |
 | 엔딩 화면 (I-2, 김서연) | 켜질 때 | `LastAccuseCorrect` 를 읽어 영상 선택 |
 | 다시 하기 (N, 한지호) | 서버 초기화 5건이 끝난 뒤 | `Restart()` — `startZone`(오프닝)으로 돌아간다. 로그인 씬으로는 가지 않는다 |
@@ -78,7 +78,7 @@ public class ZoneEntry {
 [SerializeField] private GameZone startZone = GameZone.Interrogation;
 ```
 
-- **코드의 기본값은 `Interrogation` 으로 둔다**(원칙 3). 발표용 값은 `Opening` 이며, 통합 세션이 오프닝 구역을 연결하고 왕복을 확인한 뒤 인스펙터에서 바꾼다(9장 3번)
+- **코드의 기본값은 `Interrogation` 으로 둔다**(원칙 3). 발표용 값은 `Opening` 이며, 통합 세션이 오프닝 구역을 연결하고 왕복을 확인한 뒤 인스펙터에서 바꾼다(9장 3번). **2026-10-14 씬 값을 `Opening` 으로 바꿨다**(씬 PR #445, 9장 5번)
 - 같은 오브젝트가 여러 구역의 `roots` 에 들어가도 된다(공용 UI 등). 전환 때 **다음 구역에도 들어 있는 오브젝트는 끄지 않는다**
 - **`roots` 에는 "그 구역에 있는 동안 항상 켜져 있는 것"만 넣는다 (2026-09-18 확정, 통합 실측).** 관리자는 `roots` 를 무조건 켜므로, 평소 꺼 둔 채 다른 스크립트가 필요할 때 켜는 UI(`InterUI`·`SuspectUI`)를 넣으면 구역에 다시 들어올 때 선택 창이 열린 채 시작하고 플레이어가 막힌다. 그런 UI 는 `roots` 에서 빼고 자기 관리자(`Inter_Manager`·`SuspectManager`)가 켜고 끈다. 통합 지시서 2-2 의 "`InterUI`·`SuspectUI` 를 넣는다"는 이 이유로 폐기했다. 현재 연결: Interrogation = [`InterragationRoom`] + `Player (Interrogation)`, Opening = [`Office Room`] + `Player (Office)`
 - `zones` 에 없는 구역을 요청하면 `Debug.LogWarning` 을 남기고 무시한다(예외를 던지지 않는다)
@@ -173,3 +173,6 @@ public class LoginSceneLoader : MonoBehaviour {
 3. **오프닝을 시연에 넣는다.** 발표용 `startZone` 은 `Opening` 이고 `Restart()` 도 오프닝으로 돌아간다. 코드 기본값은 `Interrogation` 으로 두고 통합 세션이 인스펙터에서 바꾼다(4-1)
 4. **심문실에서 현장으로 돌아가는 동선은 없다.** 현장에서 타임어택으로 증거를 찾고 심문실에서 쓰는 한 방향 구조다(`100_game_design.md` 1.1). `RequestZone` 자체는 방향을 막지 않는다 — 되돌아가는 호출부를 만들지 않는 것으로 지킨다
 5. **(2026-09-18 통합 결과)** 씬에는 Interrogation·Opening 두 구역만 연결했고 `startZone` 은 **`Interrogation` 으로 저장**했다(9-3 의 "통합 세션이 Opening 으로 바꾼다"는 보류). 이유: 오프닝 → 현장 출구가 아직 없어(`205_audio_sequence.md` 2장) Opening 에서 시작하면 검증 메뉴 없이는 빠져나올 수 없고, 팀원 전원이 Play 마다 오프닝 40초를 봐야 한다. Opening 으로 바꾸는 시점은 오프닝 → 현장 전환이 붙은 뒤다. 미결(브레인): 구역 전환 때 열린 수첩을 닫을지(권고: 닫는다 — `UIFocus.ReleaseAll` 뒤 다음 프레임에 `NotebookToggle.SyncFocus` 가 다시 잡아 새 플레이어가 막힌다)
+   - **→ 2026-10-14 둘 다 해소** (현장 묶음 통합 — 코드 PR #418·#427, 씬 PR #445, `Reviews/2026-10-13_Integration_FieldBundle.md`)
+     - **`startZone = Opening`** 으로 저장했다(9-3 보류 해제, 코드 기본값은 그대로 `Interrogation`). 오프닝 → 현장 출구가 붙었기 때문이다 — 사무실 문 앞 `ZoneDoor`(`현장으로 출발 [E]` → 페이드 → Field, `Specs/Field_Flow_Timer.md`). 현장 → 심문실은 방 시간 소진·현장 출구 `ZoneDoor` 로 간다. `ZoneTriggerVolume` 은 여전히 씬에 두지 않는다
+     - **수첩은 닫는다** — `NotebookToggle` 이 `OnZoneChanged` 를 받아 열린 수첩을 소리 없이 닫고 자기 차단을 푼다. Tab 은 허용 구역(기본 Field·Interrogation)에서만 열린다(UNITY-252, `Specs/Notebook_Zone_Guard.md`)

@@ -4,7 +4,7 @@ role: S2
 ---
 # 명세: 흐름 연결 — 오프닝 출구 · 현장 방별 2분 · 현장 출구
 
-- 작성: `[브레인]` 세션, 2026-10-13. **상태: 확정**(⚠ 항목은 제안값)
+- 작성: `[브레인]` 세션, 2026-10-13. **상태: 확정**(⚠ 항목은 제안값). **2026-10-14 통합 완료** — 코드 PR #418, 씬 PR #445(사용자 머지), 보고 `Reviews/2026-10-13_Integration_FieldBundle.md`(PR #448). 사용자 확정 모양은 2장 끝, ⚠ 처리는 9장
 - Jira **UNITY-97**
 - 범위: **신규 스크립트 셋** — `Assets/Jeong/Scripts/ScreenFader.cs`·`ZoneDoor.cs`·`FieldRoomTimer.cs`. **기존 스크립트는 바꾸지 않는다**(`GameFlowManager` 는 공개 API `RequestZone`·`Current`·`OnZoneChanged` 만 쓴다). 씬·프리팹·팀원 폴더는 건드리지 않는다 — 부착·배치는 통합 몫(7장)
 - 병렬: UNITY-248(`DemoSkip.cs`)·249(`EndingPlayer.cs`)·250(`Field_Aim.md`)·251(`Player_Crouch.md`) 와 **파일이 겹치지 않는다**
@@ -40,6 +40,12 @@ role: S2
   30초 남으면 숫자가 빨갛게 깜빡임
 ```
 
+**확정 모양 (2026-10-14 사용자, 통합 3층에서 즉석 조정).** 배치는 위 그림 그대로이고 글꼴·바탕만 바꿨다.
+- **반투명 둥근 판**(검정 45 %) **240 × 104**, 위 가운데(−14)
+- 숫자 **LiberationSans SDF 56**(자리 폭이 일정해 줄어들 때 흔들리지 않는다)·자간 4
+- 방 이름 **Pretendard 24**·불투명 85 %
+- 처음 모양(판 없음, 520 × 112, 숫자 Pretendard Black 64·방 이름 30)은 사용자가 "폰트가 좀 못생겨서 더 정돈된 느낌으로" 라고 해 바꿨고, 바꾼 뒤 "타이머 괜찮아". 사진 `Reviews/images/2026-10-13_FieldBundle/11_final_timer_aim.png`·`12_final_timer_warn.png`
+
 ## 3. `ScreenFader` (신규)
 
 화면을 검게 덮었다 걷는 공용 페이드. 상시 켜진 Overlay 캔버스에 하나(통합).
@@ -74,6 +80,7 @@ role: S2
 - 같은 오브젝트에 `isTrigger` 콜라이더가 있어야 한다(없으면 `ZoneTriggerVolume` 과 같은 투로 경고). 플레이어는 `Player` 태그
 - `OnEnable` 에서 플레이어가 이미 트리거 안이면 직접 판정한다(`EvidencePickup.IsPlayerInsideTrigger` 와 같은 방식 — 구역 재진입 때 `OnTriggerEnter` 가 오지 않는다)
 - 안내 문구: 자기 UI 면 `promptText + " [E]"`(⚠3 — 에임 명세 `Field_Aim.md` 의 "문구 뒤에 키" 와 같은 모양). `FieldPrompt` 를 쓸 때는 `FieldPrompt.Show(this, promptText)` 로 넘기고 모양은 `FieldPrompt` 에 맡긴다. 나갈 때·잠김·비활성 때 `Hide(this)`
+  - **구현 (S2 J3)**: 자기 UI 모양은 인스펙터 값 **`promptFormat = "{0} [E]"`** 로 뺐다 — 키나 모양을 바꿀 때 코드가 아니라 값만 고친다. 두 번 누르기 문구도 같은 모양(`한 번 더 누르면 이동 [E]`)
 - E: 트리거 안 · 잠기지 않음 · 플레이어가 막히지 않음(`PlayerController.IsBlocked`, 플레이어에서 `GetComponentInParent`) · 페이드 중 아님 → `ScreenFader.FadeOutIn(() => GameFlowManager.Instance?.RequestZone(target))`. 관리자가 없으면 경고 한 줄
 - `public void Unlock()` / `public bool IsLocked`. **한 번 풀리면 다시 잠그지 않는다**(다시 하기는 씬을 다시 불러오므로 그때 초기값으로 돌아간다 — `GameRestart`)
 - 현장 출구는 **에임 대상이 아니다**(트리거만). 에임 명세(UNITY-250)와 독립이다. 맞추고 싶으면 나중에 후속
@@ -96,6 +103,8 @@ role: S2
 | `Color normalColor = white` · `Color warnColor = red` | |
 | `TMP_Text noticeLabel` (선택) | "짐 보관소 조사 시간이 끝났습니다" 같은 알림. 비면 로그만 |
 | `float noticeSeconds = 2.5f` ⚠4 | 알림이 떠 있는 시간 |
+| `string roomEndedFormat = "{0} 조사 시간이 끝났습니다"` ⚠4 | 방 시간 끝 알림. `{0}` 에 `displayName` (구현 때 인스펙터 값으로 뺐다 — S2 J4) |
+| `string allEndedText = "모든 방 조사를 마쳤습니다"` ⚠4 | 다섯 방 소진 알림 (같은 이유, S2 J4) |
 | `Transform player` | 비면 `Player` 태그로 찾는다(켜진 것) |
 | `Transform playerSpawn` | 현장에 들어올 때 플레이어를 놓을 자리. 비면 옮기지 않는다 |
 | `bool pauseWhileBlocked = false` ⚠5 | 켜면 수첩 등 UI 가 열려 조작이 막힌 동안 시간이 멈춘다. 기본은 **멈추지 않는다** |
@@ -110,8 +119,10 @@ role: S2
    - 표시: `mm:ss`, 초는 올림(시작이 `02:00`, 다음이 `01:59`). `roomLabel` 은 `displayName`
    - `warnSeconds` 이하: `timeLabel` 색이 `blinkPeriod` 마다 `warnColor` ↔ `normalColor`
    - `pauseWhileBlocked` 가 켜져 있고 플레이어가 막혀 있으면 줄지 않는다
+   - **(구현, S2 J1)** 방 시간은 `Time.deltaTime`(시간 배율 적용)으로 줄인다 — 김서연 조력자 대사(`HelperDialogueTrigger`)가 `Time.timeScale = 0` 으로 멈추는 동안은 방 시간도 멈춘다. 페이드·깜빡임·알림·두 번 누르기 대기는 `unscaledTime`
 4. **방 시간이 0**: 그 방을 소진으로 표시하고
    - **마지막 남은 방이었으면**(다섯 방 모두 소진) → `ScreenFader.FadeOutIn` 의 검은 순간에 `GameFlowManager.RequestZone(Interrogation)`. 알림 "모든 방 조사를 마쳤습니다" ⚠4
+     - **이 알림은 거의 보이지 않는다**(S2 J6) — 검게 되는 0.4초 동안만 보이고, 심문실로 넘어가며 Field 가 꺼질 때(5번) 같이 숨는다. 브레인이 그대로 받아들였다(S3 97 머리말). 보이게 하려면 전환 전에 기다리거나 알림을 상시 캔버스에 두는 후속이 필요하다
    - **아니면** → 검은 순간에 플레이어를 `exitPoint` 로 옮기고 `doorBlocker` 를 켠다. 알림 "<방 이름> 조사 시간이 끝났습니다"
    - 페이드 중에는 같은 처리를 두 번 하지 않는다
 5. **현장을 떠날 때**(`OnZoneChanged` 의 이전이 Field): 멈추고 UI·알림을 숨긴다. 초기화는 다음에 들어올 때 한다
@@ -126,7 +137,7 @@ role: S2
 
 ## 6. 오프닝 시작 (`startZone`)
 
-`Game_Flow_Manager.md` 9장 5번이 "오프닝 → 현장 출구가 붙은 뒤 `startZone` 을 Opening 으로" 라고 보류해 두었다. 이 작업으로 출구가 생기므로 **통합이 `startZone` 을 `Opening` 으로 바꾼다**(인스펙터 값, 코드 기본값은 그대로).
+`Game_Flow_Manager.md` 9장 5번이 "오프닝 → 현장 출구가 붙은 뒤 `startZone` 을 Opening 으로" 라고 보류해 두었다. 이 작업으로 출구가 생기므로 **통합이 `startZone` 을 `Opening` 으로 바꾼다**(인스펙터 값, 코드 기본값은 그대로). **2026-10-14 바꿨다**(씬 PR #445).
 
 ## 7. 통합 몫
 
@@ -152,8 +163,9 @@ role: S2
 
 ## 9. ⚠ 확인 필요
 
-- **⚠1 페이드 0.4 / 0.1 / 0.4 초** — 통합 확인 때 느낌으로 조정(즉석 조정 대상: 값)
+- **⚠1 페이드 0.4 / 0.1 / 0.4 초** — 통합 확인 때 느낌으로 조정(즉석 조정 대상: 값). **2026-10-14 통합 3층에서 사용자 지적 없음 — 그대로 둔다**
 - **⚠2 현장 출구 두 번 누르기** — 실수로 수사를 끝내는 것을 막는 안. 문구·3초는 제안
-- **⚠3 자기 안내 UI 문구 모양** `<문구> [E]`
-- **⚠4 경고 30초·깜빡임 0.5초·알림 2.5초·알림 문구**
+- **⚠3 자기 안내 UI 문구 모양** `<문구> [E]` (인스펙터 `promptFormat`, 4장)
+- **⚠4 경고 30초·깜빡임 0.5초·알림 2.5초·알림 문구** — **2026-10-14 통합 3층에서 사용자 지적 없음 — 그대로 둔다.** 문구는 인스펙터 `roomEndedFormat`·`allEndedText`(5-1)
 - **⚠5 UI 가 열린 동안 시간을 멈출지** — 기본은 멈추지 않음
+- ~~타이머 모양~~ — **2026-10-14 사용자 확정**(2장 끝 "확정 모양")
