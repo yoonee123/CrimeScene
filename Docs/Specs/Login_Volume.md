@@ -9,6 +9,7 @@ role: S2
 - 범위: **S2 는 신규 스크립트 둘만** — `Assets/Jeong/Scripts/VolumeSettings.cs`·`VolumeSlider.cs`. **로그인 화면 디자인은 씬 작업이라 통합 몫**(`Assets/Jiho/Login.unity` — 한지호 폴더, 바인딩 3-1. 사용자가 한지호에게 알림 완료 2026-10-13). `AuthManager`(한지호)·`LoginSceneLoader`·`AudioManager`(채연주)는 바꾸지 않는다
 - 병렬: 다른 작업과 파일이 겹치지 않는다
 - **기준 그림: `Docs/Specs/images/Login_Screen_Mockup.svg` — 이 그림과 같게**(사용자 확정 2026-10-13)
+- **⚠ 2026-10-14 대체**: 로그인 화면 디자인(2장 첫 줄·5장 로그인 화면 부분)은 사용자가 준 새 기준 그림으로 바뀌었다 → **`Specs/Login_Reference.md`(UNITY-257)** 가 정본. 이 명세의 볼륨(`VolumeSettings`·`VolumeSlider`, 3·4장)과 쉬는 시간 화면 소리 버튼은 그대로
 
 ## 1. 왜 하나
 
