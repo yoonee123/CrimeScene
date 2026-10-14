@@ -16,6 +16,7 @@ public class ItemData
     public string desc_after;
     public string item_icon;
     public int is_used_in_int;
+    public int is_acquired;     // 서버 응답의 획득 여부 (1 = 획득). 획득의 정본은 서버다 (UNITY-46)
 }
 
 [Serializable]
@@ -108,6 +109,11 @@ public class RoomInventoryManager : MonoBehaviour
     private List<string> acquiredItemIds = new List<string>();
     private string currentSelectedRoomId = ""; 
 
+    // 새로 주우면 다시 받기 (UNITY-46): EvidenceState.OnChanged 구독과 요청 겹침 방지
+    private EvidenceState subscribedState;
+    private Coroutine fetchRoutine;
+    private bool fetchQueued;
+
     private void Start()
     {
         if (inventoryPanel != null)
@@ -150,18 +156,74 @@ public class RoomInventoryManager : MonoBehaviour
 
     private void OnEnable()
     {
-        StartCoroutine(FetchAllItemsCo());
+        SubscribeEvidenceState();
+        RequestFetch();
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
 
+    private void OnDisable()
+    {
+        if (subscribedState != null)
+        {
+            subscribedState.OnChanged -= HandleEvidenceChanged;
+            subscribedState = null;
+        }
+
+        // 꺼지면 진행 중인 요청을 멈춘다. 다시 켜지면 OnEnable 에서 새로 받는다
+        if (fetchRoutine != null)
+        {
+            StopCoroutine(fetchRoutine);
+            fetchRoutine = null;
+        }
+        fetchQueued = false;
+    }
+
     private void Update()
     {
+        // EvidenceState 가 이 컴포넌트보다 늦게 깨어나면 여기서 구독한다
+        if (subscribedState == null)
+        {
+            SubscribeEvidenceState();
+        }
+
         if (inventoryPanel != null && inventoryPanel.activeSelf)
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
+    }
+
+    private void SubscribeEvidenceState()
+    {
+        EvidenceState state = EvidenceState.Instance;
+        if (state == null || state == subscribedState) return;
+
+        if (subscribedState != null)
+        {
+            subscribedState.OnChanged -= HandleEvidenceChanged;
+        }
+        state.OnChanged += HandleEvidenceChanged;
+        subscribedState = state;
+    }
+
+    // 획득·초기화·감정 뒤 EvidenceState 가 알려 주면 목록을 다시 받는다 (2라운드 desc_after 도 같이 반영된다)
+    private void HandleEvidenceChanged()
+    {
+        RequestFetch();
+    }
+
+    // 요청이 진행 중이면 겹쳐 보내지 않고, 끝난 뒤 한 번 더 받는다 (마지막 상태가 남게)
+    private void RequestFetch()
+    {
+        if (!gameObject.activeInHierarchy) return;
+
+        if (fetchRoutine != null)
+        {
+            fetchQueued = true;
+            return;
+        }
+        fetchRoutine = StartCoroutine(FetchAllItemsCo());
     }
 
     private IEnumerator FetchAllItemsCo()
@@ -180,6 +242,14 @@ public class RoomInventoryManager : MonoBehaviour
                 ParseAllItems(jsonResponse);
             }
         }
+
+        fetchRoutine = null;
+
+        if (fetchQueued)
+        {
+            fetchQueued = false;
+            RequestFetch();
+        }
     }
 
     private void ParseAllItems(string json)
@@ -190,20 +260,36 @@ public class RoomInventoryManager : MonoBehaviour
 
             if (parsedList != null && parsedList.Count > 0)
             {
+                // 설명·아이콘 조회용으로 전체 목록은 그대로 둔다
                 cachedAllItems = parsedList;
 
-                acquiredItemIds.Clear();
+                // 획득 목록은 서버가 is_acquired == 1 로 알려 준 것만 (UNITY-46).
+                // 이미 들고 있던 것은 주운 순서를 지키고, 새로 획득된 것은 뒤에 붙인다
+                HashSet<string> serverAcquiredIds = new HashSet<string>();
                 foreach (var item in cachedAllItems)
                 {
-                    if (item != null && !string.IsNullOrEmpty(item.item_id) && !acquiredItemIds.Contains(item.item_id))
+                    if (item != null && !string.IsNullOrEmpty(item.item_id) && item.is_acquired == 1)
+                    {
+                        serverAcquiredIds.Add(item.item_id);
+                    }
+                }
+
+                acquiredItemIds.RemoveAll(id => !serverAcquiredIds.Contains(id));
+                foreach (var item in cachedAllItems)
+                {
+                    if (item != null && serverAcquiredIds.Contains(item.item_id) && !acquiredItemIds.Contains(item.item_id))
                     {
                         acquiredItemIds.Add(item.item_id);
                     }
                 }
 
+                // 모든 방을 다시 그린다. 열린 탭은 그대로 두고(방마다 상세 패널이 따로라 열린 탭도 여기서 다시 그려진다),
+                // 아직 연 탭이 없을 때(처음 받을 때)만 첫 탭을 연다
+                bool isFirstLoad = string.IsNullOrEmpty(currentSelectedRoomId);
+
                 RefreshAllRooms();
 
-                if (roomContentMappings != null && roomContentMappings.Count > 0)
+                if (isFirstLoad && roomContentMappings != null && roomContentMappings.Count > 0)
                 {
                     OnClickTab(roomContentMappings[0].roomId);
                 }
@@ -453,6 +539,11 @@ public class RoomInventoryManager : MonoBehaviour
                 }
             }
             ShowDetailForMapping(mapping, firstItem.item_name, firstItem.desc_after, firstSprite);
+        }
+        else
+        {
+            // 이 방에서 주운 것이 없으면 상세 패널을 비운다 (이전 방·이전 상태의 상세가 남지 않게, UNITY-46)
+            ShowDetailForMapping(mapping, "", "", null);
         }
 
         Canvas.ForceUpdateCanvases();
