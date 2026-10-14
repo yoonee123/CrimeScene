@@ -16,7 +16,7 @@ role: S2
 - `GameManager`·`GameFlow`·구역 상태 열거형은 `Assets/` 어디에도 **없다.** 메인 씬의 `GameManager` 는 컴포넌트 없는 빈 오브젝트다
 - **`SceneManager.LoadScene` 호출이 프로젝트에 하나도 없다.** 로그인 성공(`Assets/Jiho/Scripts/AuthManager.cs:183-192`)은 `PlayerPrefs` 에 토큰을 쓰고 문구만 바꾼다 — 로그인에서 게임으로 넘어가는 경로가 없다
 - 지금 "구역을 켜는" 코드는 하나뿐이다: `Assets/Sleepyeon/.../DoorController.cs:96-97` 의 `interrogationRoomObject.SetActive(true)`
-- **끝났다는 신호를 내는 곳이 없다.** `OpeningSequence`(`Assets/Yeonju`)는 끝에서 전화벨만 울리고, `PhoneTrigger` 의 `M` 수신도 아무에게 알리지 않으며, 타이머 `Stopwatch`(`Assets/Sleepyeon/SourceCode/Stopwatch.cs`)는 0 이 되면 글자를 붉게 바꿀 뿐 이벤트·공개 API 가 없다
+- **끝났다는 신호를 내는 곳이 없다.** `OpeningSequence`(`Assets/Yeonju`)는 끝에서 전화벨만 울리고, `PhoneTrigger` 의 `M` 수신도 아무에게 알리지 않으며, 타이머 `Stopwatch`(`Assets/Sleepyeon/SourceCode/Stopwatch.cs`)는 0 이 되면 글자를 붉게 바꿀 뿐 이벤트·공개 API 가 없다 (2026-10-14 해소: 전화는 E 수신 뒤 `PhoneTrigger.onCallFinished` 가 알린다 — UNITY-253, PR #433)
 - 커서 잠금을 만지는 곳이 5군데다. `PlayerController.cs:64-76` 이 매 프레임 덮어쓰는 최종 권한자이고(`UIFocus.IsAnyOpen` 과 `isUIActive` 를 본다), `SuspectManager.OnEnable`(:76-77)·`RoomInventoryManager.OnEnable`(:154-155)·`CanvasMouseController`·`OpeningSequence` 가 각자 푼다
 - `CanvasMouseController` 는 `UIFocus` 를 거치지 않고 `playerController.isUIActive = true` 를 직접 쓴다. 그 캔버스가 켜진 채 플레이어 오브젝트가 꺼지면 `isUIActive` 가 true 로 남는다
 - `SuspectManager.OnEnable` 은 켜질 때마다 서버 GET 을 보낸다. 심문 구역 루트를 켜고 끄면 그때마다 다시 받아 온다(해롭지 않다. 알려진 동작으로 둔다)

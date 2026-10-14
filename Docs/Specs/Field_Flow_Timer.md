@@ -85,7 +85,7 @@ role: S2
 - `public void Unlock()` / `public bool IsLocked`. **한 번 풀리면 다시 잠그지 않는다**(다시 하기는 씬을 다시 불러오므로 그때 초기값으로 돌아간다 — `GameRestart`)
 - 현장 출구는 **에임 대상이 아니다**(트리거만). 에임 명세(UNITY-250)와 독립이다. 맞추고 싶으면 나중에 후속
 
-**오프닝 출구의 잠금.** 전화를 받았다는 신호는 채연주 폴더 `PhoneTrigger` 에 있고 지금은 밖에서 읽을 수 없다. 그 신호를 내보내 `ZoneDoor.Unlock()` 에 잇는 일은 **오프닝 연출 작업(채연주 폴더, 별도 명세)** 에서 한다. 그 전까지는 통합이 오프닝 출구를 `startLocked = false`(처음부터 열림)로 둔다.
+**오프닝 출구의 잠금.** 전화를 받았다는 신호는 채연주 폴더 `PhoneTrigger` 에 있고 지금은 밖에서 읽을 수 없다. 그 신호를 내보내 `ZoneDoor.Unlock()` 에 잇는 일은 **오프닝 연출 작업(채연주 폴더, 별도 명세)** 에서 한다. 그 전까지는 통합이 오프닝 출구를 `startLocked = false`(처음부터 열림)로 둔다. (2026-10-14 해소: UNITY-253 — `PhoneTrigger.onCallFinished` 가 반장 대사 끝에 신호를 내고, 통합이 오프닝 출구 `startLocked = true` + `onCallFinished → ZoneDoor.Unlock` 으로 이었다. 코드 PR #433, 씬 PR #456)
 
 ## 5. `FieldRoomTimer` (신규)
 

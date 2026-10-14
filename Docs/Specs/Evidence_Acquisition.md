@@ -167,8 +167,8 @@ public class EvidenceToast : MonoBehaviour {
 | 누구 | 무엇 | 왜 |
 |---|---|---|
 | 한지호 (`ItemInventoryManager`, `ItemSlot`) | 슬롯을 채울 때 `is_acquired == 0` 인 항목은 **건너뛰거나 잠금 표시**(`Setup` 에 `acquired` 인자 추가 또는 슬롯 비활성). 심문 중 획득이 바뀌는 일은 없으므로 `OnEnable` 의 한 번 조회로 충분 | 서버가 거절하므로 규칙은 지켜지지만, 못 내는 증거가 보이면 혼란 |
-| 김서연 (`RoomInventoryManager`) | `ParseAllItems` 에서 `acquiredItemIds` 를 응답 전체가 아니라 **`is_acquired == 1` 인 것만**으로 채운다. DTO `ItemData` 에 `int is_acquired` 추가. `AcquireItem` 은 그대로(브레인 브리지가 호출한다) | 현재는 전부 획득으로 보여 "얻은 것만 보이는" 요구를 못 지킨다 |
-| 한지호·김서연 (UNITY-46 수첩) | 증거 목록의 데이터 소스는 `EvidenceState.AcquiredIds` + `TryGetItem`, 갱신 이벤트는 `OnChanged`. 서버를 직접 다시 부르지 않아도 된다 | 한 곳에서 묻게 |
+| 김서연 (`RoomInventoryManager`) | `ParseAllItems` 에서 `acquiredItemIds` 를 응답 전체가 아니라 **`is_acquired == 1` 인 것만**으로 채운다. DTO `ItemData` 에 `int is_acquired` 추가. `AcquireItem` 은 그대로(브레인 브리지가 호출한다) | 현재는 전부 획득으로 보여 "얻은 것만 보이는" 요구를 못 지킨다 (2026-10-14 해소: UNITY-46 코드 PR #435 로 이행 — `is_acquired == 1` 만, `int is_acquired` 추가, `AcquireItem` 그대로) |
+| 한지호·김서연 (UNITY-46 수첩) | 증거 목록의 데이터 소스는 `EvidenceState.AcquiredIds` + `TryGetItem`, 갱신 이벤트는 `OnChanged`. 서버를 직접 다시 부르지 않아도 된다 | 한 곳에서 묻게 (2026-10-14 실제 구현은 다르다: `Specs/Notebook_Acquired_Filter.md` 대로 수첩 방 탭은 자기 `GET /api/inventory` 응답의 `is_acquired` 를 쓰고, `EvidenceState.OnChanged` 는 다시 받으라는 신호로만 쓴다 — PR #435) |
 | 한지호 (N 다시 하기) | 초기화 순서에 `POST /api/inventory/reset`(또는 `EvidenceState.ResetAll`) 포함 | 획득이 남으면 두 번째 판에 증거가 다 있음 |
 | 채연주 (A 맵·B 에셋) | 증거 3D 오브젝트에 필요한 것은 **트리거 콜라이더 + `EvidencePickup`(itemId)** 뿐. 모의 큐브를 에셋으로 바꿀 때 컴포넌트만 옮기면 된다 | 에셋 교체가 스크립트와 독립 |
 

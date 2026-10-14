@@ -192,8 +192,8 @@
 |---|---|---|
 | WASD / 화살표 | 이동 | `PlayerController` |
 | 마우스 | 시점 회전 (UI 열리면 커서 해제) | |
-| E | 심문석에서 심문 시작 | `Inter_Trigger` |
-| M | 전화 받기, 문 열기 | `PhoneTrigger`, `DoorController` |
+| E | 심문석에서 심문 시작, 전화 받기(2026-10-14 확정, UNITY-253) | `Inter_Trigger`, `PhoneTrigger` |
+| M | 문 열기 | `DoorController` |
 | ESC | 수첩 열기/닫기 | `NotebookManager` (Main 미포함) |
 | Enter | 채팅 전송 | `InputFieldEnterSubmit` |
 
