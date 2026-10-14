@@ -9,7 +9,8 @@ using UnityEngine.UI;
 /// 슬립연의 NotebookManager 공개 API(OpenNotebook / CloseNotebook / notebookPanel)만 호출하고,
 /// 플레이어 조작 차단은 UIFocus.Acquire / Release 로 처리한다.
 /// 커서 잠금·표시는 PlayerController 가 IsBlocked 를 보고 처리하므로 여기서는 건드리지 않는다.
-/// 명세: Docs/Specs/Round6a_NotebookToggle.md (2026-09-14 확정)
+/// GameFlowManager 가 있으면 구역 전환 때 열린 수첩을 닫고, 허용 구역에서만 토글 키로 연다. 관리자가 없는 씬은 어디서나 연다.
+/// 명세: Docs/Specs/Round6a_NotebookToggle.md (2026-09-14 확정), Docs/Specs/Notebook_Zone_Guard.md (2026-10-13 확정)
 /// </summary>
 public class NotebookToggle : MonoBehaviour
 {
@@ -27,8 +28,14 @@ public class NotebookToggle : MonoBehaviour
     [Tooltip("NotebookManager 의 ESC OnGUI 토글을 막는다 (컴포넌트를 한 프레임 뒤 비활성화)")]
     [SerializeField] private bool disableEscToggle = true;
 
+    [Tooltip("토글 키로 수첩을 열 수 있는 구역. GameFlowManager 가 없는 씬에서는 보지 않는다. 열린 수첩을 닫는 키는 구역과 상관없이 받는다")]
+    [SerializeField] private GameZone[] allowedZones = { GameZone.Field, GameZone.Interrogation };
+
     // ESC 차단 코루틴 핸들 (OnDisable 에서 정지)
     private Coroutine disableEscRoutine;
+
+    // OnZoneChanged 를 구독한 관리자. 관리자가 늦게 깨어나면 Update 에서 다시 시도한다
+    private GameFlowManager subscribedFlow;
 
     // 참조 누락 경고를 한 번만 내기 위한 플래그
     private bool warnedMissingReference;
@@ -77,15 +84,23 @@ public class NotebookToggle : MonoBehaviour
         }
     }
 
+    private void OnEnable()
+    {
+        SubscribeFlow();
+    }
+
     private void Update()
     {
+        SubscribeFlow(); // GameFlowManager 가 늦게 깨어난 경우
+
         if (!HasValidReference())
         {
             WarnMissingReferenceOnce();
             return;
         }
 
-        if (Input.GetKeyDown(toggleKey) && !IsTypingInInputField())
+        // 열린 수첩을 닫는 키는 언제나 받는다 (허용 구역 밖에서 갇히지 않게)
+        if (Input.GetKeyDown(toggleKey) && !IsTypingInInputField() && (IsOpen || IsZoneAllowed()))
         {
             Toggle();
         }
@@ -101,6 +116,7 @@ public class NotebookToggle : MonoBehaviour
             disableEscRoutine = null;
         }
 
+        UnsubscribeFlow();
         ReleaseFocusIfHeld();
     }
 
@@ -188,6 +204,54 @@ public class NotebookToggle : MonoBehaviour
         {
             UIFocus.Release(this);
         }
+    }
+
+    /// <summary>
+    /// GameFlowManager 가 있으면 OnZoneChanged 를 구독한다. 이미 같은 관리자를 구독 중이면 아무것도 하지 않는다.
+    /// </summary>
+    private void SubscribeFlow()
+    {
+        GameFlowManager flow = GameFlowManager.Instance;
+        if (flow == null || flow == subscribedFlow) return;
+        if (subscribedFlow != null) subscribedFlow.OnZoneChanged -= HandleZoneChanged;
+        flow.OnZoneChanged += HandleZoneChanged;
+        subscribedFlow = flow;
+    }
+
+    private void UnsubscribeFlow()
+    {
+        if (subscribedFlow != null) subscribedFlow.OnZoneChanged -= HandleZoneChanged;
+        subscribedFlow = null;
+    }
+
+    /// <summary>
+    /// 구역이 바뀌면 열린 수첩을 소리 없이 닫고 자기 차단을 푼다.
+    /// RequestZone 의 UIFocus.ReleaseAll 뒤에 패널이 열린 채로 남으면 다음 프레임 SyncFocus 가 차단을 다시 잡아 새 플레이어가 막힌다.
+    /// </summary>
+    private void HandleZoneChanged(GameZone previous, GameZone next)
+    {
+        // 관리자의 첫 구역 켜기(None → 시작 구역)는 전환이 아니다. 시작 상태는 closeOnStart 가 정한다
+        if (previous == GameZone.None) return;
+        if (!HasValidReference()) return;
+
+        // CloseNotebook 을 쓰지 않는 이유는 Start 와 같다 (닫힘 효과음). 메모는 입력마다 NotebookManager 가 저장한다
+        if (notebookManager.notebookPanel.activeSelf)
+        {
+            notebookManager.notebookPanel.SetActive(false);
+        }
+
+        ReleaseFocusIfHeld();
+    }
+
+    /// <summary>
+    /// 지금 구역에서 토글 키로 수첩을 열 수 있는지.
+    /// 관리자가 없거나 아직 구역을 켜지 않았으면(None) 어디서나 허용한다 (관리자 없는 씬은 기존 동작 그대로)
+    /// </summary>
+    private bool IsZoneAllowed()
+    {
+        GameFlowManager flow = GameFlowManager.Instance;
+        if (flow == null || flow.Current == GameZone.None) return true;
+        return allowedZones != null && System.Array.IndexOf(allowedZones, flow.Current) >= 0;
     }
 
     /// <summary>
