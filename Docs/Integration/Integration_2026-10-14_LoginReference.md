@@ -32,7 +32,7 @@
 1. `[통합]` 선언 → 착수 조건 넷 → `task_guard.py set UNITY-257 INTEGRATION_READY --role integration`
 2. 메인 트리 `main`·깨끗(MCP 줄 제외) → `git pull --ff-only origin main`
 3. 범위 확인: `git diff --stat origin/main...origin/feat/unity-257-login-reference` 가 S3 보고서 1장 범위뿐인지
-4. **보관 확인 — 머지 전에**: 257 S2·S3 세션은 브레인이 미리 보관해 둔다 — `list_sessions` 로 보관된 것을 확인하면 회신을 기다리지 않는다(안 돼 있으면 브레인에 요청). `git worktree list` 로 `feat/unity-257-login-reference` 를 잡은 워크트리가 없는지
+4. **브랜치 점유 확인 — 코드 머지 전에**: 257 S2·S3 세션은 **통합 확인(3장·4장)이 끝날 때까지 보관하지 않는다**(사용자 2026-10-14 — 고칠 것이 나오면 그 S2 에 재작업, 그 S3 에 재확인). 대신 S2 가 브랜치를 놓아 두었다(브레인 요청). `git worktree list` 로 `feat/unity-257-login-reference` 를 잡은 워크트리가 없는지 — 있으면 브레인에 알리고 기다린다
 5. 채팅에 검증 결과 보고 → **사용자 채팅 승인 뒤** `gh pr merge 454 --merge --delete-branch --admin` → `git pull --ff-only origin main`
 6. `git switch -c feat/login-scene` → 에디터 컴파일 에러 0 → 2장 → 3장 → 4장 → 5장
 
@@ -87,6 +87,7 @@
 
 ## 5. git
 
+- **보관 요청 — 씬 PR 머지 전에**: 4장이 끝나면 브레인에 "257 S2·S3 세션 보관 요청" → 회신(보관했다 / 못 했다 + 사유)을 받고 진행
 - 범위: `Login.unity`(잡음 hunk 제외), 그림 `.meta`(에디터가 쓴 가져오기 설정). `Packages/*`·`.vscode/`·`ProjectSettings/` 는 담지 않는다
 - 커밋 `[Design] 로그인 화면 기준 그림대로 — 가죽 파우치·GUEST·비밀번호 보기·소리 버튼`, PR `--base main`. **PR 제목·브랜치에 작업 id 를 넣지 않는다**
 - `Assets/Jiho/` 가 섞이므로 **사용자 직접 머지**
