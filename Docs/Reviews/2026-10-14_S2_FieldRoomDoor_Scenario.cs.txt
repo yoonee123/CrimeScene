@@ -1,0 +1,362 @@
+// UNITY-258 S2 임시 Play 시나리오 (재현용 사본 - 프로젝트에 넣지 않는다).
+// 쓰는 법: 아래 두 클래스를 워크트리의 Assets/_S2Temp/RoomDoorScenario.cs 와 Assets/_S2Temp/Editor/RoomDoorScenarioLauncher.cs 로 나눠 넣고
+//   Unity.exe -batchmode -projectPath <워크트리> -executeMethod RoomDoorScenarioLauncher.Run -logFile <로그>   (-quit, -nographics 없이)
+// 로그에서 [S2TEST] 줄을 본다. 끝나면 두 파일과 .meta 를 지운다.
+
+// 임시 검증 스크립트 (UNITY-258 S2). 커밋하지 않는다 — 배치모드 Play 로 문 상태 전이를 확인한 뒤 지운다.
+using System.Collections;
+using System.Reflection;
+using UnityEngine;
+
+public class RoomDoorScenario : MonoBehaviour
+{
+    private const BindingFlags Any = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+
+    private int pass;
+    private int fail;
+    private float startedAt;
+    private bool finished;
+
+    private GameFlowManager gfm;
+    private FieldRoomTimer timer;
+    private FieldAim aim;
+    private RoomDoor doorA;
+    private RoomDoor doorB;
+    private Transform leafA;
+    private BoxCollider blockerA;
+    private GameObject doorBlockerC;
+    private Transform exitPointC;
+    private GameObject player;
+    private CharacterController body;
+
+    private void Start()
+    {
+        startedAt = Time.realtimeSinceStartup;
+        Build();
+        StartCoroutine(Run());
+    }
+
+    private void Update()
+    {
+        if (!finished && Time.realtimeSinceStartup - startedAt > 90f)
+        {
+            Debug.LogError("[S2TEST] TIMEOUT");
+            Finish(2);
+        }
+    }
+
+    // ---------------------------------------------------------------
+    // 장면 만들기
+    // ---------------------------------------------------------------
+
+    private void Build()
+    {
+        GameObject cam = new GameObject("Cam");
+        cam.tag = "MainCamera";
+        cam.AddComponent<Camera>();
+
+        player = new GameObject("Player_Field");
+        player.tag = "Player";
+        body = player.AddComponent<CharacterController>();
+        body.center = new Vector3(0f, 0.9f, 0f);
+        body.height = 1.8f;
+        body.radius = 0.3f;
+        player.SetActive(false);
+
+        GameObject field = new GameObject("Field");
+        field.SetActive(false);
+
+        GameObject ui = new GameObject("FieldUI");
+        ui.transform.SetParent(field.transform);
+        timer = ui.AddComponent<FieldRoomTimer>();
+        aim = ui.AddComponent<FieldAim>();
+
+        doorA = MakeDoor(field.transform, "DoorA", new Vector3(0f, 0f, 2f), out leafA, out blockerA);
+        Transform leafB;
+        BoxCollider blockerB;
+        doorB = MakeDoor(field.transform, "DoorB", new Vector3(14f, 0f, 2f), out leafB, out blockerB);
+
+        Collider areaA = MakeArea(field.transform, "AreaA", new Vector3(0f, 1.5f, 6f));
+        Collider areaB = MakeArea(field.transform, "AreaB", new Vector3(14f, 1.5f, 6f));
+        Collider areaC = MakeArea(field.transform, "AreaC", new Vector3(-14f, 1.5f, 6f));
+
+        exitPointC = new GameObject("ExitC").transform;
+        exitPointC.SetParent(field.transform);
+        exitPointC.position = new Vector3(-14f, 0f, 0f);
+
+        doorBlockerC = new GameObject("DoorBlockerC");
+        doorBlockerC.transform.SetParent(field.transform);
+        doorBlockerC.AddComponent<BoxCollider>();
+
+        Transform spawn = new GameObject("Spawn").transform;
+        spawn.SetParent(field.transform);
+        spawn.position = new Vector3(0f, 0f, 0f);
+
+        FieldRoomTimer.RoomEntry a = new FieldRoomTimer.RoomEntry { roomId = "room_a", displayName = "A", area = areaA, door = doorA };
+        FieldRoomTimer.RoomEntry b = new FieldRoomTimer.RoomEntry { roomId = "room_b", displayName = "B", area = areaB, door = doorB };
+        FieldRoomTimer.RoomEntry c = new FieldRoomTimer.RoomEntry { roomId = "room_c", displayName = "C", area = areaC, exitPoint = exitPointC, doorBlocker = doorBlockerC };
+        Set(timer, "rooms", new[] { a, b, c });
+        Set(timer, "playerSpawn", spawn);
+
+        GameObject interro = new GameObject("Interrogation");
+
+        GameObject managerObject = new GameObject("GameManager");
+        managerObject.SetActive(false);
+        gfm = managerObject.AddComponent<GameFlowManager>();
+        GameFlowManager.ZoneEntry fieldZone = new GameFlowManager.ZoneEntry { zone = GameZone.Field, roots = new[] { field }, player = player };
+        GameFlowManager.ZoneEntry interroZone = new GameFlowManager.ZoneEntry { zone = GameZone.Interrogation, roots = new[] { interro }, player = null };
+        Set(gfm, "zones", new[] { fieldZone, interroZone });
+        Set(gfm, "startZone", GameZone.Field);
+        managerObject.SetActive(true);
+    }
+
+    private RoomDoor MakeDoor(Transform parent, string doorName, Vector3 doorway, out Transform leaf, out BoxCollider blocker)
+    {
+        GameObject root = new GameObject(doorName);
+        root.SetActive(false);
+        root.transform.SetParent(parent);
+        root.transform.position = doorway;
+
+        leaf = new GameObject("Leaf").transform;
+        leaf.SetParent(root.transform);
+        leaf.position = doorway + new Vector3(-0.475f, 0f, 0f);
+
+        GameObject blockerObject = new GameObject("Blocker");
+        blockerObject.transform.SetParent(root.transform);
+        blockerObject.transform.position = doorway + new Vector3(0f, 1.15f, 0f);
+        blocker = blockerObject.AddComponent<BoxCollider>();
+        blocker.size = new Vector3(0.95f, 2.3f, 0.2f);
+
+        GameObject exitObject = new GameObject("ExitArea");
+        exitObject.transform.SetParent(root.transform);
+        exitObject.transform.position = doorway + new Vector3(0f, 1f, 0.6f);
+        BoxCollider exitArea = exitObject.AddComponent<BoxCollider>();
+        exitArea.isTrigger = true;
+        exitArea.size = new Vector3(1f, 2f, 1f);
+
+        RoomDoor door = root.AddComponent<RoomDoor>();
+        Set(door, "leaf", leaf);
+        Set(door, "blocker", (Collider)blocker);
+        Set(door, "exitArea", (Collider)exitArea);
+        root.SetActive(true);
+        return door;
+    }
+
+    private static Collider MakeArea(Transform parent, string areaName, Vector3 center)
+    {
+        GameObject areaObject = new GameObject(areaName);
+        areaObject.transform.SetParent(parent);
+        areaObject.transform.position = center;
+        BoxCollider area = areaObject.AddComponent<BoxCollider>();
+        area.isTrigger = true;
+        area.size = new Vector3(12f, 3f, 8f);
+        return area;
+    }
+
+    // ---------------------------------------------------------------
+    // 시나리오
+    // ---------------------------------------------------------------
+
+    private IEnumerator Run()
+    {
+        yield return Frames(3);
+
+        // S0 현장 진입: 문 모두 열림(즉시), 막이 꺼짐, 문짝 90°
+        Check("S0 구역=Field", gfm.Current == GameZone.Field);
+        Check("S0 inField", (bool)Get(timer, "inField"));
+        Check("S0 A 문 열림", doorA.IsOpen && !doorA.IsMoving);
+        Check("S0 A 막이 꺼짐", !blockerA.enabled);
+        Check("S0 A 문짝 90°", Mathf.Abs(Mathf.DeltaAngle(leafA.localEulerAngles.y, 90f)) < 0.5f);
+        Check("S0 B 문 열림", doorB.IsOpen);
+        Check("S0 FieldRoomTimer.Instance", FieldRoomTimer.Instance == timer);
+
+        // S1 복도
+        yield return MoveTo(new Vector3(0f, 0f, 0f));
+        Check("S1 복도 지금 방 없음", timer.CurrentRoomId == null);
+        Check("S1 A 문 열림 유지", doorA.IsOpen);
+        Check("S1 A 일찍 나가기 꺼짐", !(bool)Get(doorA, "earlyExitAllowed"));
+
+        // S2 문간에 걸친 채 방 안(area) — 닫기 미룸
+        yield return MoveTo(new Vector3(0f, 0f, 2.1f));
+        Check("S2 지금 방 A", timer.CurrentRoomId == "room_a");
+        Check("S2 A 닫기 미룸(열림 유지)", doorA.IsOpen && (bool)Get(doorA, "closePending"));
+        Check("S2 A 막이 아직 꺼짐", !blockerA.enabled);
+
+        // S3 문간을 벗어남 — 닫기 시작(막이 먼저), 0.5초 뒤 다 닫힘
+        yield return MoveTo(new Vector3(0f, 0f, 3.2f));
+        Check("S3 A 닫힘 시작", !doorA.IsOpen && blockerA.enabled);
+        yield return new WaitForSecondsRealtime(0.7f);
+        Check("S3 A 다 닫힘", !doorA.IsMoving && Mathf.Abs(Mathf.DeltaAngle(leafA.localEulerAngles.y, 0f)) < 0.5f);
+        Check("S3 A 일찍 나가기 켜짐", (bool)Get(doorA, "earlyExitAllowed"));
+        float before = timer.RemainingInCurrentRoom;
+        yield return new WaitForSeconds(0.3f);
+        Check("S3 A 시간 줄어듦", timer.RemainingInCurrentRoom < before);
+
+        // S4 문 앞(exitArea) — 일찍 나가기 안내 조건
+        Check("S4 문 앞 밖이면 안내 없음", !(bool)Call(doorA, "CanOfferExit"));
+        yield return MoveTo(new Vector3(0f, 0f, 2.6f));
+        Check("S4 문 앞이면 안내", (bool)Call(doorA, "CanOfferExit"));
+        Check("S4 에임 가능(진행 중)", CanAim());
+
+        // S5 E 두 번 = ExitRequested → 끝남: 문 열림, 줍기 막힘, 00:00
+        Raise(doorA);
+        yield return Frames(2);
+        Check("S5 A 끝남", StateOf(0) == "Ended");
+        Check("S5 A 문 열림·막이 꺼짐", doorA.IsOpen && !blockerA.enabled);
+        Check("S5 A 일찍 나가기 꺼짐", !(bool)Get(doorA, "earlyExitAllowed") && !(bool)Call(doorA, "CanOfferExit"));
+        Check("S5 줍기 막힘", timer.InteractionLocked);
+        Check("S5 에임 불가", !CanAim());
+        Check("S5 남은 0", timer.RemainingInCurrentRoom == 0f);
+
+        // S6 문간으로 나감(area 밖, 문간에 걸침) — 닫기 미룸, 아직 끝남
+        yield return MoveTo(new Vector3(0f, 0f, 1.9f));
+        Check("S6 area 밖", timer.CurrentRoomId == null);
+        Check("S6 A 닫기 미룸", doorA.IsOpen && StateOf(0) == "Ended");
+        Check("S6 줍기 풀림(방 밖)", !timer.InteractionLocked);
+
+        // S7 도로 들어옴 — 다시 열림(미룸 취소), 줍기 막힘
+        yield return MoveTo(new Vector3(0f, 0f, 3.2f));
+        Check("S7 A 열림·미룸 취소", doorA.IsOpen && !(bool)Get(doorA, "closePending") && StateOf(0) == "Ended");
+        Check("S7 줍기 막힘", timer.InteractionLocked);
+
+        // S8 복도로 나감 — 닫힘(다 씀)
+        yield return MoveTo(new Vector3(0f, 0f, 0f));
+        Check("S8 A 닫힘(다 씀)", StateOf(0) == "Spent" && !doorA.IsOpen && blockerA.enabled);
+
+        // S9 (억지로) 닫힌 방 안 — 지금 방으로 안 봄
+        yield return MoveTo(new Vector3(0f, 0f, 6f));
+        Check("S9 닫힌 방 판정 안 함", timer.CurrentRoomId == null && !doorA.IsOpen);
+        yield return MoveTo(new Vector3(0f, 0f, 0f));
+
+        // S10 문 없는 방 C — 지금 동작: 0 → 순간이동 + doorBlocker
+        yield return MoveTo(new Vector3(-14f, 0f, 6f));
+        Check("S10 지금 방 C", timer.CurrentRoomId == "room_c");
+        ((float[])Get(timer, "remaining"))[2] = 0f;
+        yield return Frames(3);
+        Check("S10 C 닫힘(소진)", StateOf(2) == "Spent");
+        Check("S10 C exitPoint 로 이동", (player.transform.position - exitPointC.position).sqrMagnitude < 0.01f);
+        Check("S10 C doorBlocker 켬", doorBlockerC.activeSelf);
+        Check("S10 C 순간이동 뒤 지금 방 없음", timer.CurrentRoomId == null);
+
+        // S11 마지막 방 B — 시간 0 이면 문 열지 않고 바로 심문실
+        yield return MoveTo(new Vector3(14f, 0f, 4f));
+        Check("S11 B 닫힘", !doorB.IsOpen);
+        ((float[])Get(timer, "remaining"))[1] = 0f;
+        yield return Frames(3);
+        Check("S11 마지막 방 → 심문실", gfm.Current == GameZone.Interrogation);
+        Check("S11 현장 떠남", !(bool)Get(timer, "inField"));
+        Check("S11 줍기 막힘 아님", !timer.InteractionLocked);
+
+        // S12 다시 현장 — 문 모두 열린 채, 모든 방 진행 중
+        gfm.RequestZone(GameZone.Field);
+        yield return Frames(2);
+        Check("S12 현장", gfm.Current == GameZone.Field && (bool)Get(timer, "inField"));
+        Check("S12 A·B 열림(즉시)", doorA.IsOpen && doorB.IsOpen && !doorA.IsMoving && !blockerA.enabled);
+        Check("S12 A 문짝 90°", Mathf.Abs(Mathf.DeltaAngle(leafA.localEulerAngles.y, 90f)) < 0.5f);
+        Check("S12 모든 방 진행 중", StateOf(0) == "Active" && StateOf(1) == "Active" && StateOf(2) == "Active");
+        Check("S12 C doorBlocker 꺼짐", !doorBlockerC.activeSelf);
+
+        // S13 문 있는 방 시간 0 (마지막 아님) → 끝남(순간이동 없음)
+        yield return MoveTo(new Vector3(0f, 0f, 4f));
+        ((float[])Get(timer, "remaining"))[0] = 0f;
+        yield return Frames(3);
+        Check("S13 A 끝남·문 열림·자리 그대로", StateOf(0) == "Ended" && doorA.IsOpen && Mathf.Abs(player.transform.position.z - 4f) < 0.01f);
+        yield return MoveTo(new Vector3(0f, 0f, 0f));
+        Check("S13 A 닫힘(다 씀)", StateOf(0) == "Spent");
+
+        // S14 C 소진 → B 가 마지막. 검증 메뉴 '지금 방 일찍 나가기' → 바로 심문실
+        yield return MoveTo(new Vector3(-14f, 0f, 6f));
+        ((float[])Get(timer, "remaining"))[2] = 0f;
+        yield return Frames(3);
+        yield return MoveTo(new Vector3(14f, 0f, 4f));
+        Call(timer, "DebugEarlyExitCurrentRoom");
+        yield return Frames(2);
+        Check("S14 마지막 방 일찍 나가기 → 심문실", gfm.Current == GameZone.Interrogation);
+
+        Finish(fail == 0 ? 0 : 1);
+    }
+
+    // ---------------------------------------------------------------
+    // 도우미
+    // ---------------------------------------------------------------
+
+    private IEnumerator MoveTo(Vector3 position)
+    {
+        body.enabled = false;
+        player.transform.position = position;
+        body.enabled = true;
+        Physics.SyncTransforms();
+        yield return Frames(2);
+    }
+
+    private static IEnumerator Frames(int count)
+    {
+        for (int i = 0; i < count; i++) yield return null;
+    }
+
+    private bool CanAim()
+    {
+        object[] args = { null };
+        return (bool)typeof(FieldAim).GetMethod("CanAim", Any).Invoke(aim, args);
+    }
+
+    private string StateOf(int index)
+    {
+        System.Array states = (System.Array)Get(timer, "states");
+        return states.GetValue(index).ToString();
+    }
+
+    private static void Raise(RoomDoor door)
+    {
+        System.Action handler = (System.Action)typeof(RoomDoor).GetField("ExitRequested", Any).GetValue(door);
+        handler?.Invoke();
+    }
+
+    private static object Get(object target, string field)
+    {
+        return target.GetType().GetField(field, Any).GetValue(target);
+    }
+
+    private static void Set(object target, string field, object value)
+    {
+        target.GetType().GetField(field, Any).SetValue(target, value);
+    }
+
+    private static object Call(object target, string method)
+    {
+        return target.GetType().GetMethod(method, Any).Invoke(target, null);
+    }
+
+    private void Check(string label, bool ok)
+    {
+        if (ok) pass++;
+        else fail++;
+        Debug.Log($"[S2TEST] {(ok ? "PASS" : "FAIL")} {label}");
+    }
+
+    private void Finish(int code)
+    {
+        if (finished) return;
+        finished = true;
+        Debug.Log($"[S2TEST] RESULT pass={pass} fail={fail}");
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.Exit(code);
+#endif
+    }
+}
+
+// 임시 검증 스크립트 (UNITY-258 S2). 커밋하지 않는다.
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+public static class RoomDoorScenarioLauncher
+{
+    public static void Run()
+    {
+        EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        new GameObject("S2Scenario").AddComponent<RoomDoorScenario>();
+        Debug.Log("[S2TEST] 플레이 모드 진입");
+        EditorApplication.EnterPlaymode();
+    }
+}
