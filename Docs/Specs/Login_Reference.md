@@ -30,7 +30,7 @@ role: S2
 
 ## 3. S2 — 그림 가져오기
 
-- 원본 폴더 `C:\Users\User\OneDrive\문서\카카오톡 받은 파일\` 의 `KakaoTalk_20261014_104232167*.png`(4장, 각 약 3 MB)·`KakaoTalk_20261014_104238442*.png`·`.jpg`(15장, 부품)를 **열어 보고** 쓸 것을 고른다. 원본은 그대로 두고 **복사**
+- 원본 폴더 `C:\Users\User\OneDrive\문서\카카오톡 받은 파일\` 의 `KakaoTalk_20261014_104232167*.png`(4장, 각 약 3 MB)·`KakaoTalk_20261014_104238442*.png`·`.jpg`(**14장**, 부품 — `104238442.png`·`_01`~`_13`, S2·S3 확인 2026-10-14. 파우치 뒤판 부품은 없다 — 사용자 확인)를 **열어 보고** 쓸 것을 고른다. 원본은 그대로 두고 **복사**
 - 복사 위치·이름: `Assets/Jeong/Image/Login/` — 알아보기 쉬운 이름으로(예: `Login_Background.png`, `Pouch.png`, `Magnifier.png`, `Notebook.png`, `Plate_Input.png`, `Plate_Gold.png`, `Plate_Red.png`, `Icon_Fingerprint.png`, `Icon_Eye.png` …). 원본 이름 ↔ 새 이름 표를 보고서에. **안 쓰는 부품은 넣지 않는다**(용량). 같은 부품이 두 크기로 왔으면 큰 것 하나
 - 기준 그림 `KakaoTalk_20261014_104232167.png` 는 `Docs/Specs/images/Login_Reference.png` 로 복사(문서용 — 브레인이 이미 넣었으면 생략)
 - 배치모드로 한 번 열어 `.meta` 를 만든다(텍스트로 쓰지 않는다). 스프라이트 가져오기 설정은 통합이 에디터에서
