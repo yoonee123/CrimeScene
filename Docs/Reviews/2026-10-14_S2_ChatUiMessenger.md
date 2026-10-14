@@ -1,7 +1,7 @@
 # S2 구현 보고: 심문 대화창 메신저형 — ChatBubble·머리줄·시스템 알림·증거 칩 (UNITY-255)
 
 - 작성: `[S2]` 세션, 2026-10-14
-- 입력: `Docs/Specs/Chat_UI_Messenger.md` (origin/main `db840c5`, PR #444), 기준 그림 `Docs/Specs/images/Chat_UI_Options.svg` 의 **B**
+- 입력: `Docs/Specs/Chat_UI_Messenger.md` (origin/main `e94eeff`, PR #444 — 이 브랜치의 분기점), 기준 그림 `Docs/Specs/images/Chat_UI_Options.svg` 의 **B**
 - 브랜치: `feat/unity-255-chat-ui`
 - 바꾼 파일
   - `Assets/Jeong/Scripts/ChatBubble.cs` (신규) + Unity 가 만든 `ChatBubble.cs.meta`
