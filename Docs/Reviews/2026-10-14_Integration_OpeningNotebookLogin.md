@@ -85,7 +85,7 @@
 | 3 | 받기 전 사무실 문 | **통과.** 플레이어를 문 트리거 안으로 옮김(`playerInside = true`) → `IsLocked = true`, 안내 안 뜸 |
 | 4 | 전화 받기 | **통과.** 벨 멈춤, 수신음(`Accept_Audio`) 재생, 대사 4줄이 0 / 2.50 / 5.00 / 7.50초, 10.01초에 문 안내 + `onCallFinished` → 문 `IsLocked = false`, `현장으로 출발 [E]` 표시 → `Go()` → Field. 현장에서 `phonePanel` 꺼짐(문 안내 자막이 남지 않음, S3 N2) |
 | 5 | 수첩 — 다시 하기 직후 | **통과.** `GameRestart.RestartGame()` → 서버 획득 0, 방 탭 5개 모두 빈칸 6칸 |
-| 6 | 수첩 — 증거 하나 | **통과.** 다른 탭(`room_panel`)을 연 채 수첩을 닫고 `EvidenceState.Acquire("dress")`(E 와 같은 경로) → 3초 동안 수첩 `audioSource` 재생 없음 → 다시 열면 `room_panel` 그대로, `room_keep` 에 그 증거 1개 + 빈칸 5개 |
+| 6 | 수첩 — 증거 하나 | **통과.** 다른 탭(`room_panel`)을 연 채 수첩을 닫고 `EvidenceState.Acquire("dress")`(E 와 같은 경로) → 3초 동안 수첩 `audioSource` 재생 없음 → 다시 열면 `room_panel` 그대로, `room_keep` 에 그 증거 1개 + 빈칸 5개. 탭 유지의 근거는 Play 로그(`currentSelectedRoomId = room_panel`)다 — 다시 연 순간의 스크린샷은 같은 프레임에 탭을 바꿔 짐 보관소 화면으로 찍혀서 넣지 않았다 |
 | 6' | 짐 보관소 6개(명세 ③) | **통과.** 나머지 5개를 수첩을 연 채 획득 → `room_keep` 6개·빈칸 0 |
 | 6'' | 다시 하기(명세 ⑤) | **통과.** 다시 빈칸만, 서버 획득 0 |
 | 7 | 수첩 — 쉬는 시간 감정 뒤 2라운드 설명 | **미확인.** 감정은 1라운드 심문이 끝나야 서버가 한다. 녹화용 `/api/demo/end-round` 는 서버에서 꺼져 있어 2층에서 재현하지 않았다. 코드 경로는 S3 판정(줄 단위 추적)에 따른다 |
@@ -110,7 +110,6 @@
 | `p_break_volume.jpg` | Play 중 쉬는 시간 화면, 소리 판 50% |
 | `break_popup_1920x1080.jpg` | 에디터 렌더(1920×1080) — 판과 용의자 탭·감정 목록 간격 |
 | `n_notebook_after_restart.jpg` | 다시 하기 직후 수첩 |
-| `n_notebook_reopen_other_tab.jpg` | 닫은 채 줍고 다시 연 수첩 — 열려 있던 탭 그대로 |
 | `n_notebook_one_item.jpg` | 짐 보관소 탭 — 주운 증거 1개 |
 | `n_notebook_keep_all.jpg` | 짐 보관소 6개 |
 | `n_notebook_after_restart2.jpg` | 다시 하기 뒤 다시 빈칸 |
