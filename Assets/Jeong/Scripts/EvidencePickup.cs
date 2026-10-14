@@ -4,15 +4,17 @@ using UnityEngine;
 /// 현장의 증거 오브젝트 하나 (Docs/Specs/Evidence_Acquisition.md 4-2).
 /// 트리거 콜라이더(isTrigger) 안에서 E 키를 누르면 EvidenceState.Acquire 로 서버에 획득을 기록한다.
 /// 상호작용 방식은 Inter_Trigger 와 같다 (Player 태그 진입/이탈로 안내 UI 표시, 재진입 보정 포함).
+/// 현장에 FieldAim 이 있으면 트리거 안 + 점이 가리킬 때만 안내가 뜨고 E 를 받는다 (Docs/Specs/Field_Aim.md 5-1).
+/// FieldAim 이 없으면 지금처럼 트리거만으로 동작한다 (폴백).
 /// </summary>
-public class EvidencePickup : MonoBehaviour
+public class EvidencePickup : MonoBehaviour, IFieldAimTarget
 {
     [Header("증거")]
     [Tooltip("DB item_id. 비어 있으면 오브젝트 이름을 쓴다")]
     [SerializeField] private string itemId;
 
     [Header("안내")]
-    [Tooltip("안내 문구. FieldPrompt 가 키 안내를 앞에 붙인다. 예: \"조사하기\", \"서류를 집는다\"")]
+    [Tooltip("증거 문구는 FieldPrompt 의 evidenceText(\"수집\") 하나로 통일했다 (Field_Aim.md 5-1). 이 값은 그 문구가 비어 있을 때만 쓴다. 직렬화 값을 지키려고 남긴 필드다")]
     [SerializeField] private string promptText = "조사하기";
 
     [Tooltip("FieldPrompt 가 없는 씬의 폴백 안내 오브젝트 (Field_Interaction.md 6-3). FieldPrompt 가 있으면 쓰지 않으므로 비워 둔다")]
@@ -43,9 +45,37 @@ public class EvidencePickup : MonoBehaviour
     /// <summary>획득 시 오브젝트를 숨기는지 (EvidenceToast 의 활성/비활성 동기화가 참조)</summary>
     public bool HideWhenAcquired => hideWhenAcquired;
 
+    // ---------------------------------------------------------------
+    // 점 에임 대상 (Field_Aim.md 4장)
+    // ---------------------------------------------------------------
+
+    /// <summary>증거다. 점 에임은 가구보다 증거를 먼저 고른다</summary>
+    public bool IsEvidence => true;
+
+    /// <summary>트리거 안 + 미획득 + 요청 중 아님 — 지금 "안내를 띄울 조건" 그대로</summary>
+    public bool AimEligible => playerInside && !requesting && isActiveAndEnabled && !IsAcquired;
+
+    /// <summary>FieldPrompt 의 증거 문구("수집"). FieldPrompt 가 없거나 그 문구가 비면 promptText</summary>
+    public string AimPromptText
+    {
+        get
+        {
+            FieldPrompt prompt = FieldPrompt.Instance;
+            if (prompt != null && !string.IsNullOrEmpty(prompt.EvidenceText)) return prompt.EvidenceText;
+            return promptText;
+        }
+    }
+
+    /// <summary>자기와 자식의 켜진 렌더러 경계 (윤곽선 자식 제외)</summary>
+    public bool TryGetAimBounds(out Bounds bounds)
+    {
+        return FieldAim.TryGetRendererBounds(transform, out bounds);
+    }
+
     private bool playerInside;
     private bool requesting;
     private bool subscribed;
+    private FieldAim aimHost;
     private Collider triggerCollider;
     private PlayerController playerController;
     private readonly FieldOutlineSet outlineSet = new FieldOutlineSet();
@@ -69,6 +99,7 @@ public class EvidencePickup : MonoBehaviour
     private void OnEnable()
     {
         TrySubscribe();
+        TryRegisterAim();
 
         // 부모가 다시 켜거나 구역을 재진입할 때 플레이어가 이미 안에 있으면 OnTriggerEnter 가 오지 않으므로 직접 판정한다
         playerInside = IsPlayerInsideTrigger();
@@ -77,8 +108,14 @@ public class EvidencePickup : MonoBehaviour
 
     private void OnDisable()
     {
+        // 점 에임 포커스였으면 FieldAim 이 안내를 내린다
+        UnregisterAim();
+
         // 내가 안내를 띄운 상태였을 때만 끈다 (공유 promptUI 를 다른 증거가 쓰고 있을 수 있다)
         if (playerInside) SetPromptVisible(false);
+        // 점 에임 경로에서는 SetPromptVisible 이 손대지 않으므로 내 안내만 직접 내린다 (주인일 때만 숨는다)
+        HideOwnPrompt();
+
         playerInside = false;
         outlineSet.SetVisible(false);
         Unsubscribe();
@@ -102,10 +139,16 @@ public class EvidencePickup : MonoBehaviour
     {
         // EvidenceState 가 나중에 깨어난 경우를 위한 지연 구독
         if (!subscribed) TrySubscribe();
+        // FieldAim 이 나중에 깨어난 경우를 위한 지연 등록
+        if (aimHost == null) TryRegisterAim();
 
         UpdateHighlight();
 
         if (!playerInside || requesting || !Input.GetKeyDown(KeyCode.E)) return;
+
+        // 점 에임이 있으면 점이 이 증거를 가리킬 때만 받는다 (Field_Aim.md 5-1). 없으면 트리거만 (폴백)
+        FieldAim aim = FieldAim.Instance;
+        if (aim != null && !aim.IsFocused(this)) return;
 
         EvidenceState state = EvidenceState.Instance;
         if (state == null || !state.IsReady)
@@ -164,6 +207,27 @@ public class EvidencePickup : MonoBehaviour
     private void HandleStateChanged()
     {
         ApplyAcquiredState();
+    }
+
+    // ---------------------------------------------------------------
+    // FieldAim 연동 (Field_Aim.md 3장) — Instance 가 늦게 깨어나면 Update 에서 다시 시도한다 (TrySubscribe 와 같은 방식)
+    // ---------------------------------------------------------------
+
+    private void TryRegisterAim()
+    {
+        if (aimHost != null || FieldAim.Instance == null) return;
+
+        aimHost = FieldAim.Instance;
+        aimHost.Register(this);
+
+        // 등록 전에 트리거 경로로 띄운 안내가 있으면 내린다. 이제부터 띄우고 끄는 것은 FieldAim 이다
+        HideOwnPrompt();
+    }
+
+    private void UnregisterAim()
+    {
+        if (aimHost != null) aimHost.Unregister(this);
+        aimHost = null;
     }
 
     // 획득 여부에 맞춰 안내·표시를 맞춘다. 준비 전(IsReady=false)에는 판단하지 않는다.
@@ -228,17 +292,28 @@ public class EvidencePickup : MonoBehaviour
 
     // 안내는 공용 창구(FieldPrompt)를 거친다. 주인 추적 덕에 트리거가 겹쳐도 서로의 안내를 지우지 않는다.
     // FieldPrompt 가 없는 씬(모의본 Field_Mock 등)에서는 지금까지처럼 promptUI 를 직접 켜고 끈다 (Field_Interaction.md 6-3).
+    // FieldAim 이 있으면 띄우고 끄는 것은 FieldAim 몫이라 손대지 않는다 (Field_Aim.md 5-1). 여기서 끄면 FieldAim 이
+    // 같은 포커스를 들고 있는 동안 다시 띄우지 않는다. 이탈·획득은 AimEligible 이 false 가 되어 FieldAim 이 내리고, 비활성은 OnDisable 이 내린다.
     private void SetPromptVisible(bool visible)
     {
+        if (FieldAim.Instance != null) return;
+
         FieldPrompt prompt = FieldPrompt.Instance;
         if (prompt != null)
         {
-            if (visible) prompt.Show(this, promptText);
+            if (visible) prompt.Show(this, AimPromptText);
             else prompt.Hide(this);
             return;
         }
 
         if (promptUI != null) promptUI.SetActive(visible);
+    }
+
+    // 내가 주인인 안내만 내린다. 다른 주인이 띄운 안내는 FieldPrompt 가 건드리지 않는다
+    private void HideOwnPrompt()
+    {
+        FieldPrompt prompt = FieldPrompt.Instance;
+        if (prompt != null) prompt.Hide(this);
     }
 
     private Transform ResolvePlayer()

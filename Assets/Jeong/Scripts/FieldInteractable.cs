@@ -29,6 +29,17 @@ public class FieldOutlineSet
     public int Count => outlines.Count;
 
     /// <summary>
+    /// 이 묶음이 만든 윤곽선 자식인지. 점 에임 경계에서 뺀다 (Field_Aim.md 4장).
+    /// 런타임 생성물(DontSave)만 이름을 비교하므로 보통 렌더러에는 문자열 할당이 없다.
+    /// </summary>
+    public static bool IsOutline(GameObject candidate)
+    {
+        return candidate != null
+            && (candidate.hideFlags & HideFlags.DontSave) != 0
+            && candidate.name == ChildName;
+    }
+
+    /// <summary>
     /// root 아래의 MeshRenderer 마다 윤곽선 자식을 만든다. 처음에는 모두 꺼 둔다.
     /// material 이 null 이면 아무 것도 만들지 않고 조용히 돌아간다 (수동 확인 18번).
     /// SkinnedMeshRenderer 는 MeshRenderer 를 상속하지 않으므로 애초에 걸리지 않는다.
@@ -100,11 +111,13 @@ public class FieldOutlineSet
 /// 숨긴 증거는 EvidencePickup 오브젝트를 꺼 두면 되고, 켜지는 순간 EvidencePickup.OnEnable 이
 /// 플레이어 위치를 다시 판정하므로 여기서 따로 해 줄 일이 없다.
 /// 열린 상태는 저장하지 않는다. 씬을 다시 불러오면 닫힌 상태로 돌아간다.
+/// 현장에 FieldAim 이 있으면 트리거 안 + 점이 가리킬 때만 안내가 뜨고 E 를 받는다 (Docs/Specs/Field_Aim.md 5-1).
+/// FieldAim 이 없으면 지금처럼 트리거만으로 동작한다 (폴백).
 /// </summary>
-public class FieldInteractable : MonoBehaviour
+public class FieldInteractable : MonoBehaviour, IFieldAimTarget
 {
     [Header("안내")]
-    [Tooltip("안내 문구. FieldPrompt 가 키 안내를 앞에 붙인다. 예: \"서랍 열기\", \"액자 뒤를 본다\"")]
+    [Tooltip("안내 문구. FieldPrompt 가 서식(기본 \"{0} [E]\")으로 키 안내를 뒤에 붙인다. 예: \"서랍 열기\", \"액자 뒤를 본다\"")]
     [SerializeField] private string promptText = "조사하기";
 
     [Tooltip("열린 뒤 띄울 문구. 비어 있으면 안내를 숨긴다")]
@@ -148,8 +161,30 @@ public class FieldInteractable : MonoBehaviour
     [Tooltip("FieldOutline 머티리얼. 비면 Resources/FieldOutline 을 찾는다. 둘 다 없으면 윤곽선만 없고 나머지는 정상 동작한다")]
     [SerializeField] private Material outlineMaterial;
 
+    // ---------------------------------------------------------------
+    // 점 에임 대상 (Field_Aim.md 4장)
+    // ---------------------------------------------------------------
+
+    /// <summary>가구다. 증거가 함께 맞으면 점 에임은 증거를 고른다</summary>
+    public bool IsEvidence => false;
+
+    /// <summary>트리거 안 + 지금 문구가 비어 있지 않음 — 지금 "안내를 띄울 조건" 그대로</summary>
+    public bool AimEligible => playerInside && isActiveAndEnabled && !string.IsNullOrEmpty(CurrentPromptText);
+
+    /// <summary>지금 띄울 문구. 열기 전 promptText, openOnce 로 열린 뒤 promptAfterOpen</summary>
+    public string AimPromptText => CurrentPromptText;
+
+    /// <summary>자기와 자식의 켜진 렌더러 경계 (윤곽선 자식 제외)</summary>
+    public bool TryGetAimBounds(out Bounds bounds)
+    {
+        return FieldAim.TryGetRendererBounds(transform, out bounds);
+    }
+
+    private string CurrentPromptText => (opened && openOnce) ? promptAfterOpen : promptText;
+
     private bool playerInside;
     private bool opened;
+    private FieldAim aimHost;
     private Collider triggerCollider;
     private AudioSource audioSource;
     private PlayerController playerController;
@@ -177,6 +212,8 @@ public class FieldInteractable : MonoBehaviour
 
     private void OnEnable()
     {
+        TryRegisterAim();
+
         // 부모가 다시 켜거나 구역을 재진입할 때 플레이어가 이미 안에 있으면 OnTriggerEnter 가 오지 않으므로 직접 판정한다
         playerInside = IsPlayerInsideTrigger();
         RefreshPrompt();
@@ -184,6 +221,9 @@ public class FieldInteractable : MonoBehaviour
 
     private void OnDisable()
     {
+        // 점 에임 포커스였으면 FieldAim 이 안내를 내린다
+        UnregisterAim();
+
         if (motionRoutine != null)
         {
             StopCoroutine(motionRoutine);
@@ -215,11 +255,18 @@ public class FieldInteractable : MonoBehaviour
 
     private void Update()
     {
+        // FieldAim 이 나중에 깨어난 경우를 위한 지연 등록 (EvidencePickup.TrySubscribe 와 같은 방식)
+        if (aimHost == null) TryRegisterAim();
+
         UpdateHighlight();
 
         if (!playerInside) return;
         if (opened && openOnce) return;
         if (!Input.GetKeyDown(KeyCode.E)) return;
+
+        // 점 에임이 있으면 점이 이 가구를 가리킬 때만 받는다 (Field_Aim.md 5-1). 없으면 트리거만 (폴백)
+        FieldAim aim = FieldAim.Instance;
+        if (aim != null && !aim.IsFocused(this)) return;
 
         // UI·연출로 조작이 막혀 있으면 무시 (EvidencePickup 과 같은 규칙)
         PlayerController controller = ResolvePlayerController();
@@ -363,8 +410,12 @@ public class FieldInteractable : MonoBehaviour
     // ---------------------------------------------------------------
 
     // 지금 상태에 맞는 문구를 띄우거나 숨긴다. FieldPrompt 가 없는 씬에서는 아무 일도 하지 않는다.
+    // FieldAim 이 있으면 띄우고 끄는 것은 FieldAim 몫이라 손대지 않는다 (Field_Aim.md 5-1). 여기서 끄면 FieldAim 이
+    // 같은 포커스를 들고 있는 동안 다시 띄우지 않는다. 이탈·열기는 AimEligible·AimPromptText 가 바뀌어 FieldAim 이 맞추고, 비활성은 OnDisable 이 내린다.
     private void RefreshPrompt()
     {
+        if (FieldAim.Instance != null) return;
+
         FieldPrompt prompt = FieldPrompt.Instance;
         if (prompt == null) return;
 
@@ -374,9 +425,28 @@ public class FieldInteractable : MonoBehaviour
             return;
         }
 
-        string text = (opened && openOnce) ? promptAfterOpen : promptText;
+        string text = CurrentPromptText;
         if (string.IsNullOrEmpty(text)) prompt.Hide(this);
         else prompt.Show(this, text);
+    }
+
+    // FieldAim 에 등록한다. Instance 가 늦게 깨어나면 Update 에서 다시 시도한다
+    private void TryRegisterAim()
+    {
+        if (aimHost != null || FieldAim.Instance == null) return;
+
+        aimHost = FieldAim.Instance;
+        aimHost.Register(this);
+
+        // 등록 전에 트리거 경로로 띄운 안내가 있으면 내린다. 이제부터 띄우고 끄는 것은 FieldAim 이다
+        FieldPrompt prompt = FieldPrompt.Instance;
+        if (prompt != null) prompt.Hide(this);
+    }
+
+    private void UnregisterAim()
+    {
+        if (aimHost != null) aimHost.Unregister(this);
+        aimHost = null;
     }
 
     private Transform ResolvePlayer()
