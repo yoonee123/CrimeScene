@@ -10,13 +10,22 @@ public class ChatManager : MonoBehaviour
     [Header("UI 연결")]
     public GameObject playerMessagePrefab;  // 수사관 말풍선 프리팹
     public GameObject aiMessagePrefab;      // 박미녀 말풍선 프리팹
+    [Tooltip("선택: 시스템 알림 말풍선(가운데·작은 회색 글, 초상화 없음). 비어 있으면 aiMessagePrefab 을 쓴다")]
+    public GameObject systemMessagePrefab;
     public Transform content;
     public TMP_InputField inputField;       // 유저 텍스트 입력창
     public ScrollRect scrollRect;           //최하단 스크롤로 자동
 
     // 🟢 [신규 추가] 아이템 첨부 상태 표시용 UI (선택사항 - 인스펙터에서 연결)
     [Header("아이템 첨부 연동")]
-    public TextMeshProUGUI attachedItemText; // 예: "첨부된 물증: 소화기" 표시용 텍스트
+    public TextMeshProUGUI attachedItemText; // 예: "증거: 소화기" 표시용 텍스트 (증거 칩)
+
+    // 메신저형 머리줄 (Docs/Specs/Chat_UI_Messenger.md 4-4). 모두 선택. 비어 있으면 아무것도 하지 않는다
+    [Header("머리줄")]
+    public Image headerAvatar;
+    public TMP_Text headerName;
+    [Tooltip("\"{라운드}라운드 · 남은 질문 {n}\"")]
+    public TMP_Text headerSub;
 
     [Header("용의자 연동")]
     // 초기 바인딩 용도로만 쓴다. 비어 있으면 아무것도 하지 않는다 (씬 탐색 폴백 없음).
@@ -31,6 +40,10 @@ public class ChatManager : MonoBehaviour
     private const string ChatEndpoint = "/api/chat";
     private const string ResetTensionEndpoint = "/api/reset-tension";
     private const string StartSessionEndpoint = "/api/interrogation/start";
+    private const string SuspectsEndpoint = "/api/suspects";
+
+    // Resources 아래 초상화 폴더. <폴더>/<suspect_id> 로 찾는다 (수첩 SuspectNotebookTab 과 같은 경로)
+    private const string PortraitResourceFolder = "SuspectPortraits";
 
     // 서버가 초기화 시 되돌리는 긴장도 값 (Server/index.js /api/reset-tension 과 동일)
     private const int DefaultTension = 10;
@@ -105,6 +118,16 @@ public class ChatManager : MonoBehaviour
     // 시스템 안내 말풍선 (안내 영역이 없을 때 대체). 연속 안내가 쌓이지 않게 하나를 다시 쓴다
     private GameObject systemNoticeBubble;
 
+    // suspect_id → 초상화. 없는 것도 null 로 넣어 두어 Resources.Load 를 반복하지 않는다
+    private readonly Dictionary<string, Sprite> portraitCache = new Dictionary<string, Sprite>();
+
+    // suspect_id → 표시 이름. GET /api/suspects 의 name (용의자 선택 창·수첩 용의자 탭과 같은 출처). 머리줄 이름칸이 있을 때만 받는다
+    private readonly Dictionary<string, string> suspectNames = new Dictionary<string, string>();
+    private Coroutine fetchNamesRoutine;
+
+    // 증거 칩 버튼. attachedItemText 자신이나 바로 위 부모의 Button. 없으면 null (옛 화면)
+    private Button attachedItemChip;
+
     // ---------------------------------------------------------------
     // 로컬 대화 기록 (세션 내 메모리에만 보관. 씬 재시작 시 유지하지 않음)
     // ---------------------------------------------------------------
@@ -161,6 +184,8 @@ public class ChatManager : MonoBehaviour
         ApplyInputLock(false, "");
         EnsureInterrogationUI();
         if (interrogationUI != null) interrogationUI.UpdateSessionInfo(questionsLeft, evidenceLeft);
+        RefreshHeader();
+        FetchSuspectNamesIfNeeded();
 
         Debug.Log($"<color=cyan>[ChatManager]</color> 용의자 전환: {previousId} -> {currentSuspectId} (복원된 기록 {GetHistoryCount(currentSuspectId)}건)");
     }
@@ -292,6 +317,21 @@ public class ChatManager : MonoBehaviour
         public int questions_left;
     }
 
+    // 용의자 목록 (GET /api/suspects). 머리줄 표시 이름만 쓴다
+    [System.Serializable]
+    private class SuspectNameRow
+    {
+        public string suspect_id;
+        public string name;
+    }
+
+    [System.Serializable]
+    private class SuspectNamesResponse
+    {
+        public bool success;
+        public List<SuspectNameRow> suspects;
+    }
+
     private void Awake()
     {
         // 인스펙터에 초기 바인딩 대상이 있을 때만 바인딩한다. 씬에서 임의의 SuspectEntrance 를 찾지 않는다.
@@ -300,8 +340,21 @@ public class ChatManager : MonoBehaviour
             BindSuspect(suspectEntrance);
         }
 
+        WireAttachedItemChip();
         ClearSelectedItem(); // 초기화
         if (interrogationUI == null) interrogationUI = FindObjectOfType<Inter_UI>();
+    }
+
+    private void Start()
+    {
+        RefreshHeader();
+        FetchSuspectNamesIfNeeded();
+    }
+
+    private void OnDisable()
+    {
+        // 꺼지면 코루틴이 멈추므로 핸들을 지워 다음에 다시 받을 수 있게 한다
+        fetchNamesRoutine = null;
     }
 
     // 감정 애니메이션을 적용할 용의자를 지정한다. null 이면 바인딩 해제.
@@ -435,8 +488,9 @@ public class ChatManager : MonoBehaviour
         if (attachedItemText != null)
         {
             attachedItemText.gameObject.SetActive(true);
-            attachedItemText.text = $"[첨부된 물증: {itemName}]";
+            attachedItemText.text = $"증거: {itemName}";
         }
+        SetAttachedItemChipVisible(true);
 
         Debug.Log($"<color=cyan>[아이템 첨부]</color> {itemName} (ID: {itemId}) 선택됨");
     }
@@ -453,6 +507,29 @@ public class ChatManager : MonoBehaviour
             attachedItemText.text = "";
             attachedItemText.gameObject.SetActive(false);
         }
+        SetAttachedItemChipVisible(false);
+    }
+
+    // 증거 칩: attachedItemText 자신이나 바로 위 부모에 Button 이 있으면 누를 때 첨부를 푼다 (명세 4-5).
+    // 더 위로는 찾지 않는다 — 옛 화면(부모 NoticeBox 에 Button 없음)에서 상관없는 버튼에 붙지 않게
+    private void WireAttachedItemChip()
+    {
+        if (attachedItemChip != null || attachedItemText == null) return;
+
+        attachedItemChip = attachedItemText.GetComponent<Button>();
+        if (attachedItemChip == null && attachedItemText.transform.parent != null)
+        {
+            attachedItemChip = attachedItemText.transform.parent.GetComponent<Button>();
+        }
+        if (attachedItemChip != null) attachedItemChip.onClick.AddListener(ClearSelectedItem);
+    }
+
+    // 칩 버튼이 문구의 부모이면 문구와 함께 켜고 끈다 — 첨부가 없을 때 빈 알약이 남지 않게.
+    // 문구 자신이 버튼이면 위에서 문구와 함께 이미 켜고 껐다
+    private void SetAttachedItemChipVisible(bool visible)
+    {
+        if (attachedItemChip == null || attachedItemText == null || attachedItemChip.gameObject == attachedItemText.gameObject) return;
+        if (attachedItemChip.gameObject.activeSelf != visible) attachedItemChip.gameObject.SetActive(visible);
     }
 
     // 🌐 [2] 서버 통신 처리 메인 코루틴 (공통 처리)
@@ -466,7 +543,7 @@ public class ChatManager : MonoBehaviour
         GameObject bubble = null;
         if (payload.suspect_id == currentSuspectId)
         {
-            bubble = CreateMessage(aiMessagePrefab, "음. . .");
+            bubble = CreateMessage(aiMessagePrefab, "음. . .", LoadPortrait(payload.suspect_id));
             pendingBubble = bubble;
         }
 
@@ -873,7 +950,7 @@ public class ChatManager : MonoBehaviour
             UpdateBubbleText(systemNoticeBubble, message);
             return;
         }
-        systemNoticeBubble = CreateMessage(aiMessagePrefab, message);
+        systemNoticeBubble = CreateMessage(systemMessagePrefab != null ? systemMessagePrefab : aiMessagePrefab, message);
     }
 
     // 4xx 본문을 ApiErrorResponse 로 해석한다. 해석하지 못하면 null.
@@ -904,6 +981,95 @@ public class ChatManager : MonoBehaviour
 
         EnsureInterrogationUI();
         if (interrogationUI != null) interrogationUI.UpdateSessionInfo(questionsLeft, evidenceLeft);
+        RefreshHeader();
+    }
+
+    // ---------------------------------------------------------------
+    // 머리줄 (Docs/Specs/Chat_UI_Messenger.md 4-4)
+    // ---------------------------------------------------------------
+
+    // 지금 용의자의 초상화·이름과 "{라운드}라운드 · 남은 질문 {n}". 비어 있는 필드는 건너뛴다.
+    // 처음 고른 용의자가 기본값(currentSuspectId)과 같으면 SetCurrentSuspect 가 일찍 돌아오므로 ApplySessionCounters 에서도 부른다
+    private void RefreshHeader()
+    {
+        if (headerAvatar != null)
+        {
+            Sprite portrait = LoadPortrait(currentSuspectId);
+            if (portrait != null) headerAvatar.sprite = portrait;
+            headerAvatar.enabled = portrait != null;
+        }
+
+        if (headerName != null) headerName.text = DisplayNameOf(currentSuspectId);
+        if (headerSub != null) headerSub.text = HeaderSubText();
+    }
+
+    // 라운드는 RoundState, 남은 질문은 서버가 준 값(questionsLeft). 모르는 쪽은 빼고 쓴다
+    private string HeaderSubText()
+    {
+        RoundState round = RoundState.Instance;
+        string roundPart = round != null ? $"{round.Round}라운드" : "";
+        string questionPart = questionsLeft >= 0 ? $"남은 질문 {questionsLeft}" : "";
+
+        if (roundPart.Length > 0 && questionPart.Length > 0) return roundPart + " · " + questionPart;
+        return roundPart + questionPart;
+    }
+
+    // 표시 이름. 서버 목록을 아직 못 받았거나 목록에 없으면 suspect_id 를 임시로 쓴다 (명세 4-4)
+    private string DisplayNameOf(string suspectId)
+    {
+        if (string.IsNullOrEmpty(suspectId)) return "";
+        return suspectNames.TryGetValue(suspectId, out string displayName) && !string.IsNullOrEmpty(displayName) ? displayName : suspectId;
+    }
+
+    // 머리줄 이름칸이 있고 이름을 아직 못 받았을 때만 한 번 받는다. 실패하면 다음 용의자 전환 때 다시 시도한다
+    private void FetchSuspectNamesIfNeeded()
+    {
+        if (headerName == null || suspectNames.Count > 0 || fetchNamesRoutine != null || !isActiveAndEnabled) return;
+        fetchNamesRoutine = StartCoroutine(FetchSuspectNamesRoutine());
+    }
+
+    private IEnumerator FetchSuspectNamesRoutine()
+    {
+        string url = serverBaseUrl.TrimEnd('/') + SuspectsEndpoint;
+        using (UnityWebRequest request = UnityWebRequest.Get(url))
+        {
+            request.timeout = 10;
+            yield return request.SendWebRequest();
+
+            if (request.result == UnityWebRequest.Result.Success)
+            {
+                SuspectNamesResponse data = null;
+                try { data = JsonUtility.FromJson<SuspectNamesResponse>(request.downloadHandler.text); }
+                catch (System.Exception e) { Debug.LogWarning($"[ChatManager] 용의자 목록 해석 실패: {e.Message}"); }
+
+                if (data != null && data.success && data.suspects != null)
+                {
+                    foreach (SuspectNameRow row in data.suspects)
+                    {
+                        if (row != null && !string.IsNullOrEmpty(row.suspect_id)) suspectNames[row.suspect_id] = row.name;
+                    }
+                }
+            }
+            else
+            {
+                Debug.LogWarning($"[ChatManager] 용의자 이름 조회 실패 (머리줄은 suspect_id 로 표시): {request.error}");
+            }
+        }
+
+        fetchNamesRoutine = null;
+        RefreshHeader();
+    }
+
+    // 용의자 초상화. 용의자별로 한 번만 읽는다 (수첩 SuspectNotebookTab 과 같은 경로·같은 방식)
+    private Sprite LoadPortrait(string suspectId)
+    {
+        if (string.IsNullOrEmpty(suspectId)) return null;
+        if (portraitCache.TryGetValue(suspectId, out Sprite cached)) return cached;
+
+        Sprite sprite = Resources.Load<Sprite>($"{PortraitResourceFolder}/{suspectId}");
+        if (sprite == null) Debug.Log($"[ChatManager] 초상화 없음: Resources/{PortraitResourceFolder}/{suspectId}. 초상화 동그라미를 숨깁니다.");
+        portraitCache[suspectId] = sprite;
+        return sprite;
     }
 
     // 입력 잠금을 Inter_UI 와 함께 갱신한다.
@@ -1132,10 +1298,19 @@ public class ChatManager : MonoBehaviour
     }
 
     // 📝 [5] 말풍선 텍스트 변경 헬퍼 함수
+    // 프리팹 루트에 ChatBubble 이 있으면 그것으로 본문만 바꾸고(폭도 다시 맞춘다), 없으면 옛 프리팹처럼 첫 글자칸에 넣는다
     private void UpdateBubbleText(GameObject bubble, string text)
     {
         if (bubble != null)
         {
+            ChatBubble chatBubble = bubble.GetComponent<ChatBubble>();
+            if (chatBubble != null)
+            {
+                chatBubble.SetText(text);
+                AutoScrollToBottom();
+                return;
+            }
+
             TextMeshProUGUI tmp = bubble.GetComponentInChildren<TextMeshProUGUI>();
             if (tmp != null)
             {
@@ -1146,6 +1321,7 @@ public class ChatManager : MonoBehaviour
     }
 
     // 대기 말풍선이 살아 있으면 갱신하고, 전환으로 파괴됐거나 만들지 않았으면 새로 만든다.
+    // 부르는 곳은 모두 지금 용의자의 화면일 때만 부르므로 지금 용의자의 초상화를 붙인다
     private void ShowOrUpdateAiBubble(GameObject bubble, string text)
     {
         if (bubble != null)
@@ -1154,20 +1330,29 @@ public class ChatManager : MonoBehaviour
         }
         else
         {
-            CreateMessage(aiMessagePrefab, text);
+            CreateMessage(aiMessagePrefab, text, LoadPortrait(currentSuspectId));
         }
     }
 
     // 📝 [6] 말풍선 생성 헬퍼 함수
-    private GameObject CreateMessage(GameObject prefab, string message)
+    // 프리팹 루트에 ChatBubble 이 있으면 그것으로 글·초상화를 넣는다 (명세 4-1). 없으면 옛 프리팹처럼 첫 글자칸에 넣는다
+    private GameObject CreateMessage(GameObject prefab, string message, Sprite avatarSprite = null)
     {
         if (prefab == null || content == null) return null;
 
         GameObject newMessage = Instantiate(prefab, content);
-        TextMeshProUGUI tmp = newMessage.GetComponentInChildren<TextMeshProUGUI>();
-        if (tmp != null)
+        ChatBubble chatBubble = newMessage.GetComponent<ChatBubble>();
+        if (chatBubble != null)
         {
-            tmp.text = message;
+            chatBubble.Set(message, avatarSprite);
+        }
+        else
+        {
+            TextMeshProUGUI tmp = newMessage.GetComponentInChildren<TextMeshProUGUI>();
+            if (tmp != null)
+            {
+                tmp.text = message;
+            }
         }
         AutoScrollToBottom();
 
@@ -1194,10 +1379,12 @@ public class ChatManager : MonoBehaviour
         List<ChatHistoryEntry> history;
         if (!historyBySuspect.TryGetValue(suspectId, out history)) return;
 
+        Sprite portrait = LoadPortrait(suspectId);
         for (int i = 0; i < history.Count; i++)
         {
             ChatHistoryEntry entry = history[i];
-            CreateMessage(entry.isPlayer ? playerMessagePrefab : aiMessagePrefab, entry.text);
+            if (entry.isPlayer) CreateMessage(playerMessagePrefab, entry.text);
+            else CreateMessage(aiMessagePrefab, entry.text, portrait);
         }
     }
 
