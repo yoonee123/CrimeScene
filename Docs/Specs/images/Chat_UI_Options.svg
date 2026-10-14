@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1010" width="1800" height="1010" font-family="Pretendard, 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+  <defs>
+    <linearGradient id="navy" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#143049"/>
+      <stop offset="100%" stop-color="#0e2336"/>
+    </linearGradient>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="120%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <rect width="1800" height="1010" fill="#0a0d12"/>
+  <text x="40" y="50" font-size="28" font-weight="800" fill="#f1f5f9">심문 대화창 대체안 — 바탕(푸르스름한 남색)은 그대로, 말풍선·입력창만 바꾼다</text>
+  <text x="40" y="78" font-size="16" fill="#94a3b8">같은 대화(한미녀, 1라운드)로 그렸다. 지금 화면: 빛나는 사각 테두리 말풍선, 화자 이름 없음, 입력창 "Enter text..."</text>
+
+  <!-- ===================== A. 기록형 ===================== -->
+  <text x="40" y="104" font-size="20" font-weight="800" fill="#7dd3fc">A. 기록형 — 말풍선 없이 화자 이름 + 글</text>
+  <rect x="40" y="114" width="540" height="866" rx="10" fill="url(#navy)" stroke="#2a4a66" stroke-width="2"/>
+  <text x="64" y="154" font-size="22" font-weight="800" fill="#e6f0f7">심문 기록</text>
+  <text x="556" y="154" font-size="15" fill="#8fb3cc" text-anchor="end">한미녀 · 1라운드</text>
+  <line x1="56" y1="170" x2="564" y2="170" stroke="#2c5675" stroke-width="2"/>
+
+  <text x="64" y="204" font-size="14" font-weight="800" fill="#67c6ee">수사관</text>
+  <text x="64" y="232" font-size="19" fill="#dbe7f0">박혜리 씨와는 어떤 사이였죠? 왕관을</text>
+  <text x="64" y="258" font-size="19" fill="#dbe7f0">두고 다툰 적이 있다던데요.</text>
+  <line x1="64" y1="282" x2="556" y2="282" stroke="#1f3a52"/>
+
+  <text x="64" y="310" font-size="14" font-weight="800" fill="#f2b46d">한미녀</text>
+  <text x="64" y="338" font-size="19" fill="#f1ebe2">경쟁자이기 전에 서로를 응원하던 동료</text>
+  <text x="64" y="364" font-size="19" fill="#f1ebe2">였어요. 오해를 하시는 것 같은데, 저희</text>
+  <text x="64" y="390" font-size="19" fill="#f1ebe2">사이는 아주 좋았답니다.</text>
+  <line x1="64" y1="414" x2="556" y2="414" stroke="#1f3a52"/>
+
+  <text x="64" y="442" font-size="14" font-weight="800" fill="#67c6ee">수사관</text>
+  <text x="64" y="470" font-size="19" fill="#dbe7f0">18시 30분 이후 무대 뒤에서 박혜리 씨와</text>
+  <text x="64" y="496" font-size="19" fill="#dbe7f0">단둘이 있는 걸 본 사람이 있습니다.</text>
+  <text x="64" y="522" font-size="19" fill="#dbe7f0">거짓말하시는 거죠?</text>
+  <line x1="64" y1="546" x2="556" y2="546" stroke="#1f3a52"/>
+
+  <text x="64" y="574" font-size="14" font-weight="800" fill="#f2b46d">한미녀</text>
+  <text x="64" y="602" font-size="19" fill="#f1ebe2">어머, 누군가 잘못 보셨나 봐요. 저는</text>
+  <text x="64" y="628" font-size="19" fill="#f1ebe2">줄곧 스태프들과 함께 있었는걸요? 혹시</text>
+  <text x="64" y="654" font-size="19" fill="#f1ebe2">제 미모를 질투해서 그런 헛소문을</text>
+  <text x="64" y="680" font-size="19" fill="#f1ebe2">퍼뜨리는 건가요?</text>
+
+  <line x1="56" y1="852" x2="564" y2="852" stroke="#2c5675" stroke-width="2"/>
+  <text x="64" y="910" font-size="28" font-weight="800" fill="#67c6ee">›</text>
+  <text x="90" y="906" font-size="19" fill="#6b8aa3">질문을 입력하세요</text>
+  <line x1="88" y1="920" x2="452" y2="920" stroke="#67c6ee" stroke-width="2"/>
+  <rect x="468" y="882" width="88" height="42" rx="6" fill="none" stroke="#67c6ee" stroke-width="2"/>
+  <text x="512" y="910" font-size="18" font-weight="800" fill="#bfe9fb" text-anchor="middle">전송</text>
+  <text x="64" y="956" font-size="14" fill="#6b8aa3">Enter 로 전송 · 남은 질문 6</text>
+
+  <!-- ===================== B. 메신저형 ===================== -->
+  <text x="630" y="104" font-size="20" font-weight="800" fill="#7dd3fc">B. 메신저형 — 둥근 말풍선, 내 질문은 오른쪽</text>
+  <rect x="630" y="114" width="540" height="866" rx="10" fill="url(#navy)" stroke="#2a4a66" stroke-width="2"/>
+  <circle cx="672" cy="150" r="21" fill="#2c4f6b" stroke="#4a7a9c" stroke-width="2"/>
+  <text x="672" y="157" font-size="17" font-weight="800" fill="#e6f0f7" text-anchor="middle">한</text>
+  <text x="704" y="146" font-size="20" font-weight="800" fill="#e6f0f7">한미녀</text>
+  <text x="704" y="168" font-size="14" fill="#8fb3cc">1라운드 · 남은 질문 6</text>
+  <line x1="646" y1="188" x2="1154" y2="188" stroke="#2c5675" stroke-width="2"/>
+
+  <rect x="818" y="208" width="336" height="76" rx="18" fill="#2a7193"/>
+  <text x="838" y="240" font-size="18" fill="#ffffff">박혜리 씨와는 어떤 사이였죠?</text>
+  <text x="838" y="266" font-size="18" fill="#ffffff">왕관을 두고 다툰 적이 있다던데요.</text>
+
+  <circle cx="664" cy="316" r="14" fill="#2c4f6b" stroke="#4a7a9c"/>
+  <rect x="686" y="300" width="372" height="104" rx="18" fill="#1b3a54" stroke="#2e5877" stroke-width="1.5"/>
+  <text x="706" y="332" font-size="18" fill="#e7eef4">경쟁자이기 전에 서로를 응원하던</text>
+  <text x="706" y="358" font-size="18" fill="#e7eef4">동료였어요. 오해를 하시는 것 같은데,</text>
+  <text x="706" y="384" font-size="18" fill="#e7eef4">저희 사이는 아주 좋았답니다.</text>
+
+  <rect x="784" y="422" width="370" height="104" rx="18" fill="#2a7193"/>
+  <text x="804" y="454" font-size="18" fill="#ffffff">18시 30분 이후 무대 뒤에서 박혜리</text>
+  <text x="804" y="480" font-size="18" fill="#ffffff">씨와 단둘이 있는 걸 본 사람이</text>
+  <text x="804" y="506" font-size="18" fill="#ffffff">있습니다. 거짓말하시는 거죠?</text>
+
+  <circle cx="664" cy="560" r="14" fill="#2c4f6b" stroke="#4a7a9c"/>
+  <rect x="686" y="544" width="372" height="130" rx="18" fill="#1b3a54" stroke="#2e5877" stroke-width="1.5"/>
+  <text x="706" y="576" font-size="18" fill="#e7eef4">어머, 누군가 잘못 보셨나 봐요. 저는</text>
+  <text x="706" y="602" font-size="18" fill="#e7eef4">줄곧 스태프들과 함께 있었는걸요?</text>
+  <text x="706" y="628" font-size="18" fill="#e7eef4">혹시 제 미모를 질투해서 그런</text>
+  <text x="706" y="654" font-size="18" fill="#e7eef4">헛소문을 퍼뜨리는 건가요?</text>
+
+  <rect x="650" y="884" width="62" height="44" rx="22" fill="#183449" stroke="#2e5877" stroke-width="1.5"/>
+  <text x="681" y="912" font-size="15" font-weight="800" fill="#9cc8e0" text-anchor="middle">증거</text>
+  <rect x="722" y="882" width="370" height="48" rx="24" fill="#0c1d2c" stroke="#2e5877" stroke-width="1.5"/>
+  <text x="744" y="912" font-size="18" fill="#6b8aa3">질문을 입력하세요…</text>
+  <circle cx="1128" cy="906" r="25" fill="#2a9bc7"/>
+  <path d="M1117 906 h18 m-7 -8 l8 8 l-8 8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="650" y="958" font-size="14" fill="#6b8aa3">증거 칩을 누르면 아이템 선택창이 열린다(지금 기능 그대로 버튼만 옮김)</text>
+
+  <!-- ===================== C. 진술서 카드형 ===================== -->
+  <text x="1220" y="104" font-size="20" font-weight="800" fill="#7dd3fc">C. 진술서 카드형 — 답은 종이 카드, 질문은 한 줄 띠</text>
+  <rect x="1220" y="114" width="540" height="866" rx="10" fill="url(#navy)" stroke="#2a4a66" stroke-width="2"/>
+  <text x="1244" y="154" font-size="22" font-weight="800" fill="#e6f0f7">진술 기록 · 한미녀</text>
+  <text x="1736" y="154" font-size="15" fill="#8fb3cc" text-anchor="end">Q 2 / 8</text>
+  <line x1="1236" y1="170" x2="1744" y2="170" stroke="#2c5675" stroke-width="2"/>
+
+  <rect x="1244" y="188" width="492" height="62" rx="4" fill="#132c42"/>
+  <rect x="1244" y="188" width="4" height="62" fill="#67c6ee"/>
+  <text x="1260" y="214" font-size="17" font-weight="800" fill="#67c6ee">Q.</text>
+  <text x="1290" y="214" font-size="17" fill="#cfe3ef">박혜리 씨와는 어떤 사이였죠? 왕관을 두고</text>
+  <text x="1290" y="238" font-size="17" fill="#cfe3ef">다툰 적이 있다던데요.</text>
+
+  <rect x="1256" y="266" width="468" height="120" rx="3" fill="#ece6d8" filter="url(#shadow)"/>
+  <rect x="1470" y="258" width="44" height="14" rx="3" fill="#9aa4ad"/>
+  <text x="1276" y="302" font-size="18" fill="#2b2b2b">경쟁자이기 전에 서로를 응원하던 동료였어요.</text>
+  <text x="1276" y="328" font-size="18" fill="#2b2b2b">오해를 하시는 것 같은데, 저희 사이는</text>
+  <text x="1276" y="354" font-size="18" fill="#2b2b2b">아주 좋았답니다.</text>
+  <text x="1704" y="376" font-size="14" fill="#7a5b3a" text-anchor="end">— 한미녀</text>
+  <g transform="rotate(-12 1612 346)">
+    <rect x="1581" y="332" width="62" height="28" rx="3" fill="none" stroke="#b4232a" stroke-width="2.5" opacity="0.8"/>
+    <text x="1612" y="353" font-size="16" font-weight="800" fill="#b4232a" text-anchor="middle" opacity="0.85">진술</text>
+  </g>
+
+  <rect x="1244" y="404" width="492" height="86" rx="4" fill="#132c42"/>
+  <rect x="1244" y="404" width="4" height="86" fill="#67c6ee"/>
+  <text x="1260" y="430" font-size="17" font-weight="800" fill="#67c6ee">Q.</text>
+  <text x="1290" y="430" font-size="17" fill="#cfe3ef">18시 30분 이후 무대 뒤에서 박혜리 씨와</text>
+  <text x="1290" y="454" font-size="17" fill="#cfe3ef">단둘이 있는 걸 본 사람이 있습니다.</text>
+  <text x="1290" y="478" font-size="17" fill="#cfe3ef">거짓말하시는 거죠?</text>
+
+  <rect x="1256" y="506" width="468" height="148" rx="3" fill="#ece6d8" filter="url(#shadow)"/>
+  <rect x="1470" y="498" width="44" height="14" rx="3" fill="#9aa4ad"/>
+  <text x="1276" y="542" font-size="18" fill="#2b2b2b">어머, 누군가 잘못 보셨나 봐요. 저는 줄곧</text>
+  <text x="1276" y="568" font-size="18" fill="#2b2b2b">스태프들과 함께 있었는걸요? 혹시 제 미모를</text>
+  <text x="1276" y="594" font-size="18" fill="#2b2b2b">질투해서 그런 헛소문을 퍼뜨리는 건가요?</text>
+  <text x="1704" y="642" font-size="14" fill="#7a5b3a" text-anchor="end">— 한미녀</text>
+
+  <text x="1244" y="872" font-size="14" fill="#8fb3cc">질문 작성</text>
+  <rect x="1244" y="882" width="380" height="50" rx="4" fill="#0c1d2c" stroke="#35617f" stroke-width="1.5"/>
+  <text x="1262" y="913" font-size="18" fill="#6b8aa3">질문을 입력하세요</text>
+  <rect x="1636" y="882" width="100" height="50" rx="4" fill="#ece6d8"/>
+  <text x="1686" y="913" font-size="17" font-weight="800" fill="#1d2b36" text-anchor="middle">질문하기</text>
+  <text x="1244" y="958" font-size="14" fill="#6b8aa3">남은 질문 6 · Enter 로 질문</text>
+</svg>
