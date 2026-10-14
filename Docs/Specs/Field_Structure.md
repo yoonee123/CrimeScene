@@ -85,7 +85,7 @@ jira: UNITY-235
 
 **그래서 북쪽 세 방이 복도 길이에 빈틈 없이 맞는다** (12 × 3 = 36). 남쪽 두 방(24 m)은 가운데 붙는다. 처음 안보다 오히려 깔끔하다.
 
-**문 통로는 0.95 × 2.3 m 다**(`W_6x_Door` 실측). 도면에 적었던 1.6 m 는 제안값이었고 모듈이 그보다 좁다. **1단계는 문짝 없이 문틀만 둔다** — `Door_Metal_Gray` 는 솔리드 콜라이더에 여는 스크립트가 없어 닫아 두면 길을 막는다. 문짝 여부는 틀이 다 선 뒤 정한다.
+**문 통로는 0.95 × 2.3 m 다**(`W_6x_Door` 실측). 도면에 적었던 1.6 m 는 제안값이었고 모듈이 그보다 좁다. **1단계는 문짝 없이 문틀만 둔다** — `Door_Metal_Gray` 는 솔리드 콜라이더에 여는 스크립트가 없어 닫아 두면 길을 막는다. 문짝 여부는 틀이 다 선 뒤 정한다. (2026-10-14 현장 후속 #470: 다섯 방 문 동쪽 옆에 방 이름 표지판 `Field/RoomSigns/Sign_room_*` — 복도 양 끝에서 읽히는 양면 판, 이름은 타이머와 같은 DB 기준, 콜라이더 없음. 복도 서쪽 끝 현장 출구 자리에는 보이는 문 `Field/FieldExitDoorVisual` — 사무실과 같은 `Door_1.fbx` 를 실척(배율 0.722)으로 서쪽 벽에 붙이고 문 위에 `심문실` 표지, 콜라이더 없음. 출구 동작은 `FieldFlow/FieldExitDoor` 그대로)
 
 **천장은 `Floor_*` 를 y = 3 에 놓는다.** 그 프리팹이 양면이라(윗면 `Floor_Rock_Gray`, 아랫면 `Roof_Plate`) 아래에서 보면 천장으로 보이고 콜라이더까지 있다. 전용 천장 프리팹은 필요 없다.
 
@@ -109,20 +109,20 @@ jira: UNITY-235
 
 - 연습 씬 자리: **2026-10-06 `Assets/Jeong/Scenes/FieldPractice/Field_<room_id>.unity` 5개가 있다**(PR #316, 방 담당 미정). 팀원은 자기 방 씬을 열어 **`File > Save As` 로 `Assets/<자기 폴더>/Scenes/` 에 옮긴 뒤** 작업한다 — 원본을 고치면 정서윤 폴더가 바뀐다
 - **`Room_<room_id>` 밖은 건드리지 않는다** — 틀·플레이어·UI 는 정서윤 프리팹의 인스턴스라 고쳐도 현장에 반영되지 않고, 변환할 때 버려진다
-- 연습 씬에는 서버 연결(`EvidenceState`)이 없다. `E` 를 누르면 `EvidenceState 가 준비되지 않아` 경고가 나오고 증거가 사라지지 않는다 — **정상이다.** 안내 문구·윤곽선은 보인다. 실제 획득은 통합이 `Main_Scene` 에서 확인한다
+- 연습 씬에는 서버 연결(`EvidenceState`)이 없다. `E` 를 누르면 `EvidenceState 가 준비되지 않아` 경고가 나오고 증거가 사라지지 않는다 — **정상이다.** 안내 문구·윤곽선은 보인다(2026-10-14 사용자: 조작 가구 윤곽선은 모두 끈다 — 5-1 '팀원이 하는 일'). 실제 획득은 통합이 `Main_Scene` 에서 확인한다
 - 아래 표의 규칙은 그대로다. "프리팹 루트" 는 연습 씬의 `Room_<room_id>` 로 읽는다
 
 **방별 담당·상태 (2026-10-13 사용자 확정)**
 
 | 방 | 담당 | 상태 |
 |---|---|---|
-| `room_keep` 짐 보관소 | 정서윤 | **완료(PR #409).** 연습 씬 단계 없이 `Assets/Jeong/Prefabs/Field.prefab` 의 `Room_room_keep` 에 바로 지었다. 증거 6개(노출 1 · 숨김 5), 기준 그림 `Specs/images/Field_room_keep_Plan.png`, 보고 `Reviews/2026-10-13_Integration_FieldRoomKeep.md`. 소품 추가·조명은 후속 진행 중(`Integration/Integration_2026-10-13_FieldRoomKeepProps.md`) |
-| `room_panel` 심사 사무실 | 정서윤 | **완료** (2026-10-14, 씬 PR #465) — 연습 씬 없이 `Field.prefab` 의 `Room_room_panel` 에 바로. 소품·방 표지판은 후속(`Integration/Integration_2026-10-14_FieldPanelProps.md`) |
+| `room_keep` 짐 보관소 | 정서윤 | **완료(PR #409).** 연습 씬 단계 없이 `Assets/Jeong/Prefabs/Field.prefab` 의 `Room_room_keep` 에 바로 지었다. 증거 6개(노출 1 · 숨김 5), 기준 그림 `Specs/images/Field_room_keep_Plan.png`, 보고 `Reviews/2026-10-13_Integration_FieldRoomKeep.md`. 소품 추가·조명은 후속 진행 중(`Integration/Integration_2026-10-13_FieldRoomKeepProps.md`). (2026-10-14 PR #476: **미끼 가구 3** — 서쪽·동쪽 사물함 문, 작은 캐리어. 증거 가구와 같은 문구·움직임이고 열어도 아무것도 없다(`revealTargets` 비움). 보고 `Reviews/2026-10-14_Integration_FieldDecoys.md`) |
+| `room_panel` 심사 사무실 | 정서윤 | **완료** (2026-10-14, 씬 PR #465) — 연습 씬 없이 `Field.prefab` 의 `Room_room_panel` 에 바로. 소품·방 표지판은 후속(`Integration/Integration_2026-10-14_FieldPanelProps.md`). (2026-10-14 후속 완료: **소품 32개**(git 에 있던 OPS·Police 에셋, 새 seo 에셋 0) — PR #470, 보고 `Reviews/2026-10-14_Integration_FieldFollowup.md`. **미끼 가구 3** — 서류 캐비닛 문, 북쪽 서랍장 서랍, 서쪽 끝 진열장 서랍, 열어도 아무것도 없다 — PR #476, 보고 `Reviews/2026-10-14_Integration_FieldDecoys.md`) |
 | `room_stay` 대기실 | 채연주 | 진행 중(초안 #395) |
 | `room_press` 프레스룸 | 김서연 | 진행 중 |
 | `room_lodging` 숙소 | 한지호 | 진행 중 |
 
-**현장 조명 (2026-10-13).** 틀의 방·복도 조명(`Light_Room` 5·`Light_Corridor*` 3)은 **그림자 Soft** 다(PR #422 — 사용자 머지 대기). 그전에는 그림자가 없어 옆방·복도 빛(범위 10)이 벽을 뚫었다. 짐 보관소 `Light_Room` 세기는 **1.5**(다른 방은 3). 방 밝기의 대부분은 씬 환경광(Skybox 1)이라 방 조명만으로는 크게 어두워지지 않는다 — 환경광은 오프닝·심문실까지 바뀌어 **그대로 두기로 했다**(사용자 선택 C, 2026-10-13)
+**현장 조명 (2026-10-13).** 틀의 방·복도 조명(`Light_Room` 5·`Light_Corridor*` 3)은 **그림자 Soft** 다(PR #422 머지 `c141358`). 그전에는 그림자가 없어 옆방·복도 빛(범위 10)이 벽을 뚫었다. 짐 보관소 `Light_Room` 세기는 **1.5**(다른 방은 3). 방 밝기의 대부분은 씬 환경광(Skybox 1)이라 방 조명만으로는 크게 어두워지지 않는다 — 환경광은 오프닝·심문실까지 바뀌어 **그대로 두기로 했다**(사용자 선택 C, 2026-10-13)
 
 
 **이 장이 이 작업의 핵심 산출물이다.** 팀원이 이대로 만들면 내가 틀에 그대로 꽂을 수 있다.
@@ -183,7 +183,7 @@ jira: UNITY-235
 - **점 에임 (2026-10-14~, UNITY-250).** 화면 가운데 점으로 그 물건을 **가리켜야** 안내와 `E` 가 된다(트리거 안 + 가리킬 때). 점은 대상의 자기·자식 **켜진 렌더러**(보이는 메시) 경계를 맞히므로, **증거·조작 가구마다 켜진 렌더러가 자기나 자식에 있어야 한다** — 트리거만 있고 모양이 없으면 가리킬 수 없어 주울 수 없다. **연습 씬에도 적용된다** — 연습 씬이 `Field.prefab` 을 품고 있다(S3 250 F1)
 - **트리거 콜라이더는 남긴다.** 지우면 `[EvidencePickup] 콜라이더가 없습니다` 에러가 나고 획득이 안 된다. 크기는 조절해도 된다
 - `promptUI`·`player` 필드는 **비워 둔다.** 런타임에 알아서 찾는다(9장)
-- **조작할 가구는 `Batching Static` 을 끈다**(`Lightmap Static` 은 켜도 된다). 켜 두면 윤곽선이 배치 전체를 단색으로 덮는다 — `Field_Interaction.md` 5-2
+- **조작할 가구는 `Batching Static` 을 끈다**(`Lightmap Static` 은 켜도 된다). 켜 두면 윤곽선이 배치 전체를 단색으로 덮는다 — `Field_Interaction.md` 5-2. (2026-10-14 사용자: "하이라이팅은 다 빼버리자" — **조작 가구 윤곽선은 모두 끈다.** `FieldInteractable` 의 `highlight` 는 기본이 켜짐이라 붙일 때 끈다. `Batching Static` 은 그래도 끈다 — 움직이는 부품이 정적 배칭에 들어가면 움직이지 않는다)
 - **단독 테스트에는 `Assets/Jeong/Prefabs/Player_Field.prefab` 을 쓴다.** 공용 `Player.prefab` 은 키가 4 m 라 **문(통로 0.95 × 2.3)을 지나갈 수 없고 천장 3 m 를 뚫는다.** 현장용 플레이어는 실척(radius 0.3 · height 1.8 · 눈높이 1.6)으로 따로 있다
 - **연습 씬(5-0)에는 안내가 뜬다** — 증거는 `수집 [E]`, 가구는 `<문구> [E]`(2026-10-14 부터 키 안내가 문구 **뒤**, 점으로 가리킬 때만). 다만 서버 연결이 없어 획득은 되지 않는다(경고 한 줄은 정상). 연습 씬이 아닌 자기 씬에서는 안내가 뜨지 않는다
 - 다른 방의 증거를 가져오지 않는다 — 어느 방에 무엇이 있는지는 DB `room_id` 가 정본이다(6장)
@@ -238,7 +238,7 @@ jira: UNITY-235
 - 다섯 방 순회 이동: 복도 왕복 32 m + 방당 진입·한 바퀴·복귀 30 m × 5 = 182 m → **61초**
 - 61 + 10 × 8 = **141초**. 150초면 약 10개가 된다
 
-윤곽선 힌트(`Field_Interaction.md` 5-2)가 "가구를 못 찾아 헤매는" 변수를 줄여 주기 때문에 이 추정이 설 수 있다. 윤곽선이 없으면 개수가 사람마다 크게 흔들린다.
+윤곽선 힌트(`Field_Interaction.md` 5-2)가 "가구를 못 찾아 헤매는" 변수를 줄여 주기 때문에 이 추정이 설 수 있다. 윤곽선이 없으면 개수가 사람마다 크게 흔들린다. (2026-10-14 사용자 결정으로 조작 가구 윤곽선은 모두 껐다 — `Field_Interaction.md` 5-2)
 
 ### 팀원에게 꼭 알려야 하는 함정 — 진범 결정적 증거 4개가 모두 숙소에 있다
 
@@ -282,18 +282,18 @@ jira: UNITY-235
 | `Jeong/Prefabs/Field_Mock.prefab` | 43 |
 | `Sleepyeon/Prefab/Field.prefab` | 48 |
 
-차이는 **조력자 트리거 5개뿐이다** — `room_keep_Trigger`·`room_lodging_Trigger`·`room_panel_Trigger`·`room_press_Trigger`·`room_stay_Trigger`, 각각 `HelperDialogueTrigger`(김서연). 중첩 프리팹 인스턴스는 **0개**다. 즉 김서연은 현장을 지은 것이 아니라 **조력자를 놓을 자리로 모의본을 복사**했다. (2026-10-14 #465: 다섯 트리거를 각 방 문 안쪽 1 m(2 × 2.5 × 1 m)로 옮기고 대사창을 `Field.prefab` 안 `FieldUI/HelperDialogue` 로 이었다 — 전에는 프리팹 에셋을 가리켜 경고 6줄. `room_lodging·stay·press_Trigger` 셋은 방 루트가 아니라 `Field` 루트 직속. 현장 후속에서 다섯을 끄고 현장 진입 안내 하나로 바꿀 예정 — 사용자 결정)
+차이는 **조력자 트리거 5개뿐이다** — `room_keep_Trigger`·`room_lodging_Trigger`·`room_panel_Trigger`·`room_press_Trigger`·`room_stay_Trigger`, 각각 `HelperDialogueTrigger`(김서연). 중첩 프리팹 인스턴스는 **0개**다. 즉 김서연은 현장을 지은 것이 아니라 **조력자를 놓을 자리로 모의본을 복사**했다. (2026-10-14 #465: 다섯 트리거를 각 방 문 안쪽 1 m(2 × 2.5 × 1 m)로 옮기고 대사창을 `Field.prefab` 안 `FieldUI/HelperDialogue` 로 이었다 — 전에는 프리팹 에셋을 가리켜 경고 6줄. `room_lodging·stay·press_Trigger` 셋은 방 루트가 아니라 `Field` 루트 직속. 현장 후속에서 다섯을 끄고 현장 진입 안내 하나로 바꿀 예정 — 사용자 결정) (2026-10-14 현장 후속 #470 반영: 다섯 트리거는 **꺼 두었다**(지우지 않음, 문구 남음). 대신 시작 자리 바로 앞 **`Field/FieldEntryGuide`**(같은 `HelperDialogueTrigger`, 트리거 상자 둘)가 현장에 들어와 첫 걸음에 안내 4줄을 한 번 띄운다 — `204_rooms_notebook.md` 1장)
 
 **그래서 이렇게 한다.**
 
 1. 틀을 만들 때 **`Assets/Jeong/Prefabs/Field.prefab` 을 새로 만든다**(루트 이름은 `Field`). 모의본에서 살릴 것은 7장 그대로다
 2. 씬의 `Field` 를 그 프리팹 인스턴스로 **교체한다.** 교체 뒤 `EvidenceToast.pickupRoot` ← `Field`, `FieldPrompt` 의 `root`·`label` 연결을 다시 확인한다(`201_common.md` 3장)
-3. **조력자 트리거 5개는 끊지 않는다.** 과도기에는 그대로 복사해 넣어 기능을 유지하고, 김서연이 자기 폴더에 별도 프리팹으로 묶으면 그 인스턴스로 바꾼다 — 그러면 조력자 문구·위치 수정이 김서연 폴더에서 끝난다. 방 프리팹이 생긴 뒤에는 **각 방 프리팹 안으로** 들어가는 것이 제자리다(5장 계약)
+3. **조력자 트리거 5개는 끊지 않는다.** 과도기에는 그대로 복사해 넣어 기능을 유지하고, 김서연이 자기 폴더에 별도 프리팹으로 묶으면 그 인스턴스로 바꾼다 — 그러면 조력자 문구·위치 수정이 김서연 폴더에서 끝난다. 방 프리팹이 생긴 뒤에는 **각 방 프리팹 안으로** 들어가는 것이 제자리다(5장 계약) (2026-10-14: 다섯 트리거는 꺼 두고 현장 진입 안내 `FieldEntryGuide` 하나로 바꿨다 — 7-1 첫 문단)
 4. `Assets/Sleepyeon/Prefab/Field.prefab` 삭제는 **김서연 몫이다.** 우리가 지우지 않는다
 
 **김서연에게 전달할 것** (UNITY-227 코멘트)
 
-- 현장 정본이 `Assets/Jeong/Prefabs/Field.prefab` 로 돌아간다. 조력자 트리거 5개는 살아 있다
+- 현장 정본이 `Assets/Jeong/Prefabs/Field.prefab` 로 돌아간다. 조력자 트리거 5개는 살아 있다 (2026-10-14: 다섯은 꺼 두었다 — 현장 진입 안내 `FieldEntryGuide` 하나로, 7-1 첫 문단. 김서연에게 알리는 것은 사용자 몫)
 - 조력자 트리거를 **`Assets/Sleepyeon/` 안의 별도 프리팹**으로 묶어 주면 좋다. 그래야 문구를 고칠 때 내 프리팹을 건드리지 않는다
 - `Assets/Sleepyeon/Prefab/Field.prefab` 은 쓰이지 않게 되니 정리해 달라
 - `Packages/manifest.json` 에서 `com.coplaydev.unity-mcp` 줄이 빠졌다. **되돌리지 않아도 된다** — 원래 커밋하지 않는 줄이다(`201_common.md` 7장)
