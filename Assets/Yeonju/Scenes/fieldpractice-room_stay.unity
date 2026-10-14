@@ -294,6 +294,81 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 4221100}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &14054832
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 284283608}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.52486086
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.08018923
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (6)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &14054833 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 14054832}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &15909724
 GameObject:
   m_ObjectHideFlags: 0
@@ -735,6 +810,81 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 970118bcfb3f0664084f6e34ac89efc2, type: 3}
+--- !u!1001 &77883873
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1132395900}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.30486107
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.08018923
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (10)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &77883874 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 77883873}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &91211137
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -829,6 +979,81 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 6fcecebeb0a04e04d89dc2a272083b54,
     type: 3}
   m_PrefabInstance: {fileID: 152870201}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &100851726
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1132395900}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.52486086
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.17818928
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (4)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &100851727 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 100851726}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &112086854 stripped
 Transform:
@@ -2496,6 +2721,81 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 211429655}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &229413097
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 284283608}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.4098611
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.37718916
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (13)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &229413098 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 229413097}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &229933213
 GameObject:
   m_ObjectHideFlags: 0
@@ -2903,6 +3203,81 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 247177375}
   m_Mesh: {fileID: -5450497711824201873, guid: ab4d18ceefb8e984b813d51abc231a84, type: 3}
+--- !u!1001 &254135419
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1132395900}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.30486107
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.2791891
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (15)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &254135420 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 254135419}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &257470174
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3075,6 +3450,53 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 265281986}
   m_Mesh: {fileID: 399832727610977559, guid: ab4d18ceefb8e984b813d51abc231a84, type: 3}
+--- !u!1 &284283607
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 284283608}
+  m_Layer: 0
+  m_Name: Juice (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &284283608
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 284283607}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: -1.2200004, y: 0.1009413, z: -5.245139}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1513537740}
+  - {fileID: 1778275250}
+  - {fileID: 2128627496}
+  - {fileID: 431554179}
+  - {fileID: 14054833}
+  - {fileID: 1293632073}
+  - {fileID: 2052308376}
+  - {fileID: 328293589}
+  - {fileID: 1362331254}
+  - {fileID: 688119707}
+  - {fileID: 229413098}
+  - {fileID: 1243678776}
+  - {fileID: 774560844}
+  - {fileID: 1055083796}
+  - {fileID: 1641333714}
+  - {fileID: 484382232}
+  m_Father: {fileID: 1938882989}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &295244650
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3289,6 +3711,81 @@ Transform:
   - {fileID: 896186986}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &328293588
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 284283608}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.52486086
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.2791891
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (5)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &328293589 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 328293588}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &354395750
 GameObject:
   m_ObjectHideFlags: 0
@@ -3853,6 +4350,81 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 401586787}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &431554178
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 284283608}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.6298609
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.37718916
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (2)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &431554179 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 431554178}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &448173879
 GameObject:
   m_ObjectHideFlags: 0
@@ -3969,6 +4541,81 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7097518198587914973, guid: d85b36002ec0136449db94a69b0e16b3,
     type: 3}
   m_PrefabInstance: {fileID: 448433782}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &484382231
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 284283608}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.30486107
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.08018923
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (10)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &484382232 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 484382231}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &485042458
 PrefabInstance:
@@ -5073,6 +5720,156 @@ MonoBehaviour:
   m_LightCookieSize: {x: 1, y: 1}
   m_LightCookieOffset: {x: 0, y: 0}
   m_SoftShadowQuality: 0
+--- !u!1001 &677992223
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1132395900}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.4098611
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.2791891
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (9)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &677992224 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 677992223}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &688119706
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 284283608}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.4098611
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.17818928
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (8)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &688119707 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 688119706}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &701154376
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6413,6 +7210,81 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 770383408}
   m_Mesh: {fileID: -8923156380220850713, guid: ab4d18ceefb8e984b813d51abc231a84, type: 3}
+--- !u!1001 &774560843
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 284283608}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.30486107
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.2791891
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (15)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &774560844 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 774560843}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &788433938 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 5729111834999959639, guid: ede7e2df8367df7438e5b909e3598bcf,
@@ -7609,6 +8481,81 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 97246a4f9f9c11842892489d923e858a, type: 3}
+--- !u!1001 &891340064
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1132395900}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.52486086
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.2791891
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (5)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &891340065 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 891340064}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &892633715
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -8426,6 +9373,81 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 988702351}
   m_Mesh: {fileID: -7362141335564590558, guid: ab4d18ceefb8e984b813d51abc231a84, type: 3}
+--- !u!1001 &1003704515
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1132395900}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.6298609
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.08018923
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &1003704516 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 1003704515}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1011655368
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -8940,6 +9962,81 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6fcecebeb0a04e04d89dc2a272083b54, type: 3}
+--- !u!1001 &1055083795
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 284283608}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.30486107
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.37718916
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (11)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &1055083796 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 1055083795}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1061542292
 GameObject:
   m_ObjectHideFlags: 0
@@ -9465,6 +10562,53 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 1129589885}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1132395899
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1132395900}
+  m_Layer: 0
+  m_Name: Juice
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1132395900
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1132395899}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: -0.82281125, y: 0.1009413, z: -5.245139}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1003704516}
+  - {fileID: 1971677008}
+  - {fileID: 1687611716}
+  - {fileID: 2146077811}
+  - {fileID: 1288722702}
+  - {fileID: 100851727}
+  - {fileID: 1472828882}
+  - {fileID: 891340065}
+  - {fileID: 1469296995}
+  - {fileID: 1987378628}
+  - {fileID: 1583848841}
+  - {fileID: 677992224}
+  - {fileID: 254135420}
+  - {fileID: 1677289560}
+  - {fileID: 2021777198}
+  - {fileID: 77883874}
+  m_Father: {fileID: 1938882989}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1133986142
 GameObject:
   m_ObjectHideFlags: 0
@@ -10004,6 +11148,99 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1189177727}
   m_Mesh: {fileID: 5067429592776811861, guid: ab4d18ceefb8e984b813d51abc231a84, type: 3}
+--- !u!1001 &1198602009
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1938882989}
+    m_Modifications:
+    - target: {fileID: -4216859302048453862, guid: d3a3a917ee3099d48b97eb4ee835a9e7,
+        type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.3
+      objectReference: {fileID: 0}
+    - target: {fileID: -4216859302048453862, guid: d3a3a917ee3099d48b97eb4ee835a9e7,
+        type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.3
+      objectReference: {fileID: 0}
+    - target: {fileID: -4216859302048453862, guid: d3a3a917ee3099d48b97eb4ee835a9e7,
+        type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.29999998
+      objectReference: {fileID: 0}
+    - target: {fileID: -4216859302048453862, guid: d3a3a917ee3099d48b97eb4ee835a9e7,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1.8890007
+      objectReference: {fileID: 0}
+    - target: {fileID: -4216859302048453862, guid: d3a3a917ee3099d48b97eb4ee835a9e7,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.41499996
+      objectReference: {fileID: 0}
+    - target: {fileID: -4216859302048453862, guid: d3a3a917ee3099d48b97eb4ee835a9e7,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -5.6969995
+      objectReference: {fileID: 0}
+    - target: {fileID: -4216859302048453862, guid: d3a3a917ee3099d48b97eb4ee835a9e7,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.97260857
+      objectReference: {fileID: 0}
+    - target: {fileID: -4216859302048453862, guid: d3a3a917ee3099d48b97eb4ee835a9e7,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.065443635
+      objectReference: {fileID: 0}
+    - target: {fileID: -4216859302048453862, guid: d3a3a917ee3099d48b97eb4ee835a9e7,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.22254306
+      objectReference: {fileID: 0}
+    - target: {fileID: -4216859302048453862, guid: d3a3a917ee3099d48b97eb4ee835a9e7,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.014974188
+      objectReference: {fileID: 0}
+    - target: {fileID: -4216859302048453862, guid: d3a3a917ee3099d48b97eb4ee835a9e7,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: -7.699
+      objectReference: {fileID: 0}
+    - target: {fileID: -4216859302048453862, guid: d3a3a917ee3099d48b97eb4ee835a9e7,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: -64.224
+      objectReference: {fileID: 0}
+    - target: {fileID: -4216859302048453862, guid: d3a3a917ee3099d48b97eb4ee835a9e7,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -927199367670048503, guid: d3a3a917ee3099d48b97eb4ee835a9e7,
+        type: 3}
+      propertyPath: m_Name
+      value: handbag_01
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: -4216859302048453862, guid: d3a3a917ee3099d48b97eb4ee835a9e7,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1405515349}
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: d3a3a917ee3099d48b97eb4ee835a9e7, type: 3}
+--- !u!4 &1198602010 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -4216859302048453862, guid: d3a3a917ee3099d48b97eb4ee835a9e7,
+    type: 3}
+  m_PrefabInstance: {fileID: 1198602009}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1198752299
 GameObject:
   m_ObjectHideFlags: 0
@@ -12144,6 +13381,81 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 1240906075}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1243678775
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 284283608}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.4098611
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.2791891
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (9)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &1243678776 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 1243678775}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1252563685
 GameObject:
   m_ObjectHideFlags: 0
@@ -13673,6 +14985,156 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 1284917630}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1288722701
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1132395900}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.52486086
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.08018923
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (6)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &1288722702 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 1288722701}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1293632072
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 284283608}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.52486086
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.17818928
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (4)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &1293632073 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 1293632072}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1312570438
 GameObject:
   m_ObjectHideFlags: 0
@@ -14178,6 +15640,81 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1348969459}
   m_Mesh: {fileID: 5513028028790296201, guid: ab4d18ceefb8e984b813d51abc231a84, type: 3}
+--- !u!1001 &1362331253
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 284283608}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.4098611
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.08018923
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (12)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &1362331254 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 1362331253}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1372821462
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -14266,6 +15803,100 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7097518198587914973, guid: d85b36002ec0136449db94a69b0e16b3,
     type: 3}
   m_PrefabInstance: {fileID: 1061606694}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1405515348
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1198602010}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 58cc917d229acb24b9348d8cac492eee,
+        type: 3}
+      propertyPath: m_LocalScale.x
+      value: 3.3333328
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58cc917d229acb24b9348d8cac492eee,
+        type: 3}
+      propertyPath: m_LocalScale.y
+      value: 3.3333318
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58cc917d229acb24b9348d8cac492eee,
+        type: 3}
+      propertyPath: m_LocalScale.z
+      value: 3.3333328
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58cc917d229acb24b9348d8cac492eee,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.18565938
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58cc917d229acb24b9348d8cac492eee,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.05361585
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58cc917d229acb24b9348d8cac492eee,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.42148948
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58cc917d229acb24b9348d8cac492eee,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7432667
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58cc917d229acb24b9348d8cac492eee,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.6495487
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58cc917d229acb24b9348d8cac492eee,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.10537097
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58cc917d229acb24b9348d8cac492eee,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.12057413
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58cc917d229acb24b9348d8cac492eee,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: -90
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58cc917d229acb24b9348d8cac492eee,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 58cc917d229acb24b9348d8cac492eee,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: -45.795
+      objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 58cc917d229acb24b9348d8cac492eee,
+        type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: dc882054f0c7cf54da02f60265ac2c06, type: 2}
+    - target: {fileID: 919132149155446097, guid: 58cc917d229acb24b9348d8cac492eee,
+        type: 3}
+      propertyPath: m_Name
+      value: SM_Library_PaperBulk_06
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 58cc917d229acb24b9348d8cac492eee, type: 3}
+--- !u!4 &1405515349 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 58cc917d229acb24b9348d8cac492eee,
+    type: 3}
+  m_PrefabInstance: {fileID: 1405515348}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &1405752553
 GameObject:
@@ -14557,6 +16188,81 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 06680c23fb370b948aafff3c616e0724, type: 3}
+--- !u!1001 &1469296994
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1132395900}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.4098611
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.08018923
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (12)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &1469296995 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 1469296994}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1471032159
 GameObject:
   m_ObjectHideFlags: 0
@@ -14640,6 +16346,81 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1471032159}
   m_Mesh: {fileID: 7631620146325372283, guid: ab4d18ceefb8e984b813d51abc231a84, type: 3}
+--- !u!1001 &1472828881
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1132395900}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.52486086
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.37718916
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (7)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &1472828882 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 1472828881}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1473656106
 GameObject:
   m_ObjectHideFlags: 0
@@ -15317,6 +17098,81 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1510666569}
   m_Mesh: {fileID: -2519475105449095556, guid: ab4d18ceefb8e984b813d51abc231a84, type: 3}
+--- !u!1001 &1513537739
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 284283608}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.6298609
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.08018923
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &1513537740 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 1513537739}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1529306907
 GameObject:
   m_ObjectHideFlags: 0
@@ -16037,6 +17893,81 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1581826242}
   m_Mesh: {fileID: 5195979916663596664, guid: ab4d18ceefb8e984b813d51abc231a84, type: 3}
+--- !u!1001 &1583848840
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1132395900}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.4098611
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.37718916
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (13)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &1583848841 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 1583848840}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1587130152
 GameObject:
   m_ObjectHideFlags: 0
@@ -16304,11 +18235,236 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 1629887468}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1641333713
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 284283608}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.30486107
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.17818928
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (14)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &1641333714 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 1641333713}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &1668036008 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 6fcecebeb0a04e04d89dc2a272083b54,
     type: 3}
   m_PrefabInstance: {fileID: 1500740072}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1677289559
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1132395900}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.30486107
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.37718916
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (11)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &1677289560 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 1677289559}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1687611715
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1132395900}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.6298609
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.2791891
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (3)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &1687611716 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 1687611715}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &1691544553
 GameObject:
@@ -16576,6 +18732,81 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 6fcecebeb0a04e04d89dc2a272083b54,
     type: 3}
   m_PrefabInstance: {fileID: 892633715}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1778275249
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 284283608}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.6298609
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.17818928
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (1)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &1778275250 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 1778275249}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1798289266
 PrefabInstance:
@@ -17290,7 +19521,7 @@ Transform:
   m_GameObject: {fileID: 1938882988}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: -12.039, y: 1.5809875, z: 6.36}
+  m_LocalPosition: {x: -12.091, y: 1.52, z: 6.95}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -17298,6 +19529,9 @@ Transform:
   - {fileID: 497880992}
   - {fileID: 732628979}
   - {fileID: 2063591623}
+  - {fileID: 1132395900}
+  - {fileID: 284283608}
+  - {fileID: 1198602010}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
 --- !u!1 &1942713881
@@ -17598,6 +19832,81 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1969189384}
   m_Mesh: {fileID: 9002978686365541090, guid: ab4d18ceefb8e984b813d51abc231a84, type: 3}
+--- !u!1001 &1971677007
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1132395900}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.6298609
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.17818928
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (1)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &1971677008 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 1971677007}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1974350217
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -17692,6 +20001,81 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 818b87ac035e909488f631d728af640c,
     type: 3}
   m_PrefabInstance: {fileID: 1044009733}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &1987378627
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1132395900}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.4098611
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.17818928
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (8)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &1987378628 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 1987378627}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &1988183619
 GameObject:
@@ -18025,6 +20409,81 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2014643758}
   m_Mesh: {fileID: -5806849710262471539, guid: ab4d18ceefb8e984b813d51abc231a84, type: 3}
+--- !u!1001 &2021777197
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1132395900}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.30486107
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.17818928
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (14)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &2021777198 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 2021777197}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2034174234
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -18202,6 +20661,81 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 06680c23fb370b948aafff3c616e0724, type: 3}
+--- !u!1001 &2052308375
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 284283608}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.52486086
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.37718916
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (7)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &2052308376 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 2052308375}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2056562223
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -18814,6 +21348,81 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.5, y: 1.5, z: 1.5}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1001 &2128627495
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 284283608}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.6298609
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.2791891
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (3)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &2128627496 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 2128627495}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2131022977
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -19815,6 +22424,81 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: eebbc15fa0dfe1849a4473fe8f65990c,
     type: 3}
   m_PrefabInstance: {fileID: 2131022977}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &2146077810
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1132395900}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.6298609
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.53594124
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.37718916
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5f007bb1da867274aacb57a1210b65d2,
+        type: 3}
+      propertyPath: m_Name
+      value: Ice+tea+plastic+bottle+termoslive+label (2)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects:
+    - {fileID: -2845779275431937956, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5f007bb1da867274aacb57a1210b65d2, type: 3}
+--- !u!4 &2146077811 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5f007bb1da867274aacb57a1210b65d2,
+    type: 3}
+  m_PrefabInstance: {fileID: 2146077810}
   m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
