@@ -22,6 +22,24 @@ public class PlayerController : MonoBehaviour
     private Vector3 lastGroundedPosition;
     private bool hasGroundedPosition = false;
 
+    [Header("앉기")]
+    [Tooltip("꺼져 있으면 앉기 입력을 무시한다(기본 꺼짐 — 기존 플레이어 동작 그대로). 현장 플레이어에만 켠다")]
+    public bool allowCrouch = false;
+    [Tooltip("누르면 앉기·일어서기 토글. ⚠ 확인 필요 — 제안값 C")]
+    public KeyCode crouchToggleKey = KeyCode.C;
+    [Tooltip("누르는 동안 앉는다. ⚠ 확인 필요 — 제안값 LeftControl")]
+    public KeyCode crouchHoldKey = KeyCode.LeftControl;
+    [Tooltip("앉으면 카메라가 이만큼 내려간다(m, 카메라 로컬 y 기준). ⚠ 확인 필요 — 제안값 0.7")]
+    public float crouchCameraDrop = 0.7f;
+    [Tooltip("앉은 동안 이동 속도 배율. ⚠ 확인 필요 — 제안값 0.5")]
+    public float crouchSpeedMultiplier = 0.5f;
+    [Tooltip("앉고 일어서는 부드러움(클수록 빠름). ⚠ 확인 필요 — 제안값 10")]
+    public float crouchTransitionSpeed = 10f;
+
+    // 앉기: 시선만 낮춘다(CharacterController 높이·중심은 그대로). 앉은 정도 0(섬)~1(앉음)
+    private bool crouchToggled = false;
+    private float crouchAmount = 0f;
+
     // 🔴 UI 활성화 또는 착석 연출 등 조작 차단 플래그 (기본값 false)
     // 다른 폴더(CanvasMouseController 등)가 직접 대입하므로 호환용으로 남긴다.
     // 새 코드는 이 필드 대신 UIFocus.Acquire/Release 를 쓴다.
@@ -55,6 +73,9 @@ public class PlayerController : MonoBehaviour
     {
         // 구역 전환으로 다시 켜지면 이전 구역의 접지 위치를 버린다
         hasGroundedPosition = false;
+
+        // 구역 재진입은 선 상태로 시작한다
+        if (crouchToggled || crouchAmount != 0f) StandUpImmediately();
     }
 
     void Update()
@@ -82,6 +103,7 @@ public class PlayerController : MonoBehaviour
         // 💡 평상시 인게임 상태일 때 마우스 커서 가두기
         SetCursorLock(true);
 
+        HandleCrouch();
         HandleRotation();
         HandleMovement();
         HandleHeadBobbing();
@@ -120,7 +142,7 @@ public class PlayerController : MonoBehaviour
         float moveZ = Input.GetAxisRaw("Vertical");
 
         Vector3 moveDirection = (transform.forward * moveZ) + (transform.right * moveX);
-        Vector3 horizontalVelocity = moveDirection.normalized * moveSpeed;
+        Vector3 horizontalVelocity = moveDirection.normalized * CurrentMoveSpeed();
 
         if (cc.isGrounded)
         {
@@ -146,18 +168,74 @@ public class PlayerController : MonoBehaviour
 
     void HandleHeadBobbing()
     {
+        // 앉아 있으면 낮아진 기준 높이를 중심으로 흔든다
+        float baseY = CameraBaseY();
         if (cc.velocity.magnitude > 0.1f)
         {
             timer += Time.deltaTime * bobbingSpeed;
-            float newY = currentDefaultCameraY + Mathf.Sin(timer) * bobbingAmount;
+            float newY = baseY + Mathf.Sin(timer) * bobbingAmount;
             cameraTransform.localPosition = new Vector3(cameraTransform.localPosition.x, newY, cameraTransform.localPosition.z);
         }
         else
         {
             timer = 0f;
-            Vector3 targetPosition = new Vector3(cameraTransform.localPosition.x, currentDefaultCameraY, cameraTransform.localPosition.z);
+            Vector3 targetPosition = new Vector3(cameraTransform.localPosition.x, baseY, cameraTransform.localPosition.z);
             cameraTransform.localPosition = Vector3.Lerp(cameraTransform.localPosition, targetPosition, Time.deltaTime * 5f);
         }
+    }
+
+    // 앉기 입력과 앉은 정도. 조작이 막힌 동안은 Update 가 여기까지 오지 않으므로 입력도 받지 않고 상태도 그대로다
+    void HandleCrouch()
+    {
+        if (!allowCrouch)
+        {
+            // 실행 중에 꺼졌으면 바로 선다 — 꺼진 플레이어의 앉은 정도는 늘 0
+            if (crouchToggled || crouchAmount != 0f) StandUpImmediately();
+            return;
+        }
+
+        if (Input.GetKeyDown(crouchToggleKey)) crouchToggled = !crouchToggled;
+        float target = crouchToggled || Input.GetKey(crouchHoldKey) ? 1f : 0f;
+
+        float previousOffset = CrouchCameraOffset();
+        crouchAmount = Mathf.Lerp(crouchAmount, target, Time.deltaTime * crouchTransitionSpeed);
+        if (Mathf.Abs(crouchAmount - target) < 0.001f) crouchAmount = target;
+
+        // 카메라도 같은 만큼 옮긴다. 멈춰 선 채 앉을 때 머리 흔들림 복귀(Lerp 5)에 묶여 전환이 늦어지지 않게
+        float delta = CrouchCameraOffset() - previousOffset;
+        if (delta != 0f) MoveCameraY(-delta);
+    }
+
+    // 앉은 정도를 0 으로 즉시 되돌리고 카메라도 그만큼 바로 올린다
+    void StandUpImmediately()
+    {
+        float offset = CrouchCameraOffset();
+        crouchToggled = false;
+        crouchAmount = 0f;
+        if (offset != 0f && cameraTransform != null) MoveCameraY(offset);
+    }
+
+    // 앉아서 내려간 카메라 높이(m). 서 있으면 정확히 0
+    float CrouchCameraOffset()
+    {
+        return crouchAmount > 0f ? crouchAmount * crouchCameraDrop : 0f;
+    }
+
+    // 머리 흔들림의 중심 높이 = 서 있을 때의 기준 높이 − 앉아서 내려간 만큼
+    float CameraBaseY()
+    {
+        return currentDefaultCameraY - CrouchCameraOffset();
+    }
+
+    float CurrentMoveSpeed()
+    {
+        return crouchAmount > 0f ? moveSpeed * Mathf.Lerp(1f, crouchSpeedMultiplier, crouchAmount) : moveSpeed;
+    }
+
+    void MoveCameraY(float dy)
+    {
+        Vector3 p = cameraTransform.localPosition;
+        cameraTransform.localPosition = new Vector3(p.x, p.y + dy, p.z);
     }
 
     public void SetVerticalRotation(float angle)
@@ -166,12 +244,15 @@ public class PlayerController : MonoBehaviour
         cameraTransform.localRotation = Quaternion.Euler(angle, 0f, 0f);
     }
 
+    /// <summary>
+    /// 서 있을 때의 카메라 기준 높이를 바꾸고 카메라를 그 자리로 옮긴다. 앉아 있으면 그만큼 낮은 자리로 옮긴다(서 있으면 height 그대로).
+    /// </summary>
     public void SetCameraHeight(float height)
     {
         currentDefaultCameraY = height;
         cameraTransform.localPosition = new Vector3(
             cameraTransform.localPosition.x,
-            height,
+            CameraBaseY(),
             cameraTransform.localPosition.z
         );
     }
@@ -182,7 +263,7 @@ public class PlayerController : MonoBehaviour
     }
 
     /// <summary>
-    /// 지금 카메라 기본 높이(머리 흔들림을 뺀 값). 착석 연출이 일어선 뒤 되돌릴 높이로 기억한다.
+    /// 지금 카메라 기본 높이(머리 흔들림을 뺀 값, 앉아 있어도 서 있을 때의 값). 착석 연출이 일어선 뒤 되돌릴 높이로 기억한다.
     /// </summary>
     public float GetCameraHeight()
     {
