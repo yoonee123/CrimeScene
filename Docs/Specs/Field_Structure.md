@@ -117,7 +117,7 @@ jira: UNITY-235
 | 방 | 담당 | 상태 |
 |---|---|---|
 | `room_keep` 짐 보관소 | 정서윤 | **완료(PR #409).** 연습 씬 단계 없이 `Assets/Jeong/Prefabs/Field.prefab` 의 `Room_room_keep` 에 바로 지었다. 증거 6개(노출 1 · 숨김 5), 기준 그림 `Specs/images/Field_room_keep_Plan.png`, 보고 `Reviews/2026-10-13_Integration_FieldRoomKeep.md`. 소품 추가·조명은 후속 진행 중(`Integration/Integration_2026-10-13_FieldRoomKeepProps.md`) |
-| `room_panel` 심사 사무실 | 정서윤 | 미착수 — 짐 보관소와 같은 방식(프리팹에 바로) |
+| `room_panel` 심사 사무실 | 정서윤 | **완료** (2026-10-14, 씬 PR #465) — 연습 씬 없이 `Field.prefab` 의 `Room_room_panel` 에 바로. 소품·방 표지판은 후속(`Integration/Integration_2026-10-14_FieldPanelProps.md`) |
 | `room_stay` 대기실 | 채연주 | 진행 중(초안 #395) |
 | `room_press` 프레스룸 | 김서연 | 진행 중 |
 | `room_lodging` 숙소 | 한지호 | 진행 중 |
@@ -151,7 +151,7 @@ jira: UNITY-235
 | `room_keep` 짐 보관소 | `fire_extinguisher` |
 | `room_lodging` 숙소 | `insulin` |
 | `room_stay` 대기실 | `makeup_bag` |
-| `room_panel` 심사 사무실 | `deposit` |
+| `room_panel` 심사 사무실 | `deposit` — 2026-10-14 배치: 방 가운데가 아니라 **금고 위칸**(루트 (5.1, 1.65, −3.35), 처음 꺼짐 — `금고 문 열기 [E]` 로 드러남, #465) |
 | `room_press` 프레스룸 | `hong_notebook` |
 
 - `room_keep` 의 샘플 `fire_extinguisher` 는 방 꾸미기 때 **동남쪽 구석**(방 로컬 루트 (5.15, 0.75, −3.15))으로 옮겼다(PR #409)
@@ -198,7 +198,7 @@ jira: UNITY-235
 | `room_panel` 심사 사무실 | `deposit`, `engagement`, `paparazzi` | 3 |
 | `room_press` 프레스룸 | `endorphin`, `hong_notebook`, `stocking` | 3 |
 
-합 23개. **UNITY-231 로 25개가 된다** — 신규 `autopsy_report`(부검 소견서)·`phone_forensics`(포렌식 보고서)도 **현장에서 줍는다**(2026-10-06 사용자 결정). 둘은 모두가 사건 윤곽을 잡게 하는 기본 단서라 **숨기지 않고 아주 쉽게 얻게** 둔다. 어느 방(또는 복도)에 둘지는 DB `room_id` 가 정해지면 이 표에 더한다 ⚠
+합 23개. **UNITY-231 로 25개가 된다** — 신규 `autopsy_report`(부검 소견서)·`phone_forensics`(포렌식 보고서)도 **현장에서 줍는다**(2026-10-06 사용자 결정). 둘은 모두가 사건 윤곽을 잡게 하는 기본 단서라 **숨기지 않고 아주 쉽게 얻게** 둔다. ~~어느 방(또는 복도)에 둘지는 DB `room_id` 가 정해지면 이 표에 더한다 ⚠~~ **해소 (2026-10-14, #465)**: **복도 입구 탁자 `Field/ReportTable`**(현장 로컬 (−13.7, 0, −1.43), 시작 자리 앞 남쪽 벽)에 노출. DB `room_id` 는 `room_forensics`. 합 25개
 
 이 표가 팀원이 `itemId` 를 적을 때 보는 정본이다. **옮겨 적지 말고 이 문서를 보게 한다** — 두 곳에 적으면 한쪽이 틀린다.
 
@@ -282,7 +282,7 @@ jira: UNITY-235
 | `Jeong/Prefabs/Field_Mock.prefab` | 43 |
 | `Sleepyeon/Prefab/Field.prefab` | 48 |
 
-차이는 **조력자 트리거 5개뿐이다** — `room_keep_Trigger`·`room_lodging_Trigger`·`room_panel_Trigger`·`room_press_Trigger`·`room_stay_Trigger`, 각각 `HelperDialogueTrigger`(김서연). 중첩 프리팹 인스턴스는 **0개**다. 즉 김서연은 현장을 지은 것이 아니라 **조력자를 놓을 자리로 모의본을 복사**했다.
+차이는 **조력자 트리거 5개뿐이다** — `room_keep_Trigger`·`room_lodging_Trigger`·`room_panel_Trigger`·`room_press_Trigger`·`room_stay_Trigger`, 각각 `HelperDialogueTrigger`(김서연). 중첩 프리팹 인스턴스는 **0개**다. 즉 김서연은 현장을 지은 것이 아니라 **조력자를 놓을 자리로 모의본을 복사**했다. (2026-10-14 #465: 다섯 트리거를 각 방 문 안쪽 1 m(2 × 2.5 × 1 m)로 옮기고 대사창을 `Field.prefab` 안 `FieldUI/HelperDialogue` 로 이었다 — 전에는 프리팹 에셋을 가리켜 경고 6줄. `room_lodging·stay·press_Trigger` 셋은 방 루트가 아니라 `Field` 루트 직속. 현장 후속에서 다섯을 끄고 현장 진입 안내 하나로 바꿀 예정 — 사용자 결정)
 
 **그래서 이렇게 한다.**
 
