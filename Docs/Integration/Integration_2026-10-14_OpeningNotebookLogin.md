@@ -10,7 +10,8 @@
 - S2 보고서(각 PR 브랜치): `Reviews/2026-10-13_S2_OpeningPhone.md`·`S2_NotebookAcquiredFilter.md`·`S2_LoginVolume.md`(통합 메모 장). S3 보고서(main): `Reviews/2026-10-14_S3_OpeningPhone.md`·`S3_NotebookAcquiredFilter.md`·`S3_LoginVolume.md`
 - Jira **UNITY-253·46·254**. 작업 보드: 착수 때 셋 다 `INTEGRATION_READY`, 씬 PR 머지 뒤 셋 다 `INTEGRATED`
 - 성격: 코드 PR 셋 머지 + 사무실 프리팹·로그인 씬·메인 씬 배치(에디터) + Play 확인 + 사용자 확인. 메인 트리에서, UnityMCP 인스턴스가 **CrimeScene** 인지 매번 확인
-- **착수 조건**: ① 셋 다 **VERIFIED** ② 원격 head 가 S3 보고서 값 ③ **메인 트리가 비어 있다** — 심사 사무실·감정서 통합(`Integration_2026-10-13_FieldPanelReports.md`)까지 끝나 main 으로 돌아온 뒤 ④ **현장 묶음 통합이 머지돼 사무실 문에 `ZoneDoor` 가 있다**(오프닝 전화의 문 열림 신호를 잇는 곳). 브레인이 알린다
+- **착수 조건**: ① 셋 다 **VERIFIED** ② 원격 head 가 S3 보고서 값 ③ **메인 트리가 비어 있다** — 현장 묶음 통합(씬 PR #445)이 머지되고 main 으로 돌아온 뒤 ④ **현장 묶음 통합이 머지돼 사무실 문에 `ZoneDoor`(`FieldExitDoor`, `startLocked = false`)가 있다**(오프닝 전화의 문 열림 신호를 잇는 곳). 브레인이 알린다
+- **순서 변경 (2026-10-14 브레인)**: 처음엔 심사 사무실 통합 뒤였으나 **이 통합을 먼저** 한다 — 현장 묶음 3층에서 사용자가 "전화 받은 뒤 텍스트가 없어 흐름이 끊긴다", "시작 독백이 너무 길다" 고 했고, 둘 다 이 통합의 사무실 프리팹 작업으로 풀린다. 심사 사무실(`Field.prefab`)과는 파일이 겹치지 않는다
 
 ## 0. 브레인 판단
 
@@ -20,7 +21,7 @@
 
 ## 편집 허용 파일
 
-- `Assets/Main/Office Room.prefab` — 에디터로만. `PhoneTrigger` 연결, 사무실 문 `ZoneDoor.startLocked`, 오프닝 독백 한 줄
+- `Assets/Main/Office Room.prefab` — 에디터로만. `PhoneTrigger` 연결, 사무실 문 `ZoneDoor.startLocked`, 오프닝 독백(줄·속도)
 - `Assets/Jiho/Login.unity` — 에디터로만(한지호 폴더 — 바인딩 3-1, 사용자 알림 완료). 시안대로 다시 꾸미기
 - `Assets/Main/Main_Scene.unity` — 에디터로만. 쉬는 시간 화면(`RoundUI/BreakPanel`)에 소리 버튼·판
 - `Docs/Reviews/2026-10-14_Integration_OpeningNotebookLogin.md` (보고서 — docs PR)
@@ -42,7 +43,14 @@
 - `PhoneTrigger.acceptAudioSource` ← `INTERACTION/Phone_System/Accept_Audio`
 - `PhoneTrigger.onCallFinished` → 사무실 문 `ZoneDoor.Unlock`, 그 `ZoneDoor.startLocked = true`
 - 사무실 문 오브젝트가 `Office Room` 이 켜질 때 **함께 켜져 있는지** 확인(S2 253 통합 메모 — 꺼져 있다 나중에 켜지면 `Unlock` 이 `Awake` 보다 먼저 불릴 수 있다)
-- `OpeningSequence.monologueLines` 4번째 줄 **"용의자는 4명" → "용의자는 5명"**
+- **오프닝 독백 줄이기**(사용자 선택 2026-10-14 — "4줄 + 속도 0.05", 약 35초 → 12초): `OpeningSequence.monologueLines` 를 아래 4줄로, `typingSpeed` 0.1 → **0.05**. 문구는 현장 묶음 통합의 제안이라 **3층에서 사용자에게 확인**(⚠). "용의자 4명"·마지막 지시 줄은 반장 통화(253)가 대신한다
+  1. `2026년. 범죄는 점점 더 치밀해졌다.`
+  2. `당신은 강력 범죄 수사팀의 신입 수사관이다.`
+  3. `오늘도 평범한 하루가
+시작될 것이라 생각했다.`
+  4. `하지만... 전화 한 통이
+모든 것을 바꾸게 된다.`
+- 줄 사이 대기 1.5초는 코드 상수(채연주 `OpeningSequence.cs`)라 이번엔 그대로
 - 안내 문구의 키가 E 로 보이는지(`PhoneTrigger` 가 만든다)
 
 ### 2-2. 수첩 — 코드만, 씬 연결 없음
@@ -78,7 +86,7 @@
 
 ## 4. 3층 — 사용자에게 "이것만 봐 주세요"
 
-1. **오프닝 통화** — 대사 문구 4줄·속도(2.5초)가 괜찮은가(⚠ 제안값)
+1. **오프닝 전체** — 독백 4줄 문구·속도, 통화 대사 4줄·속도(2.5초)가 괜찮은가, 전화 → 문 → 현장 흐름이 끊기지 않는가(⚠ 제안값)
 2. **로그인 화면** — 시안 느낌이 나는가
 3. (선택) 볼륨 슬라이더 감
 
