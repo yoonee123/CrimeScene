@@ -4752,7 +4752,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   leaf: {fileID: 8160466002062731441}
   openAngle: 90
-  moveSeconds: 0.5
+  moveSeconds: 0.41666666
   blocker: {fileID: 1316667241601142432}
   exitArea: {fileID: 5901329073903494634}
   closeClearance: 0.1
@@ -5754,7 +5754,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   leaf: {fileID: 7413167033200276918}
   openAngle: -90
-  moveSeconds: 0.5
+  moveSeconds: 0.41666666
   blocker: {fileID: 9114274291571815899}
   exitArea: {fileID: 5928677913860976697}
   closeClearance: 0.1
@@ -8198,7 +8198,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   leaf: {fileID: 7852768279779865029}
   openAngle: 90
-  moveSeconds: 0.5
+  moveSeconds: 0.41666666
   blocker: {fileID: 2658033656562022248}
   exitArea: {fileID: 886997827292790864}
   closeClearance: 0.1
@@ -11414,7 +11414,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   leaf: {fileID: 2019190813155416846}
   openAngle: -90
-  moveSeconds: 0.5
+  moveSeconds: 0.41666666
   blocker: {fileID: 4123296087960258741}
   exitArea: {fileID: 1240063146494353912}
   closeClearance: 0.1
@@ -13075,7 +13075,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   leaf: {fileID: 34048400295793905}
   openAngle: 90
-  moveSeconds: 0.5
+  moveSeconds: 0.41666666
   blocker: {fileID: 7843832937907670270}
   exitArea: {fileID: 2302629001255856283}
   closeClearance: 0.1
@@ -26928,7 +26928,7 @@ PrefabInstance:
     - target: {fileID: 4362419278593998438, guid: 066734dacda2eda42b400dde186c8f1a,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.42
+      value: -0.25000182
       objectReference: {fileID: 0}
     - target: {fileID: 4362419278593998438, guid: 066734dacda2eda42b400dde186c8f1a,
         type: 3}
@@ -36893,7 +36893,7 @@ PrefabInstance:
     - target: {fileID: 4362419278593998438, guid: 066734dacda2eda42b400dde186c8f1a,
         type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.3
+      value: 0.2419498
       objectReference: {fileID: 0}
     - target: {fileID: 4362419278593998438, guid: 066734dacda2eda42b400dde186c8f1a,
         type: 3}
@@ -36908,7 +36908,7 @@ PrefabInstance:
     - target: {fileID: 4362419278593998438, guid: 066734dacda2eda42b400dde186c8f1a,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: 0.119400024
       objectReference: {fileID: 0}
     - target: {fileID: 4362419278593998438, guid: 066734dacda2eda42b400dde186c8f1a,
         type: 3}
