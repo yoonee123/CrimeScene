@@ -16,7 +16,7 @@ using UnityEngine.UI;
 ///   (Docs/Specs/Interrogation_Guide_Record.md 4장).
 ///   새 필드는 모두 선택이다 — 비어 있으면 그 부분은 지금 동작 그대로다 (말풍선 셋 중 하나라도 비면 logText).
 /// 오브젝트는 통합이 만들고 이 스크립트는 참조만 받는다. 버튼 OnClick 은 이 스크립트가 Awake 에서 붙인다 (인스펙터 OnClick 에 따로 넣지 않는다).
-/// 이 컴포넌트는 항상 켜져 있는 오브젝트(심문실 구역 Canvas 아래)에 붙이고, panel 은 그 자식으로 둔다 — panel 에 붙이면 닫힌 동안 L 키·상시 표시가 돌지 않는다.
+/// 이 컴포넌트는 항상 켜져 있는 오브젝트(심문실 구역 Canvas 아래)에 붙이고, panel 은 그 자식으로 둔다 — panel 에 붙이면 닫힌 동안 자동 열림·상시 표시가 돌지 않는다.
 /// 긴장도·심박수·누설 여부는 표시하지 않는다. 진범 ID 는 클라이언트에 두지 않는다 (정답은 /api/accuse 응답으로만 안다).
 /// </summary>
 public class RoundBreakPanel : MonoBehaviour
@@ -67,9 +67,8 @@ public class RoundBreakPanel : MonoBehaviour
     [Tooltip("⚠ 확인 필요: 심문 중(보기 전용)의 부제. 다른 부제보다 먼저")]
     [SerializeField] private string viewOnlySubtitle = "심문 중에는 기록만 볼 수 있습니다";
 
-    [Header("입력")]
-    [Tooltip("⚠ 확인 필요(제안 L): 기록 화면을 여닫는 키. 위 [기록] 아이콘(ToggleFromButton)의 지름길 — 조건은 지금 그대로(용의자가 앉아 있으면 안 열림)")]
-    [SerializeField] private KeyCode openKey = KeyCode.L;
+    // 기록 화면을 여닫는 키(옛 openKey = L)는 없앴다 (Interrogation_Guide_Record.md 4-1, 2026-10-15 사용자 "L 버튼은 빼기로 했다").
+    // 필드째 지웠으므로 씬에 남은 직렬화 값(openKey: 108)은 읽히지 않는다 — 기록 화면은 [기록] 아이콘과 자동 열림으로만 열린다
 
     [Header("[기록] 아이콘으로 열기 (4-1) — 심문실에서는 언제든, 심문 중에는 보기 전용")]
     [Tooltip("그래도 열고 닫을 수 없을 때 잠깐 보이는 안내 (선택). panel 밖(늘 보이는 곳)에 둔다. 비어 있으면 로그만")]
@@ -220,7 +219,7 @@ public class RoundBreakPanel : MonoBehaviour
     private bool UseBubbles => logContent != null && playerBubblePrefab != null && suspectBubblePrefab != null;
 
     // 보기 전용 (4-1): 심문 중인데 좌석 대기가 아니다 = 용의자가 앉아 있거나 드나드는 중, 또는 앉고 일어나는 연출 중.
-    // L 키가 열지 않는 조건(CanOpenByKey)과 같다 — L 키·자동 열림으로 연 화면은 보기 전용이 되지 않는다
+    // 자동 열림(CanAutoOpen)은 이때 열지 않으므로, 이 상태의 화면은 [기록] 아이콘으로 연 것뿐이다
     private bool IsViewOnly => interManager != null && interManager.IsInterrogating && !interManager.IsSeatWaiting;
 
     // ---------------------------------------------------------------
@@ -268,7 +267,7 @@ public class RoundBreakPanel : MonoBehaviour
     {
         if (panel == gameObject)
         {
-            Debug.LogWarning("[RoundBreakPanel] panel 이 이 컴포넌트와 같은 오브젝트입니다. 닫힌 동안 L 키·상시 표시가 동작하지 않으니 컴포넌트를 항상 켜진 부모로 옮기세요.", this);
+            Debug.LogWarning("[RoundBreakPanel] panel 이 이 컴포넌트와 같은 오브젝트입니다. 닫힌 동안 자동 열림·상시 표시가 동작하지 않으니 컴포넌트를 항상 켜진 부모로 옮기세요.", this);
         }
 
         for (int i = 0; i < suspectButtons.Length; i++)
@@ -343,18 +342,6 @@ public class RoundBreakPanel : MonoBehaviour
     private void Update()
     {
         EnsureSubscribed();
-
-        if (Input.GetKeyDown(openKey) && !IsTypingInInputField())
-        {
-            if (IsOpen)
-            {
-                if (!accuseInFlight && !nextRoundInFlight && !restartInFlight) Close();
-            }
-            else if (CanOpenByKey())
-            {
-                Open();
-            }
-        }
 
         // 심문 중(보기 전용)에 연 화면은 용의자가 나가면 [지목하기]·[2라운드 시작] 등이 다시 보여야 한다
         if (IsOpen && IsViewOnly != shownViewOnly) RefreshView();
@@ -465,7 +452,7 @@ public class RoundBreakPanel : MonoBehaviour
 
     /// <summary>
     /// 위 [기록] 아이콘 OnClick (4-1). 심문실 구역이면 언제든 연다 — 용의자가 앉아 있거나 드나드는 중에도(그때는 보기 전용).
-    /// 닫는 조건은 L 키와 같다(진행 중 요청이 있으면 닫지 않는다). 열거나 닫을 수 없으면 짧은 안내를 띄운다
+    /// 진행 중 요청이 있으면 닫지 않는다. 열거나 닫을 수 없으면 짧은 안내를 띄운다. 기록 화면을 여는 키는 없다 (L 키는 2026-10-15 에 없앴다)
     /// </summary>
     public void ToggleFromButton()
     {
@@ -539,16 +526,6 @@ public class RoundBreakPanel : MonoBehaviour
     {
         blockedNoticeUntil = -1f;
         if (blockedNoticeText != null && blockedNoticeText.gameObject.activeSelf) blockedNoticeText.gameObject.SetActive(false);
-    }
-
-    // L 키: 용의자가 앉아 있거나 입장·퇴장 중, 착석·기립 연출 중, 수첩이 열려 있으면 무시한다.
-    // Inter_Manager 는 심문 내내 UIFocus 를 쥐고 있으므로 IsAnyOpen 이 아니라 Inter_Manager 상태로 판단한다.
-    private bool CanOpenByKey()
-    {
-        if (!IsInInterrogationZone()) return false;
-        if (notebookToggle != null && notebookToggle.IsOpen) return false;
-        if (interManager != null && interManager.IsInterrogating && !interManager.IsSeatWaiting) return false;
-        return true;
     }
 
     private bool CanAutoOpen()
@@ -1383,7 +1360,7 @@ public class RoundBreakPanel : MonoBehaviour
         restartConfirmPanel.SetActive(true);
     }
 
-    // "다시 시작": 실제 초기화. 끝날 때까지 두 버튼·닫기·L 키를 막는다
+    // "다시 시작": 실제 초기화. 끝날 때까지 두 버튼·닫기를 막는다
     private void OnClickRestartConfirm()
     {
         // nextRoundInFlight: "2라운드 시작" 응답을 기다리는 중에는 시작하지 않는다.
@@ -1475,22 +1452,6 @@ public class RoundBreakPanel : MonoBehaviour
         if (warnedMissingHud) return;
         warnedMissingHud = true;
         Debug.LogWarning("[RoundBreakPanel] hudText 가 연결되지 않아 라운드 상시 표시를 하지 않습니다.", this);
-    }
-
-    // 채팅·메모 입력 중에는 L 키를 무시한다 (NotebookToggle 과 같은 판정)
-    private static bool IsTypingInInputField()
-    {
-        EventSystem eventSystem = EventSystem.current;
-        if (eventSystem == null) return false;
-
-        GameObject selected = eventSystem.currentSelectedGameObject;
-        if (selected == null) return false;
-
-        TMP_InputField tmpInput = selected.GetComponent<TMP_InputField>();
-        if (tmpInput != null && tmpInput.isFocused) return true;
-
-        InputField legacyInput = selected.GetComponent<InputField>();
-        return legacyInput != null && legacyInput.isFocused;
     }
 
     private static T ParseJson<T>(string json) where T : class
