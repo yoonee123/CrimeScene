@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>심문실 UI 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+body{margin:0;padding:24px;background:#0A0F15;font-family:"Pretendard","Malgun Gothic",sans-serif;color:#E8EEF3}
+.wrap{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+.note{color:#8FB3CC;font-size:13px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="note">UNITY-259 기준 그림 (사용자 확인 2026-10-15). 색: 판 #122536 · 테두리 #2E5877 · 청록 #2A7193 · 지목 강조 #C8893A · 글 #E8EEF3 / 흐린 글 #8FB3CC. D(지목 화면)는 같은 카드 모양에 초상화 다섯.</div>
+
+<div style="position:relative;aspect-ratio:16/9;background:#121821;border-radius:12px;overflow:hidden;font-size:13px;">
+  <div style="position:absolute;left:8px;top:6px;background:#1B3A54;color:#8FB3CC;padding:2px 8px;border-radius:4px;">A · 심문 화면</div>
+  <div style="position:absolute;left:14px;top:34px;color:#C9D6E0;">1라운드 · 한미녀 심문 중 · 남은 질문 6</div>
+  <div style="position:absolute;right:14px;top:12px;display:flex;gap:10px;">
+    <div style="width:66px;height:62px;border:1px solid #2E5877;background:#16304A;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;"><i class="ti ti-notebook" style="font-size:22px"></i><span>기록</span></div>
+    <div style="width:66px;height:62px;border:1px solid #2E5877;background:#16304A;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;"><i class="ti ti-help-circle" style="font-size:22px"></i><span>안내</span></div>
+  </div>
+  <div style="position:absolute;right:14px;top:86px;width:150px;border:1px solid #2E5877;background:#0E2233;border-radius:6px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;"><span style="color:#4FD18B;">⌇⌇⌇</span><span style="font-size:22px;color:#4FD18B;">78</span><span style="color:#8FB3CC;">BPM</span></div>
+  <div style="position:absolute;right:14px;top:132px;color:#C9D6E0;">남은 질문 6 · 남은 증거 1</div>
+  <div style="position:absolute;left:14px;top:60px;bottom:14px;width:44%;background:#13283B;border:1px solid #2E5877;border-radius:10px;display:flex;flex-direction:column;">
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #2E5877;">
+      <div style="width:32px;height:32px;border-radius:50%;background:#7A5C66;display:flex;align-items:center;justify-content:center;">한</div>
+      <div style="flex:1;"><div style="font-size:14px;">한미녀</div><div style="color:#8FB3CC;">1라운드 · 남은 질문 6</div></div>
+      <div style="border:1px solid #2E5877;border-radius:6px;padding:4px 9px;color:#C9D6E0;display:flex;align-items:center;gap:4px;"><i class="ti ti-door-exit"></i>돌려보내기</div>
+    </div>
+    <div style="flex:1;padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
+      <div style="align-self:flex-end;background:#2A7193;border-radius:12px;padding:6px 11px;max-width:75%;">박혜리 씨와는 어떤 사이였죠?</div>
+      <div style="display:flex;gap:6px;align-items:flex-start;"><div style="width:22px;height:22px;border-radius:50%;background:#7A5C66;flex:none;"></div><div style="background:#1B3A54;border:1px solid #2E5877;border-radius:12px;padding:6px 11px;max-width:75%;">서로 응원하던 동료였어요.</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;">
+      <div style="background:#183449;border:1px solid #2E5877;border-radius:999px;padding:4px 10px;color:#C9D6E0;">증거: 소화기</div>
+      <div style="flex:1;background:#0E2233;border:1px solid #2E5877;border-radius:999px;padding:6px 12px;color:#6F8FA8;">질문을 입력하세요…</div>
+      <div style="width:32px;height:32px;border-radius:50%;background:#2A7193;display:flex;align-items:center;justify-content:center;"><i class="ti ti-arrow-up"></i></div>
+    </div>
+  </div>
+  <div style="position:absolute;right:14px;bottom:14px;width:28%;height:38%;background:#13283B;border:1px solid #2E5877;border-radius:10px;padding:10px;color:#8FB3CC;">아이템</div>
+</div>
+
+<div style="position:relative;aspect-ratio:16/9;background:#0B1520;border-radius:12px;overflow:hidden;font-size:13px;">
+  <div style="position:absolute;left:8px;top:6px;background:#1B3A54;color:#8FB3CC;padding:2px 8px;border-radius:4px;">B · 기록 화면</div>
+  <div style="position:absolute;inset:34px 22px 18px 22px;background:#122536;border:1px solid #2E5877;border-radius:12px;display:flex;flex-direction:column;">
+    <div style="display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid #2E5877;">
+      <div style="flex:1;"><div style="font-size:18px;">1라운드 종료 — 쉬는 시간</div><div style="color:#8FB3CC;">기록을 읽고 국과수 감정 결과를 확인하세요</div></div>
+      <i class="ti ti-volume" style="font-size:20px;color:#C9D6E0;margin-right:14px"></i>
+      <i class="ti ti-x" style="font-size:20px;color:#C9D6E0"></i>
+    </div>
+    <div style="flex:1;display:flex;min-height:0;">
+      <div style="width:22%;border-right:1px solid #2E5877;padding:10px;display:flex;flex-direction:column;gap:5px;">
+        <div style="display:flex;align-items:center;gap:8px;background:#1B3A54;border-radius:6px;padding:5px 8px;"><div style="width:22px;height:22px;border-radius:50%;background:#7A5C66;"></div><span style="flex:1;">한미녀</span><span style="color:#8FB3CC;">질문 8/8</span></div>
+        <div style="display:flex;align-items:center;gap:8px;padding:5px 8px;"><div style="width:22px;height:22px;border-radius:50%;background:#5C6E7A;"></div><span style="flex:1;">채원장</span><span style="color:#8FB3CC;">질문 8/8</span></div>
+        <div style="display:flex;align-items:center;gap:8px;padding:5px 8px;"><div style="width:22px;height:22px;border-radius:50%;background:#6E7A5C;"></div><span style="flex:1;">정기자</span><span style="color:#8FB3CC;">질문 8/8</span></div>
+        <div style="display:flex;align-items:center;gap:8px;padding:5px 8px;"><div style="width:22px;height:22px;border-radius:50%;background:#7A6E5C;"></div><span style="flex:1;">장심사</span><span style="color:#8FB3CC;">질문 8/8</span></div>
+        <div style="display:flex;align-items:center;gap:8px;padding:5px 8px;"><div style="width:22px;height:22px;border-radius:50%;background:#5C5C7A;"></div><span style="flex:1;">김백조</span><span style="color:#8FB3CC;">질문 8/8</span></div>
+      </div>
+      <div style="flex:1;padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
+        <div style="color:#8FB3CC;">한미녀와의 대화</div>
+        <div style="align-self:flex-end;background:#2A7193;border-radius:12px;padding:6px 11px;max-width:80%;">오늘 짐 보관소에 가 본 적 있어요?</div>
+        <div style="align-self:flex-start;background:#1B3A54;border:1px solid #2E5877;border-radius:12px;padding:6px 11px;max-width:80%;">아뇨, 그런 곳은 모르는데요.</div>
+      </div>
+      <div style="width:28%;border-left:1px solid #2E5877;padding:10px;display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;align-items:center;gap:5px;"><i class="ti ti-microscope" style="font-size:16px"></i>국과수 감정</div>
+        <div style="background:#1B3A54;border-radius:6px;padding:6px 9px;">소화기<div style="color:#8FB3CC;">장갑 자국 발견 ›</div></div>
+        <div style="background:#1B3A54;border-radius:6px;padding:6px 9px;">유리 조각<div style="color:#8FB3CC;">꽃병과 다른 유리 ›</div></div>
+        <div style="color:#6F8FA8;">감정된 증거는 수첩 설명이 바뀌어요</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:11px 16px;border-top:1px solid #2E5877;">
+      <div style="color:#8FB3CC;display:flex;align-items:center;gap:5px;"><i class="ti ti-refresh"></i>처음부터 다시</div>
+      <div style="flex:1;"></div>
+      <div style="border:1px solid #C8893A;color:#E9B66F;border-radius:8px;padding:7px 14px;display:flex;align-items:center;gap:5px;"><i class="ti ti-target"></i>지목하기</div>
+      <div style="background:#2A7193;border-radius:8px;padding:7px 16px;display:flex;align-items:center;gap:5px;"><i class="ti ti-player-play"></i>2라운드 시작</div>
+    </div>
+  </div>
+</div>
+
+<div style="position:relative;aspect-ratio:16/9;background:#0B1520;border-radius:12px;overflow:hidden;font-size:13px;display:flex;align-items:center;justify-content:center;">
+  <div style="position:absolute;left:8px;top:6px;background:#1B3A54;color:#8FB3CC;padding:2px 8px;border-radius:4px;">C · 심문 안내판</div>
+  <div style="width:56%;background:#122536;border:1px solid #2E5877;border-radius:12px;padding:16px 20px;display:flex;flex-direction:column;gap:10px;">
+    <div style="display:flex;align-items:center;"><span style="color:#8FB3CC;flex:1;">심문 안내 · 2 / 6</span><i class="ti ti-x" style="font-size:18px;color:#C9D6E0"></i></div>
+    <div style="font-size:18px;">질문과 라운드</div>
+    <div style="color:#C9D6E0;line-height:1.7;">· 심문은 두 라운드, 사이에 쉬는 시간<br>· 라운드마다 용의자 한 명에게 질문 8번<br>· 첫 질문 뒤엔 8번을 다 써야 바꿀 수 있음<br>· 다섯 명 모두 쓰면 라운드 끝</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:4px;">
+      <div style="border:1px solid #2E5877;border-radius:8px;padding:5px 12px;color:#C9D6E0;">이전</div>
+      <div style="flex:1;text-align:center;color:#2A7193;letter-spacing:4px;">●●○○○○</div>
+      <div style="background:#2A7193;border-radius:8px;padding:5px 14px;">다음</div>
+    </div>
+  </div>
+</div>
+
+<div style="position:relative;aspect-ratio:16/9;background:#0B1520;border-radius:12px;overflow:hidden;font-size:13px;display:flex;align-items:center;justify-content:center;">
+  <div style="position:absolute;left:8px;top:6px;background:#1B3A54;color:#8FB3CC;padding:2px 8px;border-radius:4px;">D · 지목 화면</div>
+  <div style="width:70%;background:#122536;border:1px solid #2E5877;border-radius:12px;padding:16px 20px;display:flex;flex-direction:column;gap:14px;">
+    <div style="display:flex;align-items:center;"><span style="font-size:18px;flex:1;">범인을 지목하세요</span><i class="ti ti-x" style="font-size:18px;color:#C9D6E0"></i></div>
+    <div style="display:flex;gap:12px;justify-content:space-between;">
+      <div style="flex:1;border:1px solid #2E5877;border-radius:10px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;"><div style="width:56px;height:56px;border-radius:50%;background:#7A5C66;"></div>한미녀</div>
+      <div style="flex:1;border:2px solid #C8893A;background:#1B3A54;border-radius:10px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;"><div style="width:56px;height:56px;border-radius:50%;background:#5C6E7A;"></div>채원장</div>
+      <div style="flex:1;border:1px solid #2E5877;border-radius:10px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;"><div style="width:56px;height:56px;border-radius:50%;background:#6E7A5C;"></div>정기자</div>
+      <div style="flex:1;border:1px solid #2E5877;border-radius:10px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;"><div style="width:56px;height:56px;border-radius:50%;background:#7A6E5C;"></div>장심사</div>
+      <div style="flex:1;border:1px solid #2E5877;border-radius:10px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;"><div style="width:56px;height:56px;border-radius:50%;background:#5C5C7A;"></div>김백조</div>
+    </div>
+    <div style="color:#C9D6E0;">채원장을(를) 진범으로 지목합니까? 되돌릴 수 없습니다.</div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <div style="border:1px solid #2E5877;border-radius:8px;padding:6px 14px;color:#C9D6E0;">취소</div>
+      <div style="background:#C8893A;color:#1E1408;border-radius:8px;padding:6px 16px;">지목 확정</div>
+    </div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>
