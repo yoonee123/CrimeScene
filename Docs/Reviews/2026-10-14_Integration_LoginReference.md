@@ -155,9 +155,18 @@ Play 는 `Login` 씬에서. 키·마우스를 넣을 수 없어 버튼은 `onCli
 
 ## 8. 정리 (지시서 7장)
 
-- 257 S2·S3 세션 보관: 브레인(`[브레인] 발표 마감 (10-15 인계)`)에 요청함 — 회신 대기
-- 남은 정리(#500 머지 뒤): 로컬 브랜치 `feat/unity-257-login-reference`(원격은 #454 머지 때 삭제)·`docs/s3-login-reference`, 원격 `feat/login-scene`, 보관 뒤 남는 S2·S3 폴더. **지우지 않는 것**: 이 세션 cwd `xenodochial-cohen-3c92c0`(앞 현장 통합이 쓰던 폴더를 앱이 다시 배정), 브레인 cwd, 열린 다른 세션 cwd
-- 메인 트리: #500 머지 뒤 `main` 으로 돌리고 `git pull --ff-only`
+- 257 S2·S3 세션 보관: 브레인(`[브레인] 발표 마감 (10-15 인계)`)에 요청 → **보관했다** 회신(사용자 승인, 확인 셋 통과)
+- #500 **사용자 머지 `6b2df42`**(2026-10-15) → 메인 트리 `main`·`git pull --ff-only`(TMP Settings 의 `m_IsTextObjectScaleStatic` 잡음 줄은 `git restore` 로 버림, `Packages/*` MCP 줄만 남음) → 작업 보드 UNITY-257 **INTEGRATED**
+- 지우기 직전 재확인: `git worktree list`(둘 다 detached `9ff5413`·`1d637a2`), `list_sessions`(그 폴더를 cwd 로 쓰는 세션은 모두 보관됨), 커밋 안 된 파일 0
+
+| 대상 | 결과 |
+|---|---|
+| 워크트리 `sleepy-euclid-46b775`(257 S2)·`inspiring-elion-07bb17`(257 S3) | **삭제**(`git worktree remove`, 폴더까지 지워짐) |
+| 원격 `feat/login-scene` | **삭제**(사용자 머지 때 남아 있어 `git push --delete`) |
+| 로컬 `feat/login-scene`·`docs/integration-login-reference` | **삭제**(`git branch -d`, 모두 머지됨) |
+| 로컬 `feat/unity-257-login-reference`·`docs/s3-login-reference` | 이미 없었다 |
+| 로컬·원격 `design/lodging-practice-from-482` | **남김** — #496 사용자 머지 대기 |
+| 이 세션 cwd `xenodochial-cohen-3c92c0`, 브레인 cwd(메인 트리), 열린 세션 cwd | 지우지 않음 |
 
 ## 문서 영향
 
