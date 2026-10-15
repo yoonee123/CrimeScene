@@ -24,6 +24,7 @@
 - `Assets/Jiho/Login.unity` — 에디터로만
 - `Assets/Jeong/Image/Login/*.png` 의 가져오기 설정 — 에디터 Inspector 로만(`.meta` 텍스트 편집 금지)
 - `Docs/Reviews/2026-10-14_Integration_LoginReference.md` (보고서 — docs PR)
+- **(덧붙임 2026-10-15)** `Assets/etc/TextMesh Pro/Resources/TMP Settings.asset` — 에디터 Inspector(또는 Project Settings > TextMesh Pro > Settings)로만, **`Use Modern Hangul Line Breaking Rules` 한 칸만 켠다**(2-3)
 
 `.cs`·`AuthManager`·`LoginSceneLoader`·`Server/` 는 바꾸지 않는다. 씬 잡음은 hunk 단위로 뺀다.
 
@@ -58,6 +59,12 @@
 - 버튼 마우스 올림: 살짝 밝게(`Button` 색 전환)
 - 회원가입·계정 찾기 패널: 같은 가죽·판 그림으로(입력칸 수만큼 판을 늘려 파우치 높이를 맞춤 — 파우치를 세로로 늘리면 9-slice 로 위 테두리를 홈 아래까지 잡아 홈이 늘어나지 않게, S2 5-2) ⚠4
 - **기존 오브젝트를 지우지 말고 옮기고 꾸민다** — `AuthManager` 직렬화 참조(입력칸·버튼·패널·`statusText`)와 `LoginSceneLoader.loginButton` 이 그대로 이어져 있어야 한다. 브레인 시안(`Login_Screen_Mockup.svg`)의 폴리스 라인·카드는 쓰지 않는다
+
+### 2-3. 한글 줄바꿈 (덧붙임 2026-10-15 — 사용자 "줄바꿈 고쳐")
+- 대화창 통합(255) 보고 F2: 한글이 **낱말 가운데서 줄바꿈**된다(예: "사이였 / 죠"). TMP 3.0.7 의 전역 설정 `TMP Settings.asset` 의 **`Use Modern Hangul Line Breaking Rules`**(`m_UseModernHangulLineBreakingRules`, 지금 0)를 켜면 띄어쓰기 단위로 줄바꿈된다
+- 에디터로 그 한 칸만 켠다. **로그인 씬과 같은 PR 에 별도 커밋 하나**(`[Fix] 한글 줄바꿈을 띄어쓰기 단위로 — TMP 설정`). `Assets/etc` 가 섞이므로 그 PR 은 원래대로 사용자 직접 머지
+- 확인: 로그인 화면 긴 문구 + **메인 씬 대화창 긴 답**(대화창 통합 스크린샷과 같은 자리)에서 낱말 가운데 줄바꿈이 없어졌는지 스크린샷 전·후. 다른 화면(수첩·현장 안내)이 깨지지 않는지 한 번씩
+- 전역 설정이라 다른 글자 칸 모두에 영향이 있다 — 이상하면 되돌리고 보고
 
 ## 3. 2층 확인 (통합 혼자)
 
