@@ -18,6 +18,7 @@ import { createStateStore, applyForensicsToRoot } from "./lib/state.js";
 import { RESPONSE_SCHEMA, buildSystemPrompt, buildUserPrompt, playerTurnText, parseModelResponse } from "./lib/prompt.js";
 import { SUSPECTS, SUSPECT_IDS, resolveSuspectId, getSuspect, getSecretLadder, getEvidenceTier } from "./data/suspects.js";
 import createAuthRouter from "./routes/auth.js";
+import createInterrogationRouter from './routes/interrogation.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -686,6 +687,9 @@ export function createApp({ store, generate, pool = null, random = Math.random, 
 
     // 로그인·회원가입 라우터 (Server/routes/auth.js, PR #75). DB 풀은 createApp 에 주입된 것을 쓴다.
     app.use("/api/auth", createAuthRouter(pool));
+    
+    // 심문 상태 라우터 (ES Module 표준화 및 JWT/save_id 연동)
+    app.use('/api/interrogation', createInterrogationRouter(pool));
 
     const startHandler = createStartHandler({ store });
     app.post("/api/interrogation/start", startHandler);

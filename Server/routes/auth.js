@@ -1,3 +1,6 @@
+//로그인 / 회원가입 / 아이디찾기	
+// 로그인 성공 시 유저에게 save_id가 포함된 JWT 토큰을 발급해 줍니다.
+
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -87,7 +90,8 @@ export default function createAuthRouter(pool) {
 
             if (users.length === 0) {
                 console.log(`[${reqId}] 실패: 존재하지 않는 유저`);
-                return res.status(401).json({ success: false, message: '존재하지 않는 아이디입니다.' }); }
+                return res.status(401).json({ success: false, message: '존재하지 않는 아이디입니다.' });
+            }
 
             const user = users[0];
 
@@ -98,18 +102,40 @@ export default function createAuthRouter(pool) {
 
             if (!isMatch) {
                 console.log(`[${reqId}] 실패: 비밀번호 불일치`);
-                return res.status(401).json({ success: false, message: '비밀번호가 일치하지 않습니다.' });           }
+                return res.status(401).json({ success: false, message: '비밀번호가 일치하지 않습니다.' });
+            }
 
-            // 3. JWT 발급
+            // 💛 3. 유저 세션(save_id) 조회 및 생성 로직 추가
+            console.time(`[${reqId}] savelogs 세션 조회/생성`);
+            let [saveLogs] = await pool.query(
+                'SELECT save_id FROM savelogs WHERE user_id = ? ORDER BY updated_at DESC LIMIT 1',
+                [user.user_id]
+            );
+
+            let saveId;
+            if (saveLogs.length === 0) {
+                // 기존 세이브 데이터가 없다면 기본 초기 세이브 생성 (기본 방 ID: 1, 인벤토리: 빈 배열)
+                const [insertResult] = await pool.query(
+                    'INSERT INTO savelogs (user_id, current_room_id, inventory_items) VALUES (?, 1, ?)',
+                    [user.user_id, JSON.stringify([])]
+                );
+                saveId = insertResult.insertId;
+                console.log(`[${reqId}] 신규 세션 생성 완료 (save_id: ${saveId})`);
+            } else {
+                saveId = saveLogs[0].save_id;
+            }
+            console.timeEnd(`[${reqId}] savelogs 세션 조회/생성`);
+
+            // 💛 4. JWT 발급 (saveId 포함)
             console.time(`[${reqId}] JWT 토큰 생성`);
             const token = jwt.sign(
-                { userId: user.user_id, username: user.username },
+                { userId: user.user_id, username: user.username, saveId: saveId },
                 JWT_SECRET,
                 { expiresIn: '24h' }
             );
             console.timeEnd(`[${reqId}] JWT 토큰 생성`);
 
-            // 4. 로그인 시간 업데이트
+            // 5. 로그인 시간 업데이트
             console.time(`[${reqId}] DB 로그인 시간 UPDATE`);
             await pool.query('UPDATE users SET last_login_at = NOW() WHERE user_id = ?', [user.user_id]);
             console.timeEnd(`[${reqId}] DB 로그인 시간 UPDATE`);
@@ -120,6 +146,7 @@ export default function createAuthRouter(pool) {
             res.json({
                 success: true,
                 token: token,
+                save_id: saveId, // 💛 save_id 응답 추가
                 user: {
                     user_id: user.user_id,
                     username: user.username,
@@ -135,90 +162,91 @@ export default function createAuthRouter(pool) {
         }
     });
 
-   // [3] 아이디 찾기 API (POST /api/auth/find-id)
-router.post('/find-id', async (req, res) => {
-    const { real_name, phone_number } = req.body;
+    // [3] 아이디 찾기 API (POST /api/auth/find-id)
+    router.post('/find-id', async (req, res) => {
+        const { real_name, phone_number } = req.body;
 
-    if (!real_name || !phone_number) {
-        return res.status(400).json({ 
-            success: false, 
-            message: '이름과 전화번호를 모두 입력해주세요.',
-            username: ""
-        });
-    }
-
-    try {
-        const [users] = await pool.query(
-            'SELECT username FROM users WHERE real_name = ? AND phone_number = ?',
-            [real_name, phone_number]
-        );
-
-        if (users.length === 0) {
-            return res.status(404).json({ 
+        if (!real_name || !phone_number) {
+            return res.status(400).json({ 
                 success: false, 
-                message: '일치하는 사용자 정보를 찾을 수 없습니다.',
+                message: '이름과 전화번호를 모두 입력해주세요.',
                 username: ""
             });
         }
 
-        return res.status(200).json({
-            success: true,
-            message: '아이디를 성공적으로 찾았습니다.',
-            username: users[0].username
-        });
-    } catch (error) {
-        console.error('[Find ID Error]', error);
-        return res.status(500).json({ 
-            success: false, 
-            message: '서버 내부 오류가 발생했습니다.',
-            username: ""
-        });
-    }
-});
+        try {
+            const [users] = await pool.query(
+                'SELECT username FROM users WHERE real_name = ? AND phone_number = ?',
+                [real_name, phone_number]
+            );
 
-// [4] 비밀번호 재설정 API (POST /api/auth/reset-password)
-router.post('/reset-password', async (req, res) => {
-    const { username, real_name, phone_number, new_password } = req.body;
+            if (users.length === 0) {
+                return res.status(404).json({ 
+                    success: false, 
+                    message: '일치하는 사용자 정보를 찾을 수 없습니다.',
+                    username: ""
+                });
+            }
 
-    if (!username || !real_name || !phone_number || !new_password) {
-        return res.status(400).json({ 
-            success: false, 
-            message: '모든 필드를 입력해주세요.' 
-        });
-    }
-
-    try {
-        // 유저 정보 검증 (아이디 + 이름 + 전화번호 일치 여부)
-        const [users] = await pool.query(
-            'SELECT user_id FROM users WHERE real_name = ? AND username = ? AND phone_number = ?',
-            [real_name, username, phone_number]
-        );
-
-        if (users.length === 0) {
-            return res.status(404).json({ 
+            return res.status(200).json({
+                success: true,
+                message: '아이디를 성공적으로 찾았습니다.',
+                username: users[0].username
+            });
+        } catch (error) {
+            console.error('[Find ID Error]', error);
+            return res.status(500).json({ 
                 success: false, 
-                message: '입력하신 정보와 일치하는 계정이 없습니다.' 
+                message: '서버 내부 오류가 발생했습니다.',
+                username: ""
+            });
+        }
+    });
+
+    // [4] 비밀번호 재설정 API (POST /api/auth/reset-password)
+    router.post('/reset-password', async (req, res) => {
+        const { username, real_name, phone_number, new_password } = req.body;
+
+        if (!username || !real_name || !phone_number || !new_password) {
+            return res.status(400).json({ 
+                success: false, 
+                message: '모든 필드를 입력해주세요.' 
             });
         }
 
-        // 새 비밀번호 해싱 및 DB 업데이트
-        const hashedPassword = await bcrypt.hash(new_password, 10);
-        await pool.query(
-            'UPDATE users SET password_hash = ? WHERE user_id = ?',
-            [hashedPassword, users[0].user_id]
-        );
+        try {
+            // 유저 정보 검증 (아이디 + 이름 + 전화번호 일치 여부)
+            const [users] = await pool.query(
+                'SELECT user_id FROM users WHERE real_name = ? AND username = ? AND phone_number = ?',
+                [real_name, username, phone_number]
+            );
 
-        return res.status(200).json({ 
-            success: true, 
-            message: '비밀번호가 성공적으로 변경되었습니다.' 
-        });
-    } catch (error) {
-        console.error('[Reset Password Error]', error);
-        return res.status(500).json({ 
-            success: false, 
-            message: '서버 내부 오류가 발생했습니다.' 
-        });
-    }
-});
+            if (users.length === 0) {
+                return res.status(404).json({ 
+                    success: false, 
+                    message: '입력하신 정보와 일치하는 계정이 없습니다.' 
+                });
+            }
+
+            // 새 비밀번호 해싱 및 DB 업데이트
+            const hashedPassword = await bcrypt.hash(new_password, 10);
+            await pool.query(
+                'UPDATE users SET password_hash = ? WHERE user_id = ?',
+                [hashedPassword, users[0].user_id]
+            );
+
+            return res.status(200).json({ 
+                success: true, 
+                message: '비밀번호가 성공적으로 변경되었습니다.' 
+            });
+        } catch (error) {
+            console.error('[Reset Password Error]', error);
+            return res.status(500).json({ 
+                success: false, 
+                message: '서버 내부 오류가 발생했습니다.' 
+            });
+        }
+    });
+
     return router;
 }
