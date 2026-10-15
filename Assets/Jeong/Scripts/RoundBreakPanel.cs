@@ -12,7 +12,8 @@ using UnityEngine.UI;
 /// 쉬는 시간·대화 기록 화면 + 최소 지목 화면 (Docs/Specs/Interrogation_Rounds.md 4-3·4-4)
 /// + "처음부터 다시 하기" 버튼과 확인 화면 (Docs/Specs/Game_Restart_Button.md 4장)
 /// + 국과수 감정 알림 한 줄과 새로 열린 단서 목록 (Docs/Specs/Forensics_Round2.md 5-2). 플레이어가 고르는 것은 없다 — 버튼은 늘지 않는다.
-/// + 위 [기록] 아이콘으로 열기·부제·용의자 초상화와 쓴 질문·대화 말풍선·지목 카드 (Docs/Specs/Interrogation_Guide_Record.md 4장).
+/// + 위 [기록] 아이콘으로 열기(심문실에서는 언제든 — 심문 중에는 보기 전용)·부제·용의자 초상화와 쓴 질문·대화 말풍선·지목 카드
+///   (Docs/Specs/Interrogation_Guide_Record.md 4장).
 ///   새 필드는 모두 선택이다 — 비어 있으면 그 부분은 지금 동작 그대로다 (말풍선 셋 중 하나라도 비면 logText).
 /// 오브젝트는 통합이 만들고 이 스크립트는 참조만 받는다. 버튼 OnClick 은 이 스크립트가 Awake 에서 붙인다 (인스펙터 OnClick 에 따로 넣지 않는다).
 /// 이 컴포넌트는 항상 켜져 있는 오브젝트(심문실 구역 Canvas 아래)에 붙이고, panel 은 그 자식으로 둔다 — panel 에 붙이면 닫힌 동안 L 키·상시 표시가 돌지 않는다.
@@ -63,23 +64,21 @@ public class RoundBreakPanel : MonoBehaviour
     [SerializeField] private string finalSubtitle = "더 질문할 수 없습니다. 기록을 보고 범인을 지목하세요";
     [Tooltip("⚠ 확인 필요: 그 밖(라운드 진행 중·라운드 정보 없음)의 부제")]
     [SerializeField] private string defaultSubtitle = "용의자와 나눈 대화";
+    [Tooltip("⚠ 확인 필요: 심문 중(보기 전용)의 부제. 다른 부제보다 먼저")]
+    [SerializeField] private string viewOnlySubtitle = "심문 중에는 기록만 볼 수 있습니다";
 
     [Header("입력")]
-    [Tooltip("⚠ 확인 필요(제안 L): 기록 화면을 여닫는 키. 위 [기록] 아이콘(ToggleFromButton)의 지름길")]
+    [Tooltip("⚠ 확인 필요(제안 L): 기록 화면을 여닫는 키. 위 [기록] 아이콘(ToggleFromButton)의 지름길 — 조건은 지금 그대로(용의자가 앉아 있으면 안 열림)")]
     [SerializeField] private KeyCode openKey = KeyCode.L;
 
-    [Header("[기록] 아이콘으로 열기 (4-1)")]
-    [Tooltip("열 수 없을 때 잠깐 보이는 안내 (선택). panel 밖(늘 보이는 곳)에 둔다. 비어 있으면 로그만")]
+    [Header("[기록] 아이콘으로 열기 (4-1) — 심문실에서는 언제든, 심문 중에는 보기 전용")]
+    [Tooltip("그래도 열고 닫을 수 없을 때 잠깐 보이는 안내 (선택). panel 밖(늘 보이는 곳)에 둔다. 비어 있으면 로그만")]
     [SerializeField] private TMP_Text blockedNoticeText;
     [SerializeField] private float blockedNoticeSeconds = 2f;
-    [Tooltip("⚠ 확인 필요: 용의자가 앉아 있거나 드나드는 중일 때")]
-    [SerializeField] private string blockedBySuspectMessage = "용의자를 돌려보낸 뒤에 열 수 있습니다";
-    [Tooltip("⚠ 확인 필요: 심문석에 앉거나 일어나는 연출 중일 때")]
-    [SerializeField] private string blockedByMotionMessage = "잠시 뒤에 다시 눌러 주세요";
-    [Tooltip("⚠ 확인 필요: 수첩이 열려 있을 때")]
-    [SerializeField] private string blockedByNotebookMessage = "수첩을 닫은 뒤에 열 수 있습니다";
-    [Tooltip("⚠ 확인 필요: 심문실 밖일 때")]
+    [Tooltip("⚠ 확인 필요: 심문실 밖에서 눌렀을 때")]
     [SerializeField] private string blockedByZoneMessage = "심문실에서만 열 수 있습니다";
+    [Tooltip("⚠ 확인 필요: 지목·2라운드 시작·처음부터 다시 요청이 진행 중이라 닫을 수 없을 때")]
+    [SerializeField] private string blockedByRequestMessage = "요청을 처리하는 중입니다. 잠시 뒤에 다시 눌러 주세요";
 
     [Header("용의자 목록 (4-4) — 모두 선택")]
     [Tooltip("탭 초상화 5개. suspectIds 와 같은 순서. Resources/SuspectPortraits/<id> 가 없으면 그 Image 를 숨긴다")]
@@ -210,8 +209,19 @@ public class RoundBreakPanel : MonoBehaviour
     // suspect_id → 초상화. 없는 것도 null 로 넣어 두어 Resources.Load 를 반복하지 않는다
     private readonly Dictionary<string, Sprite> portraitCache = new Dictionary<string, Sprite>();
 
+    // 마지막으로 그린 화면이 보기 전용이었는지. 열린 동안 바뀌면 다시 그린다
+    private bool shownViewOnly;
+    // 보기 전용이라 "처음부터 다시" 를 이 스크립트가 숨겼는지
+    private bool restartHiddenForViewOnly;
+    // 지금 탭의 기록(또는 실패 문구)을 한 번이라도 그렸는지. 아직 "불러오는 중" 이면 false
+    private bool historyDrawn;
+
     // 말풍선 셋이 다 연결됐는지 (4-5). 하나라도 비면 logText 경로 그대로
     private bool UseBubbles => logContent != null && playerBubblePrefab != null && suspectBubblePrefab != null;
+
+    // 보기 전용 (4-1): 심문 중인데 좌석 대기가 아니다 = 용의자가 앉아 있거나 드나드는 중, 또는 앉고 일어나는 연출 중.
+    // L 키가 열지 않는 조건(CanOpenByKey)과 같다 — L 키·자동 열림으로 연 화면은 보기 전용이 되지 않는다
+    private bool IsViewOnly => interManager != null && interManager.IsInterrogating && !interManager.IsSeatWaiting;
 
     // ---------------------------------------------------------------
     // 서버 DTO
@@ -334,7 +344,20 @@ public class RoundBreakPanel : MonoBehaviour
     {
         EnsureSubscribed();
 
-        if (Input.GetKeyDown(openKey) && !IsTypingInInputField()) Toggle(false);
+        if (Input.GetKeyDown(openKey) && !IsTypingInInputField())
+        {
+            if (IsOpen)
+            {
+                if (!accuseInFlight && !nextRoundInFlight && !restartInFlight) Close();
+            }
+            else if (CanOpenByKey())
+            {
+                Open();
+            }
+        }
+
+        // 심문 중(보기 전용)에 연 화면은 용의자가 나가면 [지목하기]·[2라운드 시작] 등이 다시 보여야 한다
+        if (IsOpen && IsViewOnly != shownViewOnly) RefreshView();
 
         // 자동 열림: 쉬는 시간·종료가 되면, 앉아 있던 용의자가 퇴장한 뒤 연다 (좌석 대기라면 Inter_Manager 가 먼저 연다)
         if (pendingAutoOpen)
@@ -403,12 +426,15 @@ public class RoundBreakPanel : MonoBehaviour
         SetStatus("");
         SetRestartStatus("");
         HideBlockedNotice();
+        ReleaseInputFocus();
         UIFocus.Acquire(this);
 
         RoundState.Instance?.Refresh();
         RefreshView();
 
-        int first = IndexOf(lastInterrogatedId);
+        // 심문 중에 열면 앉아 있는 용의자 탭부터 (ShowTab 이 기록을 새로 받으므로 지금 대화까지 보인다)
+        int first = IsViewOnly && interManager.IsSuspectPresent && chatManager != null ? IndexOf(chatManager.currentSuspectId) : -1;
+        if (first < 0) first = IndexOf(lastInterrogatedId);
         ShowTab(first >= 0 ? first : 0);
 
         if (interManager != null) interManager.NotifyBreakPanelOpened();
@@ -427,6 +453,7 @@ public class RoundBreakPanel : MonoBehaviour
         UIFocus.Release(this);
 
         if (interManager != null) interManager.NotifyBreakPanelClosed();
+        RestoreChatInputFocus();
     }
 
     // 닫기 버튼. "2라운드 시작"·초기화 요청 중에는 닫지 않는다 — 응답 전에 닫으면 phase 가 아직 Break 라 선택 UI 로 돌아가지 못한다 (S3 F2)
@@ -436,38 +463,58 @@ public class RoundBreakPanel : MonoBehaviour
         Close();
     }
 
-    /// <summary>위 [기록] 아이콘 OnClick. 여닫는 조건은 L 키와 같고, 열 수 없으면 짧은 안내를 띄운다 (4-1)</summary>
+    /// <summary>
+    /// 위 [기록] 아이콘 OnClick (4-1). 심문실 구역이면 언제든 연다 — 용의자가 앉아 있거나 드나드는 중에도(그때는 보기 전용).
+    /// 닫는 조건은 L 키와 같다(진행 중 요청이 있으면 닫지 않는다). 열거나 닫을 수 없으면 짧은 안내를 띄운다
+    /// </summary>
     public void ToggleFromButton()
-    {
-        Toggle(true);
-    }
-
-    // L 키·[기록] 아이콘 공용. 진행 중 요청(지목·2라운드 시작·초기화)이 있으면 닫지 않는다.
-    // 열 수 없을 때의 안내는 아이콘에서만 띄운다 — L 키는 지금처럼 조용히 무시한다
-    private void Toggle(bool fromButton)
     {
         if (IsOpen)
         {
-            if (!accuseInFlight && !nextRoundInFlight && !restartInFlight) Close();
+            if (accuseInFlight || nextRoundInFlight || restartInFlight)
+            {
+                ShowBlockedNotice(blockedByRequestMessage);
+                return;
+            }
+            Close();
             return;
         }
 
-        if (CanOpenByKey())
+        if (!IsInInterrogationZone())
         {
-            Open();
+            ShowBlockedNotice(blockedByZoneMessage);
             return;
         }
 
-        if (fromButton) ShowBlockedNotice(BlockedMessage());
+        // 수첩이 열려 있으면 닫고 연다 — 조작 차단을 쥔 화면 둘이 겹치지 않게
+        if (notebookToggle != null && notebookToggle.IsOpen) notebookToggle.Close();
+        Open();
     }
 
-    // CanOpenByKey 가 false 인 까닭별 문구. 판정 순서는 CanOpenByKey 와 같다
-    private string BlockedMessage()
+    // 대화 입력창(또는 다른 입력칸)에 키보드 포커스가 남아 있으면 뺀다 — 기록을 보는 동안 타이핑이 입력창으로 가지 않게 (4-1)
+    private static void ReleaseInputFocus()
     {
-        if (!IsInInterrogationZone()) return blockedByZoneMessage;
-        if (notebookToggle != null && notebookToggle.IsOpen) return blockedByNotebookMessage;
-        if (interManager != null && interManager.IsSuspectPresent) return blockedBySuspectMessage;
-        return blockedByMotionMessage; // 앉거나 일어나는 연출 중 (용의자는 없다)
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem == null || eventSystem.currentSelectedGameObject == null) return;
+
+        GameObject selected = eventSystem.currentSelectedGameObject;
+        if (selected.GetComponent<TMP_InputField>() != null || selected.GetComponent<InputField>() != null)
+        {
+            eventSystem.SetSelectedGameObject(null);
+        }
+    }
+
+    // 닫은 뒤 아래에 대화창이 보이면(용의자가 앉아 있음) 입력창에 포커스를 돌려준다 — 바로 이어서 물을 수 있게.
+    // 잠긴 입력창(interactable 꺼짐)·숨은 대화창이면 건드리지 않는다. ChatManager 는 공개 필드 inputField 만 읽는다
+    private void RestoreChatInputFocus()
+    {
+        if (interManager == null || !interManager.IsSuspectPresent || chatManager == null) return;
+
+        TMP_InputField input = chatManager.inputField;
+        if (input == null || !input.isActiveAndEnabled || !input.interactable) return;
+
+        input.Select();
+        input.ActivateInputField();
     }
 
     private void ShowBlockedNotice(string message)
@@ -541,6 +588,11 @@ public class RoundBreakPanel : MonoBehaviour
     private void HandleChatResponse(string suspectId, ChatManager.ServerResponse data)
     {
         if (data != null && !data.evidenceRejected && !string.IsNullOrEmpty(suspectId)) lastInterrogatedId = suspectId;
+
+        // 질문을 보낸 직후 기록을 열었으면 답이 온 뒤 그 탭을 조용히 다시 받는다 (4-1, 맨 아래로 — 새 답이 보이게)
+        if (data == null || data.evidenceRejected || !IsOpen || !isActiveAndEnabled) return;
+        if (currentTab < 0 || currentTab >= suspectIds.Length || suspectIds[currentTab] != suspectId) return;
+        StartCoroutine(FetchHistoryRoutine(suspectId, ++historyRequestToken, true));
     }
 
     private void RefreshView()
@@ -556,9 +608,14 @@ public class RoundBreakPanel : MonoBehaviour
             else titleText.text = $"{round.Round}라운드 진행 중";
         }
 
+        // 심문 중(보기 전용)에는 서버 상태를 바꾸는 버튼을 숨긴다 (Interrogation_Guide_Record.md 4-1)
+        bool viewOnly = IsViewOnly;
+        shownViewOnly = viewOnly;
+
         if (subtitleText != null)
         {
-            if (!ready) subtitleText.text = defaultSubtitle;
+            if (viewOnly) subtitleText.text = viewOnlySubtitle;
+            else if (!ready) subtitleText.text = defaultSubtitle;
             else if (round.Phase == RoundPhase.Break) subtitleText.text = breakSubtitle;
             else if (round.Phase == RoundPhase.Final) subtitleText.text = finalSubtitle;
             else subtitleText.text = defaultSubtitle;
@@ -568,13 +625,28 @@ public class RoundBreakPanel : MonoBehaviour
 
         if (nextRoundButton != null)
         {
-            nextRoundButton.gameObject.SetActive(ready && round.Phase == RoundPhase.Break);
+            nextRoundButton.gameObject.SetActive(ready && round.Phase == RoundPhase.Break && !viewOnly);
             nextRoundButton.interactable = !nextRoundInFlight;
         }
-        if (accuseButton != null) accuseButton.gameObject.SetActive(ready && round.CanAccuse);
+        if (accuseButton != null) accuseButton.gameObject.SetActive(ready && round.CanAccuse && !viewOnly);
 
-        // "처음부터 다시" 는 라운드·단계와 무관하게 늘 보인다 (4-6). 초기화 중에만 눌리지 않는다
-        if (restartButton != null) restartButton.interactable = !restartInFlight;
+        // "처음부터 다시" 는 라운드·단계와 무관하게 늘 보인다 (4-6). 초기화 중에만 눌리지 않는다.
+        // 심문 중(보기 전용)에는 숨긴다 — 답을 기다리는 채팅 요청이 초기화 뒤에 서버 상태를 다시 쓸 수 있다 (GameRestart 는 채팅을 기다리지 않는다)
+        if (restartButton != null)
+        {
+            // 이 스크립트가 숨긴 것만 다시 보인다 (씬에서 꺼 둔 버튼은 건드리지 않는다)
+            if (viewOnly && restartButton.gameObject.activeSelf)
+            {
+                restartButton.gameObject.SetActive(false);
+                restartHiddenForViewOnly = true;
+            }
+            else if (!viewOnly && restartHiddenForViewOnly)
+            {
+                restartButton.gameObject.SetActive(true);
+                restartHiddenForViewOnly = false;
+            }
+            restartButton.interactable = !restartInFlight;
+        }
 
         RefreshForensicsView();
     }
@@ -748,12 +820,14 @@ public class RoundBreakPanel : MonoBehaviour
         ApplyRowColors();
         SetLogHeader(suspectIds[index]);
 
+        historyDrawn = false;
         if (UseBubbles) ShowLogNotice(LoadingMessage);
         else if (logText != null) logText.text = LoadingMessage;
         if (isActiveAndEnabled) StartCoroutine(FetchHistoryRoutine(suspectIds[index], ++historyRequestToken));
     }
 
-    private IEnumerator FetchHistoryRoutine(string suspectId, int token)
+    // scrollToEnd: 답이 와서 조용히 다시 받을 때는 맨 아래(새 답)로, 탭을 바꿀 때는 지금처럼 맨 위로
+    private IEnumerator FetchHistoryRoutine(string suspectId, int token, bool scrollToEnd = false)
     {
         string url = serverBaseUrl.TrimEnd('/') + HistoryEndpoint + UnityWebRequest.EscapeURL(suspectId);
         using (UnityWebRequest request = UnityWebRequest.Get(url))
@@ -774,11 +848,15 @@ public class RoundBreakPanel : MonoBehaviour
                 Debug.LogWarning($"[RoundBreakPanel] 기록 조회 실패 ({suspectId}): {request.error}");
             }
 
+            // 조용히 다시 받다가 실패하면 보이던 기록을 그대로 둔다 (첫 조회를 밀어내 아직 "불러오는 중" 이면 실패 문구를 보인다)
+            if (scrollToEnd && historyDrawn && (data == null || !data.success)) yield break;
+            historyDrawn = true;
+
             if (UseBubbles)
             {
                 if (data != null && data.success) DrawHistoryBubbles(suspectId, data.turns);
                 else ShowLogNotice(LoadFailedMessage);
-                ScrollLogToTop();
+                ScrollLog(scrollToEnd);
                 yield break;
             }
 
@@ -787,7 +865,7 @@ public class RoundBreakPanel : MonoBehaviour
             if (logScrollRect != null)
             {
                 Canvas.ForceUpdateCanvases();
-                logScrollRect.verticalNormalizedPosition = 1f;
+                logScrollRect.verticalNormalizedPosition = scrollToEnd ? 0f : 1f;
             }
         }
     }
@@ -923,11 +1001,12 @@ public class RoundBreakPanel : MonoBehaviour
         logBubbles.Clear();
     }
 
-    private void ScrollLogToTop()
+    // 맨 위(탭을 바꿀 때) 또는 맨 아래(답이 와서 다시 받을 때)
+    private void ScrollLog(bool toEnd)
     {
         if (logScrollRect == null) return;
         Canvas.ForceUpdateCanvases();
-        logScrollRect.verticalNormalizedPosition = 1f;
+        logScrollRect.verticalNormalizedPosition = toEnd ? 0f : 1f;
     }
 
     // "한미녀와의 대화". 이름 끝 글자 받침에 따라 와/과
