@@ -8,6 +8,9 @@ using UnityEngine;
 /// GameFlowManager 가 없는 씬(팀원 연습 씬)에서는 아무것도 하지 않는다 — 거기서 2분 뒤 쫓겨나면 안 된다.
 /// 지금 방은 트리거 이벤트가 아니라 매 프레임 area.bounds 로 판정한다 (재진입 때 이벤트가 오지 않는 문제를 피한다).
 /// 시간은 Time.deltaTime 으로 줄인다 — 조력자 대사가 timeScale 을 0 으로 만든 동안에는 줄지 않는다.
+/// 문(RoomDoor)이 연결된 방 (Docs/Specs/Field_Room_Door.md 4장): 들어서면 문이 닫히고, 시간 끝·일찍 나가기(문 앞 E 두 번)에
+/// 순간이동 없이 문이 열린다(끝남). 끝난 방 안에서는 증거·가구를 만지지 못하고, 걸어 나가면 문이 닫혀 다시 못 들어간다(닫힘).
+/// 문이 없는 방은 위의 원래 동작 그대로다 (폴백).
 /// </summary>
 public class FieldRoomTimer : MonoBehaviour
 {
@@ -20,15 +23,29 @@ public class FieldRoomTimer : MonoBehaviour
         [Tooltip("화면에 보일 방 이름. 예: 짐 보관소")]
         public string displayName;
 
-        [Tooltip("방 안쪽을 덮는 트리거 상자. 경계(bounds)만 쓴다 — 벽·문틀 안쪽으로, 복도에 삐져나오지 않게")]
+        [Tooltip("방 안쪽을 덮는 트리거 상자. 경계(bounds)만 쓴다 — 벽·문틀 안쪽으로, 복도에 삐져나오지 않게. 문이 있는 방은 문 바로 안쪽까지 덮어야 한다(빈틈에 서면 방 밖으로 보고 문을 연다)")]
         public Collider area;
 
-        [Tooltip("시간이 끝나면 플레이어를 옮길 자리 (그 방 문 앞 복도, 복도 쪽을 봄)")]
+        [Tooltip("시간이 끝나면 플레이어를 옮길 자리 (그 방 문 앞 복도, 복도 쪽을 봄). 문(door)이 없는 방만 쓴다")]
         public Transform exitPoint;
 
-        [Tooltip("문 통로를 막는 솔리드 상자. 처음엔 꺼 두고, 시간이 끝나면 켠다")]
+        [Tooltip("문 통로를 막는 솔리드 상자. 처음엔 꺼 두고, 시간이 끝나면 켠다. 문(door)이 없는 방만 쓴다")]
         public GameObject doorBlocker;
+
+        [Tooltip("방 문 (Field_Room_Door.md). 비면 지금 동작 그대로 — 시간 끝에 exitPoint 로 옮기고 doorBlocker 를 켠다")]
+        public RoomDoor door;
     }
+
+    // 방 상태 (Field_Room_Door.md 4-2). 문이 없는 방은 진행 중 → 닫힘으로 바로 간다 (지금의 소진)
+    private enum RoomState
+    {
+        Active,  // 진행 중 (처음 포함)
+        Ended,   // 끝남 — 문이 열려 있고, 플레이어가 아직 방 안에 있다
+        Spent    // 닫힘(다 씀) — 다시 못 들어간다
+    }
+
+    /// <summary>씬에 하나. 없으면 null</summary>
+    public static FieldRoomTimer Instance { get; private set; }
 
     [Header("방")]
     [Tooltip("방 다섯 개")]
@@ -68,6 +85,12 @@ public class FieldRoomTimer : MonoBehaviour
     [Tooltip("모든 방 시간이 끝났을 때 알림. ⚠ 확인 필요 — 제안 문구")]
     [SerializeField] private string allEndedText = "모든 방 조사를 마쳤습니다";
 
+    [Tooltip("문이 있는 방의 시간이 끝났을 때 알림 (문이 열린다). {0} 자리에 방 이름. ⚠ 확인 필요 — 제안 문구")]
+    [SerializeField] private string roomEndedDoorFormat = "{0} 조사 시간이 끝났습니다 — 문으로 나가세요";
+
+    [Tooltip("문 앞에서 E 를 두 번 눌러 일찍 나갈 때 알림. {0} 자리에 방 이름. ⚠ 확인 필요 — 제안 문구")]
+    [SerializeField] private string roomLeftFormat = "{0} 조사를 마쳤습니다 — 문으로 나가세요";
+
     [Header("플레이어")]
     [Tooltip("비면 Player 태그로 찾는다 (켜진 것)")]
     [SerializeField] private Transform player;
@@ -84,9 +107,18 @@ public class FieldRoomTimer : MonoBehaviour
     /// <summary>지금 방의 남은 시간(초). 복도(또는 현장 밖)면 0</summary>
     public float RemainingInCurrentRoom => IsValidIndex(currentIndex) && remaining != null ? Mathf.Max(0f, remaining[currentIndex]) : 0f;
 
-    // 방마다 남은 시간·소진 여부 (rooms 와 같은 순서). 현장에 들어올 때 새로 만든다
+    /// <summary>
+    /// 현장이고 플레이어가 끝남 상태인 방 안에 있다. FieldAim 이 이것을 보고 점을 숨겨 증거·가구가 E 를 받지 않게 한다
+    /// </summary>
+    public bool InteractionLocked => inField && endingIndex < 0 && IsValidIndex(currentIndex) && states[currentIndex] == RoomState.Ended;
+
+    // 방마다 남은 시간·상태 (rooms 와 같은 순서). 현장에 들어올 때 새로 만든다. 끝남 이상이 지금의 소진이다
     private float[] remaining;
-    private bool[] exhausted;
+    private RoomState[] states;
+
+    // 방 문의 일찍 나가기 구독 (rooms 와 같은 순서). 켜질 때 걸고 꺼질 때 푼다
+    private RoomDoor[] subscribedDoors;
+    private System.Action[] exitHandlers;
 
     private GameFlowManager subscribedManager;
     private bool inField;
@@ -103,15 +135,42 @@ public class FieldRoomTimer : MonoBehaviour
     private Transform cachedPlayer;
     private PlayerController playerController;
 
+    /// <summary>
+    /// 도메인 리로드를 끈 상태(Enter Play Mode Options)에서도 정적 참조를 매 실행마다 초기화한다
+    /// </summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        Instance = null;
+    }
+
     private void Awake()
     {
         // 씬·프리팹에 켜진 채 저장돼 있어도 숨긴 채 시작한다 (현장일 때만 보인다)
         SetTimerVisible(false);
         HideNotice();
+
+        if (Instance != null && Instance != this)
+        {
+            Debug.LogWarning($"[FieldRoomTimer] 이미 '{Instance.name}' 에 방 타이머가 있어 '{name}' 의 컴포넌트를 비활성화합니다.");
+            enabled = false;
+            return;
+        }
+
+        Instance = this;
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            Instance = null;
+        }
     }
 
     private void OnEnable()
     {
+        SubscribeDoors();
         TrySubscribe();
     }
 
@@ -120,6 +179,7 @@ public class FieldRoomTimer : MonoBehaviour
         // 구역 전환으로 Field 가 꺼지면 OnZoneChanged 보다 먼저 꺼지므로 여기서도 떠남을 처리한다
         LeaveField();
         Unsubscribe();
+        UnsubscribeDoors();
     }
 
     private void Update()
@@ -142,10 +202,19 @@ public class FieldRoomTimer : MonoBehaviour
         }
 
         currentIndex = FindCurrentRoom();
+        UpdateDoors();
+
         if (currentIndex < 0)
         {
             // 복도: 숨기고 시간은 그대로
             SetTimerVisible(false);
+            return;
+        }
+
+        // 끝난 방(문이 있는 방만) 안: 00:00 을 보인 채 기다린다. 걸어 나가면 UpdateDoors 가 닫는다
+        if (states[currentIndex] == RoomState.Ended)
+        {
+            ShowRoom(currentIndex);
             return;
         }
 
@@ -157,7 +226,7 @@ public class FieldRoomTimer : MonoBehaviour
         if (remaining[currentIndex] <= 0f)
         {
             remaining[currentIndex] = 0f;
-            BeginRoomEnd(currentIndex);
+            EndRoom(currentIndex, false);
         }
 
         ShowRoom(currentIndex);
@@ -225,13 +294,22 @@ public class FieldRoomTimer : MonoBehaviour
 
         SetTimerVisible(false);
         HideNotice();
+
+        // 문 여닫힘은 다음에 들어올 때 다시 맞춘다. 일찍 나가기만 꺼 둔다
+        if (rooms != null)
+        {
+            foreach (RoomEntry room in rooms)
+            {
+                if (room != null && room.door != null) room.door.SetEarlyExitAllowed(false);
+            }
+        }
     }
 
     private void ResetRooms()
     {
         int count = rooms != null ? rooms.Length : 0;
         remaining = new float[count];
-        exhausted = new bool[count];
+        states = new RoomState[count];
 
         if (count == 0)
         {
@@ -242,21 +320,144 @@ public class FieldRoomTimer : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             remaining[i] = roomSeconds;
-            exhausted[i] = false;
+            states[i] = RoomState.Active;
 
             RoomEntry room = rooms[i];
             if (room == null) continue;
 
             if (room.doorBlocker != null) room.doorBlocker.SetActive(false);
             if (room.area == null) Debug.LogWarning($"[FieldRoomTimer] {name}: rooms[{i}] '{room.roomId}' 의 area 가 비어 있어 이 방은 시간이 돌지 않습니다.");
+
+            // 문은 모두 열린 채로 시작한다. 일찍 나가기는 들어서면 켠다
+            if (room.door != null)
+            {
+                room.door.Open(true);
+                room.door.SetEarlyExitAllowed(false);
+            }
         }
+    }
+
+    // ---------------------------------------------------------------
+    // 방 문 (Field_Room_Door.md 4장)
+    // ---------------------------------------------------------------
+
+    // 방 상태와 플레이어 위치에 맞춰 문을 여닫는다. Open·Close·SetEarlyExitAllowed 는 같은 값이면 아무것도 하지 않는다
+    private void UpdateDoors()
+    {
+        if (rooms == null || states == null || states.Length != rooms.Length) return;
+
+        for (int i = 0; i < rooms.Length; i++)
+        {
+            RoomEntry room = rooms[i];
+            if (room == null || room.door == null) continue;
+
+            RoomDoor door = room.door;
+            bool inside = i == currentIndex;
+
+            switch (states[i])
+            {
+                case RoomState.Active:
+                    // 들어서면 닫고(문간에 걸쳐 있으면 RoomDoor 가 미룬다), 밖이면 연다 — 들어오기 전이거나, 닫히기 전에 도로 나간 경우
+                    if (inside) door.Close();
+                    else door.Open();
+                    door.SetEarlyExitAllowed(inside);
+                    break;
+
+                case RoomState.Ended:
+                    door.SetEarlyExitAllowed(false);
+                    if (inside)
+                    {
+                        door.Open();
+                    }
+                    else
+                    {
+                        // 걸어 나갔다. 닫기가 시작되면(문간을 벗어나면) 닫힘. 그 전에 도로 들어오면 위에서 다시 연다
+                        door.Close();
+                        if (!door.IsOpen)
+                        {
+                            states[i] = RoomState.Spent;
+                            Debug.Log($"[FieldRoomTimer] '{room.roomId}' 문을 닫았습니다. 이 방은 다시 들어갈 수 없습니다.");
+                        }
+                    }
+                    break;
+            }
+        }
+    }
+
+    // 시간이 0 이 됐거나 일찍 나가기를 했다. 문이 없거나 마지막 남은 방이면 지금처럼 페이드로, 아니면 문을 열고 끝남으로
+    private void EndRoom(int index, bool early)
+    {
+        RoomEntry room = rooms[index];
+        RoomDoor door = room != null ? room.door : null;
+        if (door != null) door.SetEarlyExitAllowed(false);
+
+        if (door == null || IsLastRoom(index))
+        {
+            BeginRoomEnd(index);
+            return;
+        }
+
+        states[index] = RoomState.Ended;
+        remaining[index] = 0f;
+        door.Open();
+
+        string message = FormatRoomText(early ? roomLeftFormat : roomEndedDoorFormat, index);
+        Debug.Log($"[FieldRoomTimer] {message} ({room.roomId})");
+        ShowNotice(message);
+    }
+
+    // 방 문의 E 두 번. 그 방이 진행 중이고 플레이어가 그 방 안일 때만 받는다 (문은 그때만 일찍 나가기가 켜져 있다)
+    private void HandleExitRequested(int index)
+    {
+        if (!inField || endingIndex >= 0 || !IsValidIndex(index)) return;
+        if (states[index] != RoomState.Active || index != currentIndex) return;
+
+        Debug.Log($"[FieldRoomTimer] '{rooms[index].roomId}' 일찍 나가기 (남은 {remaining[index]:0.0}초).");
+        remaining[index] = 0f;
+        EndRoom(index, true);
+    }
+
+    private void SubscribeDoors()
+    {
+        UnsubscribeDoors();
+
+        int count = rooms != null ? rooms.Length : 0;
+        subscribedDoors = new RoomDoor[count];
+        exitHandlers = new System.Action[count];
+
+        for (int i = 0; i < count; i++)
+        {
+            RoomDoor door = rooms[i] != null ? rooms[i].door : null;
+            if (door == null) continue;
+
+            int index = i;
+            System.Action handler = () => HandleExitRequested(index);
+            door.ExitRequested += handler;
+            subscribedDoors[i] = door;
+            exitHandlers[i] = handler;
+        }
+    }
+
+    private void UnsubscribeDoors()
+    {
+        if (subscribedDoors == null) return;
+
+        for (int i = 0; i < subscribedDoors.Length; i++)
+        {
+            // 파괴된 문이어도 C# 이벤트는 풀 수 있다
+            if (!ReferenceEquals(subscribedDoors[i], null) && exitHandlers[i] != null) subscribedDoors[i].ExitRequested -= exitHandlers[i];
+        }
+
+        subscribedDoors = null;
+        exitHandlers = null;
     }
 
     // ---------------------------------------------------------------
     // 방 판정·시간 소진
     // ---------------------------------------------------------------
 
-    // 플레이어가 area.bounds 안에 있는, 소진되지 않은 방. 없으면 -1 (복도)
+    // 플레이어가 area.bounds 안에 있는, 닫히지 않은(진행 중·끝남) 방. 없으면 -1 (복도).
+    // 끝난 방도 넣는다 — 끝난 방 안에 서 있는 동안을 알아야 문을 열어 두고 줍기를 막는다 (문이 없는 방은 끝남을 거치지 않는다)
     private int FindCurrentRoom()
     {
         if (rooms == null || remaining == null || remaining.Length != rooms.Length) return -1;
@@ -268,14 +469,14 @@ public class FieldRoomTimer : MonoBehaviour
         for (int i = 0; i < rooms.Length; i++)
         {
             RoomEntry room = rooms[i];
-            if (room == null || room.area == null || exhausted[i]) continue;
+            if (room == null || room.area == null || states[i] == RoomState.Spent) continue;
             if (room.area.bounds.Contains(position)) return i;
         }
 
         return -1;
     }
 
-    // 방 시간이 0 이 됐다. 알림을 띄우고 페이드를 건다 (실제 처리는 검은 순간에)
+    // 방 시간이 0 이 됐다(문이 없는 방, 또는 마지막 남은 방). 알림을 띄우고 페이드를 건다 (실제 처리는 검은 순간에)
     private void BeginRoomEnd(int index)
     {
         endingIndex = index;
@@ -311,7 +512,7 @@ public class FieldRoomTimer : MonoBehaviour
         if (this == null || startedVisit != visit || !inField || !IsValidIndex(index)) return;
 
         bool last = IsLastRoom(index);
-        exhausted[index] = true;
+        states[index] = RoomState.Spent;
         endingIndex = -1;
         endingFadeStarted = false;
         currentIndex = -1;
@@ -346,14 +547,14 @@ public class FieldRoomTimer : MonoBehaviour
         ShowNotice(message);
     }
 
-    // 이 방을 빼면 들어갈 수 있는 방(area 가 있고 소진되지 않은 방)이 남지 않는가
+    // 이 방을 빼면 들어갈 수 있는 방(area 가 있고 진행 중인 방)이 남지 않는가. 끝남 이상을 소진으로 센다
     private bool IsLastRoom(int index)
     {
-        if (rooms == null || exhausted == null) return true;
+        if (rooms == null || states == null) return true;
 
         for (int i = 0; i < rooms.Length; i++)
         {
-            if (i == index || exhausted[i]) continue;
+            if (i == index || states[i] != RoomState.Active) continue;
             if (rooms[i] != null && rooms[i].area != null) return false;
         }
 
@@ -368,14 +569,14 @@ public class FieldRoomTimer : MonoBehaviour
 
     private bool IsValidIndex(int index)
     {
-        return index >= 0 && rooms != null && index < rooms.Length && exhausted != null && index < exhausted.Length;
+        return index >= 0 && rooms != null && index < rooms.Length && states != null && index < states.Length;
     }
 
     // ---------------------------------------------------------------
     // UI
     // ---------------------------------------------------------------
 
-    // 방의 남은 시간·이름을 보이고, warnSeconds 이하이면 깜빡인다
+    // 방의 남은 시간·이름을 보이고, warnSeconds 이하이면 깜빡인다. 끝난 방은 00:00 을 경고 색으로 고정한다
     private void ShowRoom(int index)
     {
         if (!IsValidIndex(index)) return;
@@ -387,7 +588,8 @@ public class FieldRoomTimer : MonoBehaviour
             // 초는 올림: 시작이 02:00, 다음이 01:59
             int total = Mathf.CeilToInt(seconds);
             timeLabel.text = $"{total / 60:00}:{total % 60:00}";
-            timeLabel.color = seconds <= warnSeconds && IsBlinkOn() ? warnColor : normalColor;
+            if (states[index] == RoomState.Ended) timeLabel.color = warnColor;
+            else timeLabel.color = seconds <= warnSeconds && IsBlinkOn() ? warnColor : normalColor;
         }
 
         if (roomLabel != null) roomLabel.text = rooms[index].displayName;
@@ -409,16 +611,22 @@ public class FieldRoomTimer : MonoBehaviour
 
     private string FormatRoomEnded(int index)
     {
+        return FormatRoomText(roomEndedFormat, index);
+    }
+
+    // {0} 자리에 방 이름. 서식이 비면 방 이름만, 잘못됐으면 서식 그대로
+    private string FormatRoomText(string format, int index)
+    {
         string roomName = IsValidIndex(index) ? rooms[index].displayName : "";
-        if (string.IsNullOrEmpty(roomEndedFormat)) return roomName;
+        if (string.IsNullOrEmpty(format)) return roomName;
 
         try
         {
-            return string.Format(roomEndedFormat, roomName);
+            return string.Format(format, roomName);
         }
         catch (System.FormatException)
         {
-            return roomEndedFormat;
+            return format;
         }
     }
 
@@ -516,8 +724,42 @@ public class FieldRoomTimer : MonoBehaviour
             return;
         }
 
+        if (states[currentIndex] != RoomState.Active)
+        {
+            Debug.Log($"[FieldRoomTimer] '{rooms[currentIndex].roomId}' 는 이미 끝난 방이라 바꾸지 않았습니다.");
+            return;
+        }
+
         remaining[currentIndex] = 5f;
         Debug.Log($"[FieldRoomTimer] '{rooms[currentIndex].roomId}' 남은 시간을 5초로 바꿨습니다.");
+    }
+
+    [ContextMenu("검증: 지금 방 일찍 나가기")]
+    private void DebugEarlyExitCurrentRoom()
+    {
+        if (!IsPlayingForDebug()) return;
+
+        if (!inField || !IsValidIndex(currentIndex))
+        {
+            Debug.Log("[FieldRoomTimer] 지금 들어가 있는 방이 없어 일찍 나가지 않았습니다 (복도이거나 현장 밖).");
+            return;
+        }
+
+        RoomEntry room = rooms[currentIndex];
+        if (room.door == null)
+        {
+            Debug.Log($"[FieldRoomTimer] '{room.roomId}' 는 문이 없는 방이라 일찍 나가기가 없습니다.");
+            return;
+        }
+
+        if (states[currentIndex] != RoomState.Active)
+        {
+            Debug.Log($"[FieldRoomTimer] '{room.roomId}' 는 이미 끝난 방입니다.");
+            return;
+        }
+
+        // 문 앞 E 두 번이 내는 ExitRequested 와 같은 처리로 간다
+        HandleExitRequested(currentIndex);
     }
 
     [ContextMenu("검증: 방 상태 로그")]
@@ -528,15 +770,26 @@ public class FieldRoomTimer : MonoBehaviour
         int count = rooms != null ? rooms.Length : 0;
         string current = CurrentRoomId ?? "(복도)";
         string manager = GameFlowManager.Instance != null ? GameFlowManager.Instance.Current.ToString() : "(관리자 없음)";
-        Debug.Log($"[FieldRoomTimer] 구역={manager}, inField={inField}, 지금 방={current}, 방 수={count}");
+        Debug.Log($"[FieldRoomTimer] 구역={manager}, inField={inField}, 지금 방={current}, 방 수={count}, 줍기 막힘={InteractionLocked}");
 
         for (int i = 0; i < count; i++)
         {
             RoomEntry room = rooms[i];
             string id = room != null ? room.roomId : "(비어 있음)";
             float left = remaining != null && i < remaining.Length ? remaining[i] : -1f;
-            bool done = exhausted != null && i < exhausted.Length && exhausted[i];
-            Debug.Log($"[FieldRoomTimer]   [{i}] {id}: 남은 {left:0.0}초, 소진={done}");
+            string state = states != null && i < states.Length ? StateLabel(states[i]) : "(현장 밖)";
+            string door = room == null || room.door == null ? "없음" : (room.door.IsOpen ? "열림" : "닫힘") + (room.door.IsMoving ? "(움직이는 중)" : "");
+            Debug.Log($"[FieldRoomTimer]   [{i}] {id}: 남은 {left:0.0}초, 상태={state}, 문={door}");
+        }
+    }
+
+    private static string StateLabel(RoomState state)
+    {
+        switch (state)
+        {
+            case RoomState.Active: return "진행 중";
+            case RoomState.Ended: return "끝남";
+            default: return "닫힘";
         }
     }
 

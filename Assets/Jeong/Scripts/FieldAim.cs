@@ -142,6 +142,9 @@ public class FieldAim : MonoBehaviour
         return target != null && ReferenceEquals(focused, target);
     }
 
+    /// <summary>지금 점이 가리키는 대상이 있는지. 방 문(RoomDoor)이 일찍 나가기 안내보다 이 안내를 먼저 띄우려고 읽는다 (Field_Room_Door.md 3장)</summary>
+    public bool HasFocus => focused != null;
+
     // ---------------------------------------------------------------
     // 매 프레임
     // ---------------------------------------------------------------
@@ -160,7 +163,8 @@ public class FieldAim : MonoBehaviour
         SetFocus(PickTarget(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f))));
     }
 
-    // 플레이어가 없거나 조작이 막혀 있거나 카메라가 없으면 가리킬 수 없다 (수첩·심문 UI 를 열면 점이 숨는다)
+    // 플레이어가 없거나 조작이 막혀 있거나 카메라가 없으면 가리킬 수 없다 (수첩·심문 UI 를 열면 점이 숨는다).
+    // 시간이 끝난 방 안에서도 가리킬 수 없다 — 포커스가 없으니 증거·가구가 E 를 받지 않는다 (Field_Room_Door.md 4-4)
     private bool CanAim(out Camera cam)
     {
         cam = null;
@@ -170,6 +174,9 @@ public class FieldAim : MonoBehaviour
 
         PlayerController controller = ResolvePlayerController(player);
         if (controller != null && controller.IsBlocked) return false;
+
+        FieldRoomTimer timer = FieldRoomTimer.Instance;
+        if (timer != null && timer.InteractionLocked) return false;
 
         cam = Camera.main;
         return cam != null;
