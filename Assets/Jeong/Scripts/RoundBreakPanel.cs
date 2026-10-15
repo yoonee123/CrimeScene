@@ -346,6 +346,8 @@ public class RoundBreakPanel : MonoBehaviour
         // 심문 중(보기 전용)에 연 화면은 용의자가 나가면 [지목하기]·[2라운드 시작] 등이 다시 보여야 한다
         if (IsOpen && IsViewOnly != shownViewOnly) RefreshView();
 
+        if (IsOpen) KeepChatInputReleased();
+
         // 자동 열림: 쉬는 시간·종료가 되면, 앉아 있던 용의자가 퇴장한 뒤 연다 (좌석 대기라면 Inter_Manager 가 먼저 연다)
         if (pendingAutoOpen)
         {
@@ -359,6 +361,13 @@ public class RoundBreakPanel : MonoBehaviour
 
         UpdateBlockedNotice();
         UpdateHud();
+    }
+
+    // TMP 입력창은 ActivateInputField 뒤 자기 LateUpdate 에서 선택·포커스를 잡는다. 실행 순서가 그 뒤면 같은 프레임에 바로 뺀다
+    // (앞이면 다음 프레임 Update 가 뺀다) — 입력이 새어 들어갈 틈을 한 프레임 안으로 줄인다
+    private void LateUpdate()
+    {
+        if (IsOpen) KeepChatInputReleased();
     }
 
     private void EnsureSubscribed()
@@ -489,6 +498,22 @@ public class RoundBreakPanel : MonoBehaviour
         {
             eventSystem.SetSelectedGameObject(null);
         }
+    }
+
+    // 열린 동안 대화 입력창이 다시 선택·활성되면 뺀다 (S3 F2). 용의자 입장 중에 열면 착석 순간 Inter_UI.SetupInterrogationUI·SetInputLocked(false) 가
+    // ActivateInputField 를 불러, 기록 화면이 열린 채 타이핑·Enter(InputFieldEnterSubmit)가 뒤의 대화창으로 나간다.
+    // 대화 입력창만 본다 — ReleaseInputFocus 처럼 모든 입력칸을 비우면 기록 화면 위에 연 수첩의 메모 입력칸까지 빼앗는다
+    private void KeepChatInputReleased()
+    {
+        TMP_InputField input = chatManager != null ? chatManager.inputField : null;
+        if (input == null) return;
+
+        EventSystem eventSystem = EventSystem.current;
+        bool selected = eventSystem != null && eventSystem.currentSelectedGameObject == input.gameObject;
+        if (!selected && !input.isFocused) return;
+
+        input.DeactivateInputField();
+        if (selected) eventSystem.SetSelectedGameObject(null);
     }
 
     // 닫은 뒤 아래에 대화창이 보이면(용의자가 앉아 있음) 입력창에 포커스를 돌려준다 — 바로 이어서 물을 수 있게.
