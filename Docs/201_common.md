@@ -59,7 +59,7 @@
 | `Office Room` 프리팹 (**루트만 비활성**) | `OpeningSequence`, `PhoneTrigger`, `ShowTextOnInput` | 정본 `Assets/Main/Office Room.prefab`(2026-09-17 PR #168, 끝 공백 제거·guid 유지). 자식 `INTERACTION` 은 활성으로 저장. 루트와 `Player (Office)` 를 켜면 오프닝이 돈다. `OpeningSequence.playerObject`·`playerCamera` 는 씬에서 `Player (Office)` 로 덮어써 연결돼 있다. 음원 3종은 재연결됨(UNITY-218, PR #174). 남은 문제는 `205_audio_sequence.md` 2장. **2026-10-14 오프닝 출구 (UNITY-97, 씬 PR #445)**: `INTERACTION/FieldExitDoor` — 사무실 문(로컬 z −4.4) 앞 바닥 트리거 상자(중심 (0, 1.0, −3.2), 2.8 × 2.2 × 2.0) + `ZoneDoor`(target Field, `현장으로 출발`, **`startLocked = true`** — 2026-10-14 오프닝 전화 통합(UNITY-253, 씬 PR #456)에서 켰다. `INTERACTION/Phone_System` 의 `PhoneTrigger.onCallFinished` → 이 문의 `ZoneDoor.Unlock`(인자 없음)으로 반장 대사가 끝나면 열린다. `PhoneTrigger.acceptAudioSource` ← `Phone_System/Accept_Audio`. 문 오브젝트는 `INTERACTION` 아래 처음부터 켜져 있어야 한다), 안내 `Opening_Canvas/FieldExitPrompt`(TMP Pretendard Black 40 흰색, 화면 가운데 (0, −80), 꺼 둠 — 독백·전화 안내 패널과 겹치지 않음) |
 | `'@AudioSystem'` | `AudioManager` | `ambienceSource` 미연결 |
 | `InterUI/InterPanel/SessionInfoText` | (`Inter_UI.sessionInfoText`) | **2026-09-16 신설 (PR #118).** 남은 질문·증거 수 표시. 2026-10-08(UNITY-244) `InterPanel` 에 둔 채 심박수 판 바로 아래(8px)로 옮겼다 — 피벗 (1,1), (1069, 342), 360×40, 위·오른쪽 정렬 |
-| `InterUI/InterPanel/SessionNoticeText` | (`Inter_UI.noticeText`) | **2026-09-16 신설.** 질문 소진·세션 소진·증거 거절 안내. 기본 비활성. **`InterPanel/NoticeBox` 와 다른 오브젝트다** — `NoticeBox` 는 `ItemInventoryManager` 전용이라 재사용하면 `HideNotice()` 가 잠금 사유까지 지운다 |
+| `InterUI/InterPanel/SessionNoticeText` | (`Inter_UI.noticeText`) | **2026-09-16 신설.** 질문 소진·세션 소진·증거 거절 안내. 기본 비활성. **`InterPanel/NoticeBox` 와 다른 오브젝트다** — `NoticeBox` 는 `ItemInventoryManager` 전용이라 재사용하면 `HideNotice()` 가 잠금 사유까지 지운다(2026-10-15 UNITY-255: `NoticeBox` 는 대화창 입력줄 `InterPanel/Scroll View/InputArea/NoticeBox` 로 옮겨 증거 칩이 됐다) |
 | **수첩** | `NotebookManager`, `NotebookToggle` | **2026-09-14 통합 (PR #87·#88). Tab 키로 열고 닫는다.** 심문 중에도 열린다. **2026-10-14 (UNITY-252, 코드 PR #427)**: 허용 구역(`allowedZones`, 기본 Field·Interrogation)에서만 Tab 으로 열리고(열린 수첩을 닫는 Tab 은 언제나 받는다), **구역이 바뀌면 소리 없이 닫힌다** — 오프닝·엔딩에서는 열리지 않는다. 관리자가 없는 씬(연습 씬)은 어디서나 Tab. 씬 연결 없음(필드 기본값) |
 | `GameManager` | `GameFlowManager` | **2026-09-18 통합 (PR #182, UNITY-206).** `zones` **4항목**(Field 는 PR #202, Ending 은 씬 PR #437) — Interrogation = `roots` [`InterragationRoom`] + `Player (Interrogation)`, Opening = `roots` [`Office Room`] + `Player (Office)`, **Field = `roots` [`Field`] + `Player (Field)`**, **Ending = `roots` [`Ending`] + 플레이어 없음**. `startZone` 은 **2026-10-14 부터 `Opening`**(씬 PR #445 — 오프닝 출구가 붙어 보류 해제, 그전엔 Interrogation). `InterUI`·`SuspectUI` 는 어느 구역의 `roots` 에도 넣지 않는다(넣으면 재진입 때 선택 창이 열린 채 시작 — `Specs/Game_Flow_Manager.md` 4-1). **Ending 구역 있음**(2026-10-14, UNITY-249, 씬 PR #437 사용자 머지): 씬 루트 `Ending` 은 **꺼서 저장**, `EndingPlayer`·`VideoPlayer`·`AudioSource`, 자식 `EndingCamera`(검정 Solid Color, Culling Mask 없음) + `AudioListener`, `EndingCanvas`(Screen Space Overlay, **정렬 100** — 엔딩 중에도 켜져 있는 `RoundUI` 20·수첩 10 위) 아래 전체 화면 `Screen`(RawImage)·`AfterPanel`("다시 하기", 꺼 둠). 상세 `Reviews/2026-10-13_Integration_DemoEnding.md` 4장. `ZoneTriggerVolume` 은 쓰지 않는다 — 구역 사이는 `ZoneDoor`(오프닝 출구·현장 출구)·`FieldRoomTimer`(다섯 방 소진)·지목(`RequestEnding`)으로 이어진다(2026-10-14). Play 중 컴포넌트 우클릭 `검증: … 으로` 메뉴도 그대로 있다 |
 | `GameManager/FadeCanvas` | `ScreenFader`(Jeong) | **2026-10-14 통합 (UNITY-97, 씬 PR #445).** Screen Space Overlay, **정렬 1000**(엔딩 `EndingCanvas` 100 보다 위 — 가장 위), `CanvasScaler` 1920×1080·0.5, `GraphicRaycaster`. 자식 `FadeImage`: 전체 화면 검정 알파 0, Raycast 꺼 둠(페이드 중에만 코드가 켬). 페이드 0.4/0.1/0.4 초. 상시 켜진 `GameManager` 아래라 구역과 무관하게 남는다 |
@@ -204,6 +204,7 @@ class ItemData { string item_id; string room_id; string item_name; string desc_a
 | `Inter_UI` | Jeong | 심문 패널·BPM 표시(심전도 판) | `202` |
 | `EcgGraph` | Jeong | 심박수 판의 심전도 선(UI `MaskableGraphic`). `Beat()`·`Clear()` | `202` |
 | `ChatManager` | Jeong | 채팅 말풍선, `POST /api/chat`, emotion → Animator, tension → BPM. 용의자별 대화 기록 | `202`·`206` |
+| `ChatBubble` | Jeong | 말풍선 하나(말풍선 프리팹 루트). 글 폭에 맞춰 폭을 정하고 최대 폭에서 줄바꿈, 초상화 동그라미. `Set(text, sprite)`·`SetText(text)` (UNITY-255) | `202` |
 | `NotebookToggle` | Jeong | **Tab 키로 수첩 열기/닫기.** 허용 구역에서만 열리고 구역 전환 때 닫힌다(UNITY-252) | `204` |
 | `SuspectManager` | Jiho | 용의자 슬롯 채우기, 심문 버튼 → 세션 시작 + `TriggerWalkToChair` | `203`·`206` |
 | `ItemInventoryManager`, `ItemSlot` | Jiho | 심문용 아이템 슬롯 | `203` |
@@ -218,7 +219,7 @@ class ItemData { string item_id; string room_id; string item_name; string desc_a
 
 ## 폰트 규약 (2026-09-23, UNITY-225)
 
-- **TMP 폰트 에셋은 Static 이다.** `PRETENDARD-BLACK SDF`(본문)와 `LiberationSans SDF - Fallback` 둘 다. Dynamic 이던 동안에는 플레이만 해도 아틀라스에 글자가 쌓여 `.asset` 이 바뀌었고, 매 PR·머지에 섞여 매번 되돌려야 했다
+- **TMP 폰트 에셋은 Static 이다.** `PRETENDARD-BLACK SDF`(본문)와 `LiberationSans SDF - Fallback` 둘 다(2026-10-15 부터 `Pretendard-Medium SDF` 도 — 아래). Dynamic 이던 동안에는 플레이만 해도 아틀라스에 글자가 쌓여 `.asset` 이 바뀌었고, 매 PR·머지에 섞여 매번 되돌려야 했다
 - 지금 Pretendard 에는 **한글 11,172자 전체**가 4096 한 장(30pt)에 들어 있다. 한글은 더 넣을 것이 없다
 - 새 글자(특수 기호 등)가 필요하면: 같은 에셋에 글자를 더한 뒤 **다시 Static 으로 되돌리고, 폰트 에셋만 단독 커밋**한다. 다른 변경과 섞지 않는다
 - 그래도 폰트 에셋이 `git status` 에 뜨면 **커밋하지 말고 되돌린다**(누군가 Dynamic 으로 바꿔 놓았는지 확인)
@@ -226,6 +227,7 @@ class ItemData { string item_id; string room_id; string item_name; string desc_a
 **무엇이 들어 있나 (2026-09-28 실측, `m_Unicode` 표 직접 대조)**
 
 - `PRETENDARD-BLACK SDF` 글리프 **11,712개**, `m_AtlasPopulationMode: 0`(Static). 한글 11,172자 + 영숫자·문장부호 + 기호.
+- **`Pretendard-Medium SDF`**(`Assets/Jeong/Font/`, 2026-10-15 UNITY-255 씬 PR #486): Black 과 같은 방식 — Black 의 글자표를 그대로 써서 **11,712자**(글리프 11,704), 4096 한 장·30pt, **Static**. Black 대비 빠진 글자 0 이라 아래 기호·없는 문자도 같다. **말풍선 본문·입력창 전용**(이름·제목·칩·머리줄은 Black). 원본 `Pretendard-Medium.otf` v1.3.9, SIL OFL 1.1
 - 쓸 수 있는 기호(확인됨): `■ • ▶ ① ② ③ ④ → ↓ ※ · … “ ” ‘ ’ 「 」 ~`
 - **없는 문자(쓰면 네모 □): `─`(U+2500 괘선) · `〜`(U+301C 전각 물결) · `－`(U+FF0D 전각 하이픈).** 표나 구분선을 box-drawing 문자로 그리지 말고, **얇은 `Image`** 로 긋는다
 - **폴백은 구멍을 막아 주지 않는다.** `LiberationSans SDF - Fallback` 에는 글리프가 **1개**뿐이고 `TMP Settings` 의 전역 폴백 목록도 비어 있다. Pretendard 에 없는 문자는 그대로 네모로 나온다
