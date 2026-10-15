@@ -223,6 +223,7 @@ class ItemData { string item_id; string room_id; string item_name; string desc_a
 - 지금 Pretendard 에는 **한글 11,172자 전체**가 4096 한 장(30pt)에 들어 있다. 한글은 더 넣을 것이 없다
 - 새 글자(특수 기호 등)가 필요하면: 같은 에셋에 글자를 더한 뒤 **다시 Static 으로 되돌리고, 폰트 에셋만 단독 커밋**한다. 다른 변경과 섞지 않는다
 - 그래도 폰트 에셋이 `git status` 에 뜨면 **커밋하지 말고 되돌린다**(누군가 Dynamic 으로 바꿔 놓았는지 확인)
+- **한글 줄바꿈은 띄어쓰기 단위다 (2026-10-15, UNITY-257 씬 PR #500).** `Assets/etc/TextMesh Pro/Resources/TMP Settings.asset` 의 **`Use Modern Hangul Line Breaking Rules`**(`m_UseModernHangulLineBreakingRules: 1`)를 켰다 — **전역**이라 모든 씬·프리팹의 TMP 글자에 적용된다. **끄면 한글을 글자 단위로 끊어 낱말 가운데서 줄이 바뀐다**(측정: 끄면 줄바꿈 627번 중 351번이 낱말 가운데 "점/검을"·"하/지만", 켜면 661번 중 0번 — 폭 하나만 재면 우연히 띄어쓰기에 걸려 차이가 안 보인다). 이 칸은 끄지 않는다. 같은 파일의 기본 폰트·폴백 목록(`Specs/Font_Atlas_Static.md`)과는 다른 칸이다. `Assets/etc/` 는 텍스트 편집이 막혀 있으니 에디터로 바꾸고, 저장 때 Unity 가 붙이는 `m_IsTextObjectScaleStatic: 0` 줄은 커밋에 담지 않는다. 상세 `Reviews/2026-10-14_Integration_LoginReference.md` 5장
 
 **무엇이 들어 있나 (2026-09-28 실측, `m_Unicode` 표 직접 대조)**
 
