@@ -138,3 +138,53 @@ S2 보고서의 문서 영향(`202_interrogation.md` `InterrogationGuide` 행 �
 - `Docs/201_common.md:71` — "초기화 중에는 확인·취소·닫기·L 키가 모두 잠긴다" → "…닫기·[기록]이 모두 잠긴다"(진행 중 요청이면 [기록]이 닫지 않고 안내)
 - `Docs/100_game_design.md` 조작 표 — `남은작업_2026-10-27.md:54` 에 이미 적힌 대로 L 기록·지목 빠짐
 - F1 을 명세 쪽으로 정하면 `Docs/Specs/Interrogation_Guide_Record.md` 7장 4번 2줄의 표기
+
+## 재확인 (F2, `b0f6ad7`) — 2026-10-15
+
+- 요청: 브레인 — F2 를 고친 작은 재작업만 다시 본다. F1 은 브레인이 **코드대로(큰따옴표) 두기로** 정했다(결함 아님). 작업 상태는 VERIFIED 그대로(규약 4장 C — `task_guard` 를 부르지 않았다)
+- 대상: PR #491 새 head **`b0f6ad79e86221e2f1606336bf6c20305eb18d5c`**(`gh pr view 491 --json headRefOid` 와 같음, 보고 직전에 다시 확인해도 같음) — 앞 head `8299408` 위 커밋 `b0f6ad7` 하나
+
+### 재확인 판정: **통과 — F2 닫힘**
+
+| # | 볼 것 | 결과 | 근거 |
+|---|---|---|---|
+| 1 | 범위 | **통과** | `git diff --stat 8299408 b0f6ad7`: `Assets/Jeong/Scripts/RoundBreakPanel.cs`(+25)·`Docs/Reviews/2026-10-15_S2_InterrogationUI.md`(S2 보고서 3-2 "재작업 3")뿐. 최신 main `266e7fe` 와 `git merge-tree --write-tree` 충돌 없음(분기점 뒤 main 의 `.cs` 변경은 여전히 `GuestLogin.cs`·`PasswordRevealToggle.cs` 뿐) |
+| 2 | 재컴파일 | **통과** | 띄우기 전 C 여유 **76.5 GB**. 같은 명령(`-batchmode -quit -nographics`, `Wait-Process`) → `Csc Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp.dll (+2 others)` 다시 실행, `*** Tundra build success (2.30 seconds), 9 items updated`, return code 0, **`error CS` 0·`warning CS` 0**. 임포트가 바꾼 `.vscode/settings.json` 은 `git restore` |
+| 3 | F2 경로 닫힘 | **통과** | 바뀐 코드: `Update` 에서 `if (IsOpen) KeepChatInputReleased();`(`RoundBreakPanel.cs:349`), 새 `LateUpdate` 에서 같은 호출(`:368~371`), `KeepChatInputReleased()`(`:506~517`) — `chatManager.inputField` 가 **선택돼 있거나 포커스(`isFocused`)면** `DeactivateInputField()` + 선택돼 있으면 `SetSelectedGameObject(null)`. TMP 3.0.7 소스로 확인한 순서: `ActivateInputField()` 는 예약만 걸고(`TMP_InputField.cs:4051~4066`) 실제 선택·포커스는 입력창 자기 `LateUpdate` 에서 잡는다(`:1434~1447` → `ActivateInputFieldInternal` `:4068~`). 키는 선택된 오브젝트에 `EventSystem.Update` 가 보내는 `OnUpdateSelected`(`isFocused` 가 거짓이면 바로 반환, `:2122~2125`)로, Enter 의 Submit 은 선택된 오브젝트의 `OnSubmit` 으로만 들어간다 — 선택도 포커스도 없으면 키·Enter 가 대화 입력창에 닿지 않는다. 시뮬레이션(아래)으로 옛 head 재현 → 새 head 통과 |
+| 4 | 닫을 때 돌려주기·수첩 메모·폴백 | **통과** | 닫은 뒤에는 `IsOpen` 이 거짓이라 두 호출이 돌지 않아 `RestoreChatInputFocus`(판단 6)가 준 포커스를 빼앗지 않는다(F2-E1). 대화 입력창 **하나만** 보므로 기록 화면 위에 연 수첩 메모 입력칸은 그대로(F2-D1). 지금 씬은 자동 열림(대화창이 꺼진 뒤)만 있어 대화 입력창이 선택·포커스될 일이 없다 → 첫 검사에서 돌아감(폴백 무동작, S2 2-3 새 줄과 같음) |
+| 5 | 새 위험 | **없음(참고 1)** | 매 프레임 비용: 열린 동안에만, 참조 둘·비교 하나·`isFocused` 읽기 — 무시할 만함. 다른 입력칸 빼앗기: 대화 입력창만 대상. `DeactivateInputField` 는 `ReleaseSelection` → `SendOnEndEdit` 을 부를 수 있으나 main `Main_Scene` 의 대화 입력창(`UserInputField`)은 `m_OnEndEdit`·`m_OnSubmit`·`m_OnDeselect` 영구 연결이 모두 비어 있고(`m_Calls: []`), 코드에서 `onEndEdit`·`onDeselect` 를 구독하는 곳도 없다(엔터 전송 `InputFieldEnterSubmit` 은 `onSubmit` 만) — 빼는 동작이 질문을 보내지 않는다. 같은 비활성화·선택 해제는 이전부터 `Inter_UI.SetInputLocked(true)`·열 때 `ReleaseInputFocus` 도 하던 것이다 |
+
+### 시뮬레이션 (2장 스크립트에 F2 절을 더함)
+
+- 같은 임시 에디터 스크립트(`Assets/S3Tmp/Editor/S3Sim259.cs`)에 `F2()` 를 더했다. 실제 `EventSystem`(리플렉션 `OnEnable` 로 `current` 등록)과 실제 `TMP_InputField` 둘(대화 입력창·수첩 메모 대역, 글꼴 `PRETENDARD-BLACK SDF`)을 만들고, 착석 순간 `Inter_UI.SetupInterrogationUI`·`SetInputLocked(false)` 가 부르는 것과 같은 **`chatInput.ActivateInputField()`** 를 부른 뒤 TMP `LateUpdate`(리플렉션)와 `RoundBreakPanel.LateUpdate`/`Update` 를 두 순서로 불렀다. 에디트 모드에서도 `isActiveAndEnabled` 가 참이라 실제 API 경로가 그대로 돌았다(예약값을 손으로 켠 곳 없음)
+- **같은 스크립트를 옛 head `8299408` 과 새 head `b0f6ad7` 에서 한 번씩** 돌렸다(둘 다 컴파일 `error CS` 0)
+
+| # | 확인 | 옛 head `8299408` | 새 head `b0f6ad7` |
+|---|---|---|---|
+| F2-1 | 용의자 있음(보기 전용)에서 [기록] 으로 열림 | 통과 | 통과 |
+| F2-A0 | 전제: `ActivateInputField` 뒤 TMP `LateUpdate` 가 스스로 선택·포커스를 잡음 | 통과 | 통과 |
+| F2-A1 | 순서 A(TMP `LateUpdate` → 패널 `LateUpdate`): 같은 프레임 안에 선택·포커스 없음 | **실패 — 재현**(`selected=ChatInput focused=True`) | 통과(`selected=null focused=False`) |
+| F2-A2 | 다음 프레임 패널 `Update` 뒤에도 없음 | **실패 — 재현** | 통과 |
+| F2-B1 | 순서 B(패널 `LateUpdate` → TMP `LateUpdate` → 다음 프레임 패널 `Update`): `Update` 뒤 없음 | **실패 — 재현** | 통과 |
+| F2-C1·C2 | 선택만 남음 → 선택 비움 / 포커스만 남음 → 포커스 풂 | **실패** | 통과 |
+| F2-D1 | 수첩 메모 입력칸의 선택·포커스는 그대로 | 통과 | 통과 |
+| F2-E0·E1 | 닫힘 → `RestoreChatInputFocus` 가 대화 입력창을 선택, 닫힌 뒤 `Update`·`LateUpdate` 가 빼앗지 않음 | 통과 | 통과 |
+| F2-F1 | 열린 채 `chatManager` 없음 → 예외 없음 | 통과 | 통과 |
+| 합계 | 기존 78 + F2 12 | **85 / 90**(F2 5 실패 = 재현) | **90 / 90** |
+
+### 참고 (결함 아님)
+
+- R4. **남은 틈 한 프레임.** `EventSystem`·`TMP_InputField`·`RoundBreakPanel` 모두 실행 순서 지정이 없다(`DefaultExecutionOrder` 없음 — ugui 1.0.0·TMP 3.0.7·`Assets/Jeong` 확인). 순서 B 로 돌면 TMP 가 포커스를 잡은 프레임 다음 프레임에 `EventSystem.Update` 가 패널 `Update` 보다 먼저 돌 경우, **그 한 프레임(약 16 ms)에 눌린 키**는 입력창에 들어갈 수 있다(시뮬레이션의 "순서 B: TMP LateUpdate 직후 포커스 있음=True"). 용의자가 앉는 바로 그 프레임에 키를 누르는 경우뿐이라 실사용 영향은 없다고 본다. 완전히 닫으려면 `RoundBreakPanel` 에 실행 순서를 주는 방법이 있으나 지금 필요하다고 보지 않는다(S2 주석 `:366~367` 도 "한 프레임 안으로 줄인다" 고 적었다)
+
+### 통합 주의 (바뀐 것)
+
+- 4장 9번(F2 재현 한 줄)은 이제 **확인 항목**이다: Play ④ 에서 용의자 **입장 중** [기록] → 착석 뒤 키를 눌러도 입력창에 글자가 안 들어가고 Enter 로 질문이 안 나가는지, 닫으면 입력창에 커서가 돌아오는지
+- 4장 10번(F1 따옴표)은 브레인 결정으로 코드대로 둔다 — 3층에서 따로 묻지 않아도 된다
+
+### 남긴 것
+
+- 5장의 임시 파일 넷(`Assets/S3Tmp.meta`, `Assets/S3Tmp/Editor.meta`, `Assets/S3Tmp/Editor/S3Sim259.cs`(F2 절을 더한 판), `Assets/S3Tmp/Editor/S3Sim259.cs.meta`)이 검증 워크트리 `nervous-hofstadter-2dc1dd` 에 그대로 남아 있다(추적 안 됨, 커밋 안 함). **사용자 수동 삭제 요청** 그대로
+
+### 문서 영향 (더함)
+
+- `Docs/202_interrogation.md` `RoundBreakPanel` 행에 한 구절: 기록 화면이 열린 동안 대화 입력창이 다시 선택·활성되면 뺀다(용의자 입장 중에 연 경우 착석 순간)
