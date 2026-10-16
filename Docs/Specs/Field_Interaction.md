@@ -224,7 +224,7 @@ URP 렌더러 기능(Render Objects·풀스크린 패스)을 **쓰지 않는다.
 
 ## 9-1. 같은 패턴이 남아 있는 곳 (2026-10-06 S3 정보-1)
 
-`Assets/Jeong/Scripts/Inter_Trigger.cs:16` 이 **UNITY-237 보강 2 와 같은 패턴**을 쓴다 — `GetComponent<Collider>()` 로 첫 콜라이더를 잡고 재진입을 판정한다. `ZoneTriggerVolume.cs:22` 도 같은 호출이지만 트리거 전용 볼륨이라 문제가 아니다.
+`Assets/Jeong/Scripts/Inter_Trigger.cs:16` 이 **UNITY-237 보강 2 와 같은 패턴**을 쓴다 — `GetComponent<Collider>()` 로 첫 콜라이더를 잡고 재진입을 판정한다. `ZoneTriggerVolume.cs:22` 도 같은 호출이었지만 트리거 전용 볼륨이라 문제가 아니었다(그 파일은 2026-10-16 삭제, #511).
 
 **후속 티켓을 만들지 않는다** (브레인 판정). 심문석 트리거에는 지금 콜라이더가 하나뿐이고 라운드제까지 돌며 검증된 경로다. 증상이 없는 잠재 패턴에 티켓을 만드는 비용이 발표(10/27)까지의 주의력보다 크다.
 

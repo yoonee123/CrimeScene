@@ -114,7 +114,7 @@ public void BeginSession(string suspectId)
 
 `POST {serverBaseUrl}/api/interrogation/start` 에 `{"suspect_id": "<id>"}` 를 보낸다. 성공하면 응답의 `questions_left`·`evidence_left`·`tension` 을 보관하고 `Inter_UI` 에 전달한다.
 
-> **중복 호출이 되지만 안전하다 (2026-09-16 확인).** `SuspectManager` 가 이미 `/api/suspects/interrogate`(같은 핸들러)로 세션을 열었으므로 이 호출은 `index.js:126` 의 이어 가기 분기를 타서 `resumed: true` 를 받고 **세션을 추가로 소비하지 않는다.** 그대로 두는 이유는, `SuspectManager` 가 없는 구성(`Seoyoon_Scene` 등 개인 테스트 씬)에서도 심문이 되게 하기 위해서다.
+> **중복 호출이 되지만 안전하다 (2026-09-16 확인).** `SuspectManager` 가 이미 `/api/suspects/interrogate`(같은 핸들러)로 세션을 열었으므로 이 호출은 `index.js:126` 의 이어 가기 분기를 타서 `resumed: true` 를 받고 **세션을 추가로 소비하지 않는다.** 그대로 두는 이유는, `SuspectManager` 가 없는 구성(개인 테스트 씬 — 예전 `Seoyoon_Scene`, 2026-10-16 삭제)에서도 심문이 되게 하기 위해서다.
 >
 > 세션을 소비하지 않고 상태만 읽고 싶다면 `GET /api/interrogation/state/:suspect_id` 가 있다 (`index.js:391`).
 
