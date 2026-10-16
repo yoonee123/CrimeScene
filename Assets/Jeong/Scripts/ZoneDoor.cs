@@ -43,6 +43,10 @@ public class ZoneDoor : MonoBehaviour
     [Header("플레이어 (비어 있으면 Player 태그로 탐색)")]
     [SerializeField] private Transform player;
 
+    [Header("소리 (선택, Docs/Specs/Sound_Hookup.md 4장)")]
+    [Tooltip("전환을 시작할 때(페이드를 걸 때) 한 번. 비우면 소리 없음. 다른 페이드와 겹쳐 E 가 무시되면 내지 않는다. ⚠ 확인 필요 — 제안: 문 소리")]
+    [SerializeField] private AudioClip useClip;
+
     /// <summary>잠겨 있으면 안내도 E 도 없다</summary>
     public bool IsLocked { get; private set; }
 
@@ -182,6 +186,7 @@ public class ZoneDoor : MonoBehaviour
         ScreenFader fader = ScreenFader.Instance;
         if (fader == null)
         {
+            Sfx.Play(useClip);
             atBlack();
             return;
         }
@@ -190,7 +195,10 @@ public class ZoneDoor : MonoBehaviour
         {
             // 그 사이 다른 페이드가 시작됐다. 이번 E 는 없던 일로 한다
             FinishTransition();
+            return;
         }
+
+        Sfx.Play(useClip);
     }
 
     // 전환이 끝났거나 무시됐을 때. 구역이 바뀌었으면 이 문은 이미 꺼져 있고(OnDisable), 아니면 안내를 되살린다

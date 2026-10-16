@@ -23,6 +23,10 @@ public class EvidencePickup : MonoBehaviour, IFieldAimTarget
     [Tooltip("획득하면 이 오브젝트를 비활성화한다")]
     [SerializeField] private bool hideWhenAcquired = true;
 
+    [Header("소리 (선택, Docs/Specs/Sound_Hookup.md 4장)")]
+    [Tooltip("서버가 획득을 기록했을 때(성공 콜백) 한 번. 비우면 소리 없음. 실패하면 내지 않는다. ⚠ 확인 필요 — 제안: 카메라 돌아가는 소리 또는 종이 넘기는 소리")]
+    [SerializeField] private AudioClip pickupClip;
+
     [Header("플레이어 (비어 있으면 Player 태그로 탐색)")]
     [SerializeField] private Transform player;
 
@@ -176,6 +180,8 @@ public class EvidencePickup : MonoBehaviour, IFieldAimTarget
 
             if (ok)
             {
+                // 오브젝트를 끄기 전에 부른다. 재생은 AudioManager(또는 따로 만든 재생 오브젝트)가 하므로 꺼져도 끊기지 않는다
+                Sfx.Play(pickupClip);
                 SetPromptVisible(false);
                 if (hideWhenAcquired) gameObject.SetActive(false);
             }
