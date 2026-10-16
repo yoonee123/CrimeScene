@@ -2,13 +2,80 @@
 
 - 작성: `[S2]` 세션, 2026-10-16
 - 입력: `Docs/Specs/Sound_Hookup.md` (origin/main `7012efb`, PR #515)
-- 브랜치: `feat/unity-261-sound` (origin/main `7012efb` 에서)
-- 바꾼 파일 — 모두 `Assets/Jeong/Scripts/`
+- 브랜치: `feat/unity-261-sound` (origin/main `7012efb` 에서). 커밋 둘 — 첫 구현 `9a3d0c8`(S3 통과, #521) + 재작업 1(0장, `AudioManager` 최소 수정)
+- 바꾼 파일 — 첫 구현은 모두 `Assets/Jeong/Scripts/`
   - 신규: `GameAudio.cs`, `Sfx.cs`, `UiClickSound.cs` + Unity 가 만든 `.cs.meta` 셋(텍스트로 만들지 않음)
   - 수정: `RoomDoor.cs`, `ZoneDoor.cs`, `SuspectEntrance.cs`, `Inter_Manager.cs`, `EvidencePickup.cs`, `FieldInteractable.cs` — 선택 소리 칸 + 재생 한 줄씩
+  - 재작업 1: **`Assets/Yeonju/AudioManager.cs`(채연주 — 바인딩 3-1, 사용자 승인)** +16 −9 줄, `GameAudio.cs` +22 −7 줄
   - 이 보고서
-- 바꾸지 않은 것: 씬·프리팹·`.meta` 텍스트·`Server/`, 팀원 폴더(음원·`AudioManager.cs`·`AudioSystem.cs` 는 읽기만), `ChatManager.cs`·`Inter_UI.cs`(UNITY-262 몫)
+- 바꾸지 않은 것: 씬·프리팹·`.meta` 텍스트·`Server/`, 음원·`AudioSystem.cs`, `ChatManager.cs`·`Inter_UI.cs`(UNITY-262 몫). 첫 구현에서는 `AudioManager.cs` 도 읽기만 했다(0장에서 고침)
 - ⚠ 음원 배치·`fadeSeconds 1.5`·BGM 볼륨 0.35 는 명세 제안값 그대로 두었다(툴팁에 ⚠ 표시). 3층에서 사용자가 정한다
+
+## 0. 재작업 1 — `AudioManager` 최소 수정 (2026-10-16 브레인 지시, S3 보고 F1·F2)
+
+작업 상태는 VERIFIED 그대로다(규약 4장 C — `task_guard.py` 를 부르지 않았다). S3 재확인 대상은 이 절의 두 파일이다.
+
+### 0-1. 왜
+
+S3 보고(`Reviews/2026-10-16_S3_SoundHookup.md`) 2장: ① 전환 뒤 1.5~3초 안에 다음 BGM 전환이 오면 `AudioManager` 의 볼륨 기준이 줄어든 채 남는다(0.35 → 0.117, 다시 하기로도 안 돌아옴 — F1, 녹화 대본 F9 경로) ② 현장 진입 안내는 첫 걸음에 시간을 멈춰, 페이드가 대사 8초 동안 중간 볼륨에 멈춘다(F2 — 1판 4-1 의 "들어서자마자" 전제가 틀렸다). 시연 영상이 핵심 산출물이라 고친다(브레인).
+
+### 0-2. `Assets/Yeonju/AudioManager.cs` — 전·후 (+16 −9)
+
+| 줄(후) | 전 | 후 | 이유 |
+|---|---|---|---|
+| `:14~19` | — | `[Header("Volume")]` · `[SerializeField] private float bgmVolume = 0f;` · `[SerializeField] private float ambienceVolume = 0.4f;` + 툴팁 둘 + 빈 줄 | 키우기 목표를 고정값으로 |
+| `:30` | — | `if (bgmVolume <= 0f) bgmVolume = (bgmSource != null && bgmSource.volume > 0f) ? bgmSource.volume : 0.5f;` (`DontDestroyOnLoad` 다음, 살아남는 인스턴스만) | 기본값 = 시작할 때의 `bgmSource` 볼륨, 0 이면 0.5 — **고치기 전 첫 키우기와 같은 값** |
+| `:58`·`:71`·`:106`·`:118`·`:161` | `t += Time.deltaTime)` | `t += Time.unscaledDeltaTime)` | 페이드 다섯(BGM 줄이기·키우기, 환경음 줄이기·키우기, 끄기) — `timeScale 0` 에서도 끝까지 간다(F2) |
+| `:73` | `Mathf.Lerp(0, startVolume > 0 ? startVolume : 0.5f, t / duration)` | `Mathf.Lerp(0, bgmVolume, t / duration)` | 키우기 목표가 "부를 때의 볼륨" 이 아니라 고정값 — 페이드 도중 다시 불려도 기준이 줄지 않는다(F1) |
+| `:77` | `bgmSource.volume = startVolume > 0 ? startVolume : 0.5f;` | `bgmSource.volume = bgmVolume;` | 같음 |
+| `:120` | `Mathf.Lerp(0, 0.4f, t / duration); // (한글 주석)` | `Mathf.Lerp(0, ambienceVolume, t / duration); // (한글 주석 그대로)` | 환경음 목표 0.4 고정 → 칸(기본 0.4, 지금과 같음) |
+| `:124` | `ambienceSource.volume = 0.4f;` | `ambienceSource.volume = ambienceVolume;` | 같음 |
+
+- 그 밖은 바꾸지 않았다 — 이름·공개 API(`PlayBGM`·`StopBGM`·`PlayAmbience`·`StopAmbience`·`PlaySFX`·`PlayUISound`)·싱글턴·`AudioSystem.cs`. 줄이기의 시작 볼륨(`startVolume`, `:53`·`:102`)과 끄기 뒤 복원(`FadeOutStop` `:167`)은 그대로 — 키우기가 늘 고정 목표로 가므로 줄어든 값이 남지 않는다. 조기 반환(`:45`·`:94`, "같은 곡이 재생 중이면 건너뛰기")도 그대로 두고 `GameAudio` 쪽에서 피한다(0-3)
+- **인코딩**: 이 파일은 **CP949**(한국어 윈도)다. 편집 도구로 고치면 UTF-8 로 다시 써져 한글 주석에 깨진 글자 152개가 들어간다(스크래치 사본으로 확인). 그래서 사용자 승인을 받아 **CP949 로 읽고 정해진 ASCII 조각만 바꿔 CP949 로 다시 쓰는 스크립트**로 고쳤다 — 바꾸지 않은 줄의 바이트는 그대로, 깨진 글자 0, 스크래치에서 시험한 사본과 바이트가 같다(`cmp`). 같은 이유로 새 툴팁은 영어로 썼다(한글을 쓰면 Unity 가 UTF-8 로 읽어 인스펙터에서 깨진다)
+- 효과: ③(인스펙터 환경음 볼륨 무시)도 풀렸다 — 환경음 크기는 이제 `ambienceVolume` 칸(기본 0.4)으로 정한다. `Ambience_Source` 자체의 볼륨(0.3)은 첫 키우기 전 playOnAwake 동안만 쓰인다
+- 남는 것: ④(조기 반환)는 `AudioManager` 에 그대로다 — `GameAudio` 가 아닌 코드가 `PlayBGM` 을 짧은 간격으로 부르면 여전히 걸린다(지금 그런 코드는 없다). ⑤(소스 null 검사)도 그대로
+
+### 0-3. `Assets/Jeong/Scripts/GameAudio.cs` (+22 −7)
+
+- **더한 것 — 줄이기가 끝날 때까지 다음 바꾸기를 미룬다**(`:74~75` `holdUntil`, `:107` 조건, `:114~119` `IsHeld`, `:236~237`). S3 V1a — 쉬는 시간 1초 만에 2라운드를 시작하면 2라운드 내내 쉬는 곡이 남는다 — 는 볼륨이 아니라 `AudioManager` 의 조기 반환(줄이는 중인 이전 곡을 다시 부르면 "이미 재생 중" 으로 보고 건너뜀) 탓이라 0-2 로는 안 풀린다. 브레인 지시의 "`AudioManager` 는 그 밖은 바꾸지 않는다" 를 지키려고 `GameAudio` 에서 피했다: 페이드로 바꾼 뒤 `fadeSeconds`(줄이기 시간)가 지나기 전의 바꾸기는 그 뒤로 미루고, 그때의 최신 상태 하나만 보낸다. 줄이기가 끝나는 프레임에는 `AudioManager` 코루틴이 `GameAudio.Update` 뒤에 곡을 바꾸므로 **앞 프레임 시각**(`unscaledTime − unscaledDeltaTime`)으로 비교해 한 프레임 더 기다린다. 전환이 몰리면 다음 곡이 최대 `fadeSeconds`(1.5초) 늦게 시작한다 — 이전 곡이 줄어드는 시간과 같아 들리는 차이는 거의 없다
+- **그대로 둔 것 — 겹쳐도 무해**: 시간 정지 때 페이드 없이 바꾸기(`:227~229`)와 물리 3번 미루기(`SettleFixedSteps`). 0-2 로 `AudioManager` 가 시간이 멈춰도 페이드하게 됐으니 꼭 필요하지 않다. 남겨도 대사 중 전환(F9 등)이 한 번에 바뀔 뿐이고, 페이드 0 은 목표 볼륨(`bgmVolume`)으로 바로 가므로 기준이 줄지 않는다. 물리 3번(약 0.06초)은 들리지 않는다. 지우면 S3 가 확인한 경로가 바뀌므로 두었다
+- 요약 주석(`:3~18`)을 지금 동작으로 고쳤다 — 1판의 "`AudioManager` 는 고치지 않고 쓰기만 한다"·"현장에 들어서자마자"(F2 로 틀림) 문장을 뺐다
+
+### 0-4. 검증
+
+- 배치모드 컴파일 두 번(디스크 여유 95.8 GB 확인 뒤) — 두 파일을 고친 뒤, 그리고 `GameAudio` 주석 한 줄(`:227`)을 고친 뒤 — 둘 다 종료 코드 0 · **`error CS` 0** · `Tundra build success`. 임포트가 바꾼 `.vscode/settings.json` 은 `git restore`
+- 스크래치 PlayMode **13 / 13 통과** — 1판 10개(C 는 아래처럼 바꿈) + 새 3개. `AudioManager` 사본은 이 커밋의 파일과 바이트가 같다
+
+| 시험 | 본 것 | 결과 |
+|---|---|---|
+| C (바뀜) `timeScale 0` 에서 `PlayBGM`·`PlayAmbience`(1.5초) | 1판 대조군은 볼륨이 0 에 멈췄다 → 이제 0.5초 뒤 BGM 0.117·환경음 0.134 로 키우는 중, 1.8초 뒤 **0.35 · 0.4**(목표) | 통과 |
+| J **2초 간격 전환 뒤 볼륨 유지** (S3 V1b·V2a·V3a) | 심문실 → 쉬는 시간 → **2.0초** → 2라운드 → Final → **2.7초** → 엔딩 → **0.8초** → 다시 하기(`Restart`) → 현장 | 2라운드 `inter` **0.35**(고치기 전 0.117), 다시 하기 뒤 현장 `field` **0.35** 재생 중 |
+| L **1초 안 되돌리기** (S3 V1a) | 쉬는 시간 **1.0초** 뒤 2라운드 | 요청한 `inter` 가 0.35 로 재생(고치기 전 쉬는 곡이 남음) |
+| M 볼륨 칸 | `bgmVolume` 0 + 소스 볼륨 0 → **0.5**(고치기 전과 같은 기본), `ambienceVolume` 0.3 → 환경음 **0.3** | 통과 |
+| A·B·D·E·F·F2·G·H·I | 1판과 같음(B 의 BGM 0.35·엔딩 뒤 복원, D·I 시간 정지 중 전환, E 다시 하기 구독 하나) | 통과 |
+
+- 한계: 대역·빈 씬, 귀로 듣지 않았다. S3 의 V5(진입 안내 트리거 실제 배치)는 다시 돌리지 않았다 — 0-2 뒤에는 진입 안내가 언제 시간을 멈춰도 페이드가 계속 가므로 결과에 영향이 없다
+
+### 0-5. 채연주에게 (바인딩 3-1 — 알리는 것은 사용자)
+
+1. 요청을 먼저 → 이번에는 발표 녹화 일정 때문에 브레인 판단으로 직접 고쳤다. **알리는 것은 사용자 몫**이다
+2. 고친 내용을 채연주 티켓에 남긴다 — 문구 초안(티켓 키는 브레인이 정한다):
+
+   > **AudioManager.cs 최소 수정 (2026-10-16, 정서윤 · UNITY-261 사운드 붙이기, PR #517)**
+   > 발표 녹화 중 BGM 이 작아진 채 남는 문제(전환 뒤 3초 안에 다음 전환이 오면 키우기 목표가 "그때의 볼륨" 이라 기준이 계속 줄어듦, 다시 하기로도 안 돌아옴)와, 조력자 대사가 시간을 멈추면(`timeScale 0`) 페이드가 같이 멈추는 문제를 고쳤습니다.
+   > - 페이드 다섯 곳 `Time.deltaTime` → `Time.unscaledDeltaTime`
+   > - BGM 키우기 목표: 새 칸 `bgmVolume`(0 이면 시작할 때의 BGM 소스 볼륨, 그것도 0 이면 0.5 — 지금까지와 같은 기본)
+   > - 환경음 키우기 목표 0.4 고정 → 새 칸 `ambienceVolume`(기본 0.4)
+   > - 이름·공개 함수·싱글턴은 그대로입니다. 파일이 CP949 라 한글 주석은 바이트 그대로 두고 바꾼 줄만 고쳤습니다(새 툴팁은 영어)
+   > - 남은 것(고치지 않음): 같은 곡이 재생 중이면 건너뛰는 첫 줄 — 끄는 도중 같은 곡을 다시 부르면 그대로 꺼집니다. 소스가 비면 NullReference
+3. 범위: 위 두 가지(F1·F2)만. 정리·리팩터링 없음
+
+## 문서 영향 (재작업 1 — 아래 1판 "문서 영향" 에 더해)
+
+- `Docs/205_audio_sequence.md` 1장 `AudioManager` 줄: "앰비언스(루프, 볼륨 0.4)" → 키우기 목표는 칸 `bgmVolume`(기본 = 시작할 때 BGM 소스 볼륨)·`ambienceVolume`(기본 0.4), 페이드는 `unscaledDeltaTime`(시간 정지 중에도 진행). 남은 것 — 조기 반환(재생 중인 같은 곡이면 건너뜀)
+- 통합 메모(6장) 2번: BGM 크기는 `BGM_Source` 볼륨(시작할 때 읽음) 또는 `AudioManager.bgmVolume` 칸, 환경음 크기는 `AudioManager.ambienceVolume` 칸(기본 0.4)으로 정한다 — "인스펙터로 못 바꾼다" 는 이제 틀리다
+- S3 보고 F2 와 함께 `Docs/Specs/Sound_Hookup.md` 8-1(시간 정지 결정의 전제) — 0-3 대로 "시간 정지 대비는 `AudioManager` 의 `unscaledDeltaTime` 으로" 가 사실이 된다(브레인)
 
 ## 1. 명세 → 코드 위치
 
@@ -133,6 +200,8 @@
 
 ### 5-2. `Assets/Yeonju/AudioManager.cs` (채연주)
 
+> **재작업 1(0장)에서 ①·②·③ 을 고쳤다.** ④·⑤ 는 그대로다. 아래 표의 줄 번호는 고치기 전 파일 기준
+
 | | 줄 | 내용 | 고치는 법(제안) |
 |---|---|---|---|
 | ① | `:51`·`:64`·`:99`·`:111`·`:154` | 페이드가 `Time.deltaTime` 이라 `timeScale 0` 에서 멈춘다(시험 C) | `Time.unscaledDeltaTime`. 고치면 4-1 미루기가 없어도 된다 |
@@ -142,12 +211,12 @@
 | ⑤ | `:9~12` | 소스가 비어 있으면 모든 메서드가 `NullReferenceException` | 소스 null 검사. 5-1 의 빈 `ambienceSource` 가 이 경우다 |
 | — | `AudioSystem.cs` | `AudioManager` 와 거의 같은 싱글턴 한 벌 더(이미 `205_audio_sequence.md` 1장·`ProjectAudit` 에 적힘) | — |
 
-②·③ 은 3층 볼륨 조정에 직접 걸린다. 발표 전에 고치려면 채연주 요청 또는 3-1절 절차(확인 후 직접)로 — 판단은 브레인(판단 요청 ③)
+②·③ 은 3층 볼륨 조정에 직접 걸린다. 발표 전에 고치려면 채연주 요청 또는 3-1절 절차(확인 후 직접)로 — 판단은 브레인(판단 요청 ③) → **브레인이 3-1절로 고치기로 정함(0장)**
 
 ## 6. 통합 메모 (`Main_Scene` — 사용자 직접 머지)
 
 1. **`@AudioSystem` 의 `AudioManager.ambienceSource` 에 자식 `Ambience_Source` 를 연결한다**(5-1) — 하지 않으면 환경음 칸을 채워도 소리가 바뀌지 않는다
-2. `BGM_Source` 볼륨 0.35 ⚠ (3층). 환경음 크기는 `AudioManager` 가 0.4 로 고정해 인스펙터로 못 바꾼다(5-2 ③)
+2. `BGM_Source` 볼륨 0.35 ⚠ (3층) — `AudioManager` 가 시작할 때 이 값을 BGM 목표로 읽는다(또는 `AudioManager.bgmVolume` 칸에 직접). 환경음 크기는 `AudioManager.ambienceVolume` 칸(기본 0.4) — 재작업 1(0-2)
 3. **`GameAudio`** 를 늘 켜진 `GameManager` 에 붙인다(씬에 하나). 제안 배치 ⚠ (명세 6장):
 
 | 칸 | 음원 (`Assets/Yeonju/Audio/`) |
@@ -184,7 +253,7 @@
 
 1. **`FieldInteractable.closeClip`** — 닫는 동작이 없어 만들지 않았다(4-5). 이대로 둘지
 2. **쉬는 시간 빈 칸 = 심문실 칸 유지**(4-3, ⚠3 과 다르게 함). 이대로 둘지
-3. **`AudioManager` ②·③**(5-2) — 3층 볼륨 조정에 걸린다. 채연주 요청으로 할지, 발표 뒤로 둘지
+3. **`AudioManager` ②·③**(5-2) — 3층 볼륨 조정에 걸린다. 채연주 요청으로 할지, 발표 뒤로 둘지 → 브레인 결정: 3-1절로 고침(0장)
 4. 명세 1장 "환경음이 전혀 나오지 않는다" 는 사실과 다르다 — 지금은 사무실 소리가 게임 내내 난다(5-1). 명세 고칠지
 
 ## 문서 영향

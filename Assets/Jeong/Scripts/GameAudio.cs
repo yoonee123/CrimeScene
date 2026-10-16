@@ -3,14 +3,16 @@ using UnityEngine;
 /// <summary>
 /// 구역별 BGM·환경음 (Docs/Specs/Sound_Hookup.md 3장). 씬에 1개, 늘 켜진 곳(GameManager 등)에 붙인다.
 /// GameFlowManager.OnZoneChanged 로 구역을, 심문실에서는 RoundState 로 쉬는 시간·종료(Break·Final)를 보고
-/// AudioManager(채연주, DontDestroyOnLoad)에 BGM·환경음을 바꾸라고 부른다. AudioManager 는 고치지 않고 쓰기만 한다.
+/// AudioManager(채연주, DontDestroyOnLoad)에 BGM·환경음을 바꾸라고 부른다.
 /// - 구역 칸이 비면 그 소스를 끈다 (이전 구역 소리가 남지 않게). 엔딩은 칸 없이 둘 다 끈다 (영상 소리만).
 /// - 쉬는 시간 칸이 비면 심문실 칸을 그대로 쓴다. 쉬는 시간은 구역이 아니라 같은 방 안의 단계라서다.
 /// - BGM 칸이 전부 비면 BGM 은, 환경음 칸이 전부 비면 환경음은 손대지 않는다 (지금 동작 그대로).
-/// - 시간이 멈춰 있으면(조력자 대사의 timeScale 0) AudioManager 의 페이드가 Time.deltaTime 으로 돌아 멈추므로 페이드 없이 바로 바꾼다.
-///   현장에 들어서자마자 진입 안내(Field.prefab 의 FieldEntryGuide, HelperDialogueTrigger)가 시간을 멈추므로, 바꾸기는 물리 SettleFixedSteps 번 뒤로 미룬다.
-///   그 사이 시간이 멈추면 페이드 없이 바로, 아니면 페이드로 바꾼다 (막 시작한 페이드가 대사 내내 멈춰 이전 구역 소리만 남는 것을 막는다).
-/// - 같은 클립을 다시 요청하지 않는다. AudioManager 는 페이드 도중 다시 불리면 그때의 볼륨을 기준으로 삼아 소리가 작아진 채 남는다.
+/// - 시간이 멈춰 있으면(조력자 대사의 timeScale 0) 페이드 없이 바로 바꾸고, 바꾸기는 물리 SettleFixedSteps 번 뒤로 미룬다.
+///   처음에는 AudioManager 의 페이드가 Time.deltaTime 이라 멈추는 것을 피하려던 것이다. 2026-10-16 재작업으로 AudioManager 가
+///   unscaledDeltaTime·고정 목표 볼륨으로 페이드하게 된 뒤로는 꼭 필요하지 않지만 겹쳐도 무해해 그대로 둔다 (대사 중 전환이 한 번에 바뀔 뿐 볼륨은 목표값).
+/// - 같은 클립을 다시 요청하지 않는다 (같은 곡을 처음부터 다시 페이드하지 않게).
+/// - 페이드로 바꾼 뒤 fadeSeconds 가 지나기 전의 다음 바꾸기는 그 뒤로 미룬다. AudioManager 는 줄이는 중인 이전 곡을 다시 부르면
+///   "이미 재생 중" 으로 보고 건너뛰어(PlayBGM·PlayAmbience 첫 줄) 요청과 다른 곡이 남는다 (쉬는 시간 1초 만에 2라운드 → 2라운드 내내 쉬는 곡).
 /// - 다시 하기(GameRestart 의 씬 다시 부르기) 뒤에는 새 씬의 GameAudio 가 새로 구독해 시작 구역 음원으로 바꾼다. 옛 구독은 OnDisable 에서 푼다.
 /// GameFlowManager 가 없는 씬(팀원 연습 씬)에서는 아무것도 하지 않는다.
 /// </summary>
@@ -69,6 +71,9 @@ public class GameAudio : MonoBehaviour
     private bool applyPending;
     private int pendingFixedSteps;
 
+    // 페이드로 바꾼 뒤 AudioManager 가 이전 곡을 다 줄일 때까지(unscaled 시각) 다음 바꾸기를 미룬다 (위 설명)
+    private float holdUntil;
+
     private void Start()
     {
         // 처음 구독은 다른 관리자들의 Awake 가 끝난 뒤인 여기서 한다
@@ -99,11 +104,18 @@ public class GameAudio : MonoBehaviour
         // 관리자가 늦게 깨어난 경우를 위한 지연 구독 (FieldRoomTimer 와 같은 방식). 끝내 없으면(연습 씬) 아무것도 하지 않는다
         if (subscribedFlow == null || subscribedRound != RoundState.Instance) TrySubscribe();
 
-        if (applyPending && (Time.timeScale <= 0f || pendingFixedSteps >= SettleFixedSteps))
+        if (applyPending && (Time.timeScale <= 0f || pendingFixedSteps >= SettleFixedSteps) && !IsHeld())
         {
             applyPending = false;
             Apply();
         }
+    }
+
+    // 앞 페이드의 줄이기가 아직 끝나지 않았다. 줄이기가 끝나는 프레임에는 AudioManager 코루틴이 이 Update 뒤에 곡을 바꾸므로
+    // 지금 시각이 아니라 앞 프레임 시각으로 비교해 한 프레임 더 기다린다
+    private bool IsHeld()
+    {
+        return Time.unscaledTime - Time.unscaledDeltaTime < holdUntil;
     }
 
     // 바꾸기를 예약한다. 실제로 바꾸는 것은 Update (위 SettleFixedSteps 설명)
@@ -212,7 +224,7 @@ public class GameAudio : MonoBehaviour
                 return;
             }
 
-            // 시간이 멈춰 있으면 AudioManager 의 페이드(Time.deltaTime)가 진행되지 않는다. 그때는 바로 바꾼다
+            // 시간이 멈춰 있으면 바로 바꾼다. AudioManager 가 unscaledDeltaTime 으로 페이드하게 된 뒤로는 꼭 필요하지 않지만 무해해 둔다 (요약 주석)
             bool paused = Time.timeScale <= 0f;
             float fade = paused ? 0f : Mathf.Max(0f, fadeSeconds);
 
@@ -221,6 +233,9 @@ public class GameAudio : MonoBehaviour
 
             if (bgmChanged || ambienceChanged)
             {
+                // 이전 곡을 줄이는 동안(fade 초)은 다음 바꾸기를 미룬다. 페이드가 없으면 AudioManager 가 그 자리에서 바꾸므로 미룰 것이 없다
+                if (fade > 0f) holdUntil = Time.unscaledTime + fade;
+
                 string place = zone == GameZone.Interrogation && IsBreakPhase() ? "Interrogation (쉬는 시간·종료)" : zone.ToString();
                 string how = paused ? " (시간 정지 중 — 페이드 없이)" : "";
                 Debug.Log($"[GameAudio] {place}: BGM {Describe(touchBgm, appliedBgm)} / 환경음 {Describe(touchAmbience, appliedAmbience)}{how}");
