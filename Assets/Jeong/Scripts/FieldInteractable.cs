@@ -148,8 +148,11 @@ public class FieldInteractable : MonoBehaviour, IFieldAimTarget
     [SerializeField] private bool openOnce = true;
 
     [Header("소리 (선택)")]
-    [Tooltip("조작할 때 한 번 재생한다. AudioSource 가 같이 붙어 있으면 그것으로, 없으면 위치 재생")]
+    [Tooltip("조작할 때 한 번 재생한다. AudioSource 가 같이 붙어 있으면 그것으로, 없으면 위치 재생. openClip 이 있으면 openClip 만 낸다")]
     [SerializeField] private AudioClip sfx;
+
+    [Tooltip("열 때(조작해 움직임을 시작할 때) 한 번, AudioManager 효과음 소스로 (Docs/Specs/Sound_Hookup.md 4장). 비우면 위 sfx 그대로. ⚠ 확인 필요 — 제안: 서랍·문 끼익 소리, 금고 열쇠 소리")]
+    [SerializeField] private AudioClip openClip;
 
     [Header("윤곽선 힌트 (명세 5-2)")]
     [Tooltip("윤곽선을 쓸지. 비균일 스케일 가구에서 두께가 고르지 않으면 이 가구만 끈다")]
@@ -294,7 +297,12 @@ public class FieldInteractable : MonoBehaviour, IFieldAimTarget
             }
         }
 
-        if (sfx != null)
+        // 소리 칸을 둘 다 채웠으면 openClip 만 낸다 (같은 순간에 두 번 나지 않게)
+        if (openClip != null)
+        {
+            Sfx.Play(openClip);
+        }
+        else if (sfx != null)
         {
             if (audioSource != null) audioSource.PlayOneShot(sfx);
             else AudioSource.PlayClipAtPoint(sfx, transform.position);

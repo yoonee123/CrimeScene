@@ -44,6 +44,13 @@ public class RoomDoor : MonoBehaviour
     [Header("플레이어 (비어 있으면 Player 태그로 탐색)")]
     [SerializeField] private Transform player;
 
+    [Header("소리 (선택, Docs/Specs/Sound_Hookup.md 4장)")]
+    [Tooltip("문짝이 열리기 시작할 때 한 번. 비우면 소리 없음. instant 로 열 때(현장 진입 초기화)는 내지 않는다. ⚠ 확인 필요 — 제안: 문 소리")]
+    [SerializeField] private AudioClip openClip;
+
+    [Tooltip("문짝이 닫히기 시작할 때 한 번 (플레이어가 문간에 걸쳐 미룬 닫기는 실제로 닫히기 시작할 때). 비우면 소리 없음. instant 로 닫을 때는 내지 않는다. ⚠ 확인 필요 — 제안: 끼익 소리")]
+    [SerializeField] private AudioClip closeClip;
+
     /// <summary>
     /// 닫힌 문 앞에서 E 를 두 번 눌렀다. 두 번째 E 에 한 번 낸다. FieldRoomTimer 가 그 방을 끝낸다
     /// </summary>
@@ -172,6 +179,7 @@ public class RoomDoor : MonoBehaviour
         {
             targetOpen = true;
             SetBlocker(false);
+            if (!instant) Sfx.Play(openClip);
         }
 
         if (instant) SnapLeaf();
@@ -219,6 +227,7 @@ public class RoomDoor : MonoBehaviour
         SetBlocker(true);
 
         if (closePendingInstant) SnapLeaf();
+        else Sfx.Play(closeClip);
         closePendingInstant = false;
     }
 

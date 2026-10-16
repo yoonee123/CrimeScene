@@ -55,6 +55,13 @@ public class SuspectEntrance : MonoBehaviour
     [Tooltip("입장·퇴장 시 바인딩을 알릴 ChatManager. 비어 있으면 씬에서 1회 탐색한다")]
     [SerializeField] private ChatManager chatManager;
 
+    [Header("소리 (선택, Docs/Specs/Sound_Hookup.md 4장)")]
+    [Tooltip("앉기 애니메이션을 시작할 때 한 번. 비우면 소리 없음. ⚠ 확인 필요 — 제안: 의자 끄는 소리")]
+    [SerializeField] private AudioClip sitClip;
+
+    [Tooltip("앉아 있다가 일어나기 시작할 때 한 번 (걸어오던 중 퇴장하면 내지 않는다). 비우면 소리 없음. ⚠ 확인 필요 — 제안: 의자 끄는 소리")]
+    [SerializeField] private AudioClip standClip;
+
     /// <summary>
     /// 이 용의자의 서버 suspect_id. 인스펙터 값이 비어 있으면 gameObject.name 을 쓴다.
     /// Main_Scene 에서는 이 컴포넌트가 모델 오브젝트(dancer 등)에 붙어 있어 오브젝트 이름이 suspect_id 와 다르므로
@@ -310,6 +317,7 @@ public class SuspectEntrance : MonoBehaviour
 
         // [앉기 애니메이션 발동]
         if (animator != null) animator.SetBool("isSitting", true);
+        Sfx.Play(sitClip);
         upperBodyRoutine = StartCoroutine(EnableUpperBodyLayerAfterSittingIdle());
         isMoving = false;
         walkRoutine = null;
@@ -365,6 +373,9 @@ public class SuspectEntrance : MonoBehaviour
     {
         isMoving = true;
         SetUpperBodyLayerWeight(0f);
+
+        // 앉아 있었을 때만 일어나는 소리 (애니메이터가 없어도 의자에서 떠나는 것은 같다)
+        if (wasSeated) Sfx.Play(standClip);
 
         if (animator != null)
         {

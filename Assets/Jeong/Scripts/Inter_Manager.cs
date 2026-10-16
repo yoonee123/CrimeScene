@@ -23,6 +23,10 @@ public class Inter_Manager : MonoBehaviour
     [Tooltip("의자 앞이 아주 가까울 때도 쓰는 최소 이동 시간(초). 2026-10-07 미리보기에서 사용자 확정 0.8")]
     public float approachMinDuration = 0.8f;
 
+    [Header("소리 (선택, Docs/Specs/Sound_Hookup.md 4장)")]
+    [Tooltip("의자 앞까지 이동이 끝나고 앉기 시작할 때 한 번. 비우면 소리 없음. ⚠ 확인 필요 — 제안: 의자 끄는 소리")]
+    [SerializeField] private AudioClip playerSitClip;
+
     // 착석 시작 때 기억한 실제 서 있는 카메라 높이 (Docs/Specs/Interrogation_Seating.md 4-3)
     private float rememberedStandingCameraHeight;
     private bool hasRememberedStandingCameraHeight;
@@ -393,6 +397,7 @@ public class Inter_Manager : MonoBehaviour
         yield return new WaitForSeconds(0.3f);
 
         // 1-2. 착석 연출
+        Sfx.Play(playerSitClip);
         elapsed = 0f;
         float sitDuration = 0.8f;
         Vector3 sitStartPos = player.position;

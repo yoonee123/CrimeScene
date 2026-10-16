@@ -11,6 +11,12 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioSource sfxSource;
     [SerializeField] private AudioSource uiSource;
 
+    [Header("Volume")]
+    [Tooltip("BGM fade-in target volume. 0 or less = bgmSource volume at Awake (0.5 if that is 0)")]
+    [SerializeField] private float bgmVolume = 0f;
+    [Tooltip("Ambience fade-in target volume")]
+    [SerializeField] private float ambienceVolume = 0.4f;
+
     private Coroutine bgmFadeCoroutine;
     private Coroutine ambienceFadeCoroutine;
 
@@ -21,6 +27,7 @@ public class AudioManager : MonoBehaviour
         {
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            if (bgmVolume <= 0f) bgmVolume = (bgmSource != null && bgmSource.volume > 0f) ? bgmSource.volume : 0.5f;
         }
         else
         {
@@ -48,7 +55,7 @@ public class AudioManager : MonoBehaviour
         // Fade Out
         if (bgmSource.isPlaying)
         {
-            for (float t = 0; t < duration; t += Time.deltaTime)
+            for (float t = 0; t < duration; t += Time.unscaledDeltaTime)
             {
                 bgmSource.volume = Mathf.Lerp(startVolume, 0, t / duration);
                 yield return null;
@@ -61,13 +68,13 @@ public class AudioManager : MonoBehaviour
         bgmSource.Play();
 
         // Fade In
-        for (float t = 0; t < duration; t += Time.deltaTime)
+        for (float t = 0; t < duration; t += Time.unscaledDeltaTime)
         {
-            bgmSource.volume = Mathf.Lerp(0, startVolume > 0 ? startVolume : 0.5f, t / duration);
+            bgmSource.volume = Mathf.Lerp(0, bgmVolume, t / duration);
             yield return null;
         }
 
-        bgmSource.volume = startVolume > 0 ? startVolume : 0.5f;
+        bgmSource.volume = bgmVolume;
     }
 
     public void StopBGM(float fadeDuration = 1.0f)
@@ -96,7 +103,7 @@ public class AudioManager : MonoBehaviour
 
         if (ambienceSource.isPlaying)
         {
-            for (float t = 0; t < duration; t += Time.deltaTime)
+            for (float t = 0; t < duration; t += Time.unscaledDeltaTime)
             {
                 ambienceSource.volume = Mathf.Lerp(startVolume, 0, t / duration);
                 yield return null;
@@ -108,13 +115,13 @@ public class AudioManager : MonoBehaviour
         ambienceSource.loop = true;
         ambienceSource.Play();
 
-        for (float t = 0; t < duration; t += Time.deltaTime)
+        for (float t = 0; t < duration; t += Time.unscaledDeltaTime)
         {
-            ambienceSource.volume = Mathf.Lerp(0, 0.4f, t / duration); // 환경음 기본 볼륨 0.4 설정
+            ambienceSource.volume = Mathf.Lerp(0, ambienceVolume, t / duration); // 환경음 기본 볼륨 0.4 설정
             yield return null;
         }
 
-        ambienceSource.volume = 0.4f;
+        ambienceSource.volume = ambienceVolume;
     }
 
     public void StopAmbience(float fadeDuration = 1.0f)
@@ -151,7 +158,7 @@ public class AudioManager : MonoBehaviour
     private IEnumerator FadeOutStop(AudioSource source, float duration)
     {
         float startVolume = source.volume;
-        for (float t = 0; t < duration; t += Time.deltaTime)
+        for (float t = 0; t < duration; t += Time.unscaledDeltaTime)
         {
             source.volume = Mathf.Lerp(startVolume, 0, t / duration);
             yield return null;
