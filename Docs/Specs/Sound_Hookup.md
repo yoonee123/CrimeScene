@@ -14,6 +14,8 @@ integration_group: sound-leak
 
 사용자(2026-10-16): "사운드가 좀 부족하지 않나". 확인해 보니 **BGM 이 게임 어디에서도 나오지 않는다.** (정정 2026-10-16, S2 발견: 환경음은 `Main_Scene` `@AudioSystem` 의 `Ambience_Source` 가 `사무실환경음` 을 playOnAwake 로 **게임 내내** 틀고 있다 — 구역과 무관. 그리고 `AudioManager.ambienceSource` 칸이 비어 있어 `PlayAmbience` 가 그 소스를 쓰지 못한다 → 통합이 연결하고 playOnAwake 를 끈다, 6장) 채연주가 BGM 6·환경음 6·효과음·UI 소리를 넣어 두었고 `AudioManager`(BGM 크로스페이드·환경음·효과음·UI 소스 넷, `DontDestroyOnLoad` 싱글턴)도 `Main_Scene` 에 있지만, `PlayBGM`·`PlayAmbience`·`PlaySFX` 를 부르는 코드가 하나도 없다. 지금 나는 소리는 오프닝 전화벨·수신음·독백 타자기, 발소리, 수첩·타이머 소리 정도다.
 
+> **2026-10-16 통합 반영 (씬 PR #557).** 위 정정의 두 사실 — `ambienceSource` 가 비어 있고 `Ambience_Source` 가 playOnAwake 라 사무실 환경음이 게임 내내 났다 — 은 통합에서 고쳤다(`ambienceSource` ← `Ambience_Source`, playOnAwake 끔, `bgmVolume` 0.35·`ambienceVolume` 0.4). 지금 구역별 소리는 `GameAudio` 가 정한다 — 씬 값은 `202_interrogation.md` 1장, `AudioManager` 는 `205_audio_sequence.md` 1장
+
 ## 2. 확정 결정 (2026-10-16)
 
 | 항목 | 결정 |
@@ -81,6 +83,8 @@ integration_group: sound-leak
 - 쉬는 시간 칸이 비면 끄지 않고 **심문실 음원을 유지**한다(⚠3 대신 — 받아들임)
 - 시간 정지는 실제로 있다(현장 진입 안내 `HelperDialogueTrigger` 가 들어서자마자 `timeScale 0`) — `GameAudio` 가 바꾸기를 미루고 멈춰 있으면 페이드 없이 바꾼다(받아들임)
 - `AudioManager`(채연주) 의 볼륨 문제 — 페이드 도중 다시 부르면 볼륨 기준이 줄어든 채 남음, 환경음 키우기 목표 0.4 고정 — 는 **S3 가 실제 흐름(구역·단계 전환 간격)에서 걸리는지 확인**한다. 걸리면 채연주에게 알린 뒤 최소 수정 재작업(바인딩 3-1), 아니면 발표 뒤
+
+> **2026-10-16 통합 반영.** ① **`FieldInteractable.closeClip` 은 UNITY-265(코드 PR #544)로 생겼다** — 닫기 시작할 때 `Sfx.Play`. 4장 표 `FieldInteractable` 행의 `openClip`·`closeClip` 은 이제 둘 다 있다. ② **시간 정지 결정의 전제("들어서자마자")는 실제 배치와 달랐다** — 진입 안내는 들어선 자리가 아니라 첫 걸음(약 0.1 m)에 시간을 멈춰, 보통은 페이드가 대사 8초 동안 중간 볼륨에 멈췄다(S3 F2). **`AudioManager` 최소 수정**(재작업 1 `4912fd1` — 페이드 `Time.unscaledDeltaTime`, 키우기 목표 `bgmVolume`·`ambienceVolume` 칸)으로 해결됐고, `GameAudio` 의 "멈춰 있으면 페이드 없이"·물리 3번 미루기는 무해해 남았다. ③ 볼륨 문제는 S3 가 실제 흐름에서 걸리는 것을 확인했고(F1 — 짧은 간격 전환에서 볼륨 기준이 줄어든 채 남음) 같은 최소 수정(바인딩 3-1, 사용자 승인)과 `GameAudio` 의 "줄이기가 끝날 때까지 다음 바꾸기 미루기" 로 닫혔다(S3 재확인 통과). 그래서 2장 "`AudioManager` 를 그대로 쓴다(고치지 않음)", 3장 "`AudioManager` 의 페이드는 `Time.deltaTime`", 6장 "BGM 소스 볼륨은 인스펙터 값(`AudioManager.cs:66·70`)" 은 지금 사실과 다르다 — 크기는 `AudioManager.bgmVolume`·`ambienceVolume` 칸으로 정한다(`205_audio_sequence.md` 1장). ④ 3층에서 6장 제안과 달라진 씬 값: 심문실 BGM `조용한 단서`(제안 `취조실 BGM` 이 긴박해서 — 쉬는 시간과 같은 곡), 방 문·출구·증거 줍기와 대부분의 가구 소리는 **비움**(원본 음원이 길고 반복 녹음이라 잘린 음원 UNITY-267 대기, 사용자 결정). 전체 씬 값은 `202_interrogation.md` 1장
 
 ## 9. ⚠ 확인 필요
 
