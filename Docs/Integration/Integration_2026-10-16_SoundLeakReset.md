@@ -1,0 +1,166 @@
+# 통합 지시: 사운드 붙이기 · 비밀 누설 연출 · 새 게임 초기화 (UNITY-261·262·263)
+
+- 대상 브랜치:
+  - **`feat/unity-261-sound`** PR **#517** (검증 head `4912fd11047fb4d0d4dddfa0331014e1a49cf005` — S3 1판 `9a3d0c8` 뒤 `AudioManager` 최소 수정 재작업, S3 재확인 통과) — `Assets/Jeong/Scripts/` 새 스크립트 셋·기존 다섯의 소리 칸 + **`Assets/Yeonju/AudioManager.cs`** + S2 보고서 → **사용자 직접 머지**(`merge_deny`)
+  - **`feat/unity-262-leak-cue`** PR **#516** (검증 head `30ee1d94591479c20e1553340729eb2706dc5a1d`) — `ChatManager.cs`·`Inter_UI.cs` + S2 보고서(Claude 머지 — 사용자 채팅 승인)
+  - **`feat/unity-263-new-game-reset`** PR **#526** (검증 head `19fd5bf8de596454df774f249d1ebeab862cfc19`) — `ServerGameReset.cs` 신규·`LoginSceneLoader.cs`·`GuestLogin.cs` + S2 보고서(Claude 머지 — 사용자 채팅 승인)
+  - → 세 PR 머지 뒤 배치는 **`feat/sound-leak-scene`**(이 세션이 `origin/main` 에서 만든다)
+- 작성: `[브레인] 발표 마감 (10-16 인계)`, 2026-10-16
+- 명세 **6장**(통합 몫): `Specs/Sound_Hookup.md`(+ 8-1 S2 뒤 결정)·`Specs/Leak_Cue.md`·`Specs/New_Game_Reset.md`
+- S2 보고서(PR 브랜치): `Reviews/2026-10-16_S2_SoundHookup.md` **6장 통합 메모**(+ 0장 재작업)·`2026-10-16_S2_LeakCue.md` **5장**·`2026-10-16_S2_NewGameReset.md` **6장**
+- S3 보고서(main): `Reviews/2026-10-16_S3_SoundHookup.md` **7-6 통합 주의**(1판 5장을 고친 것 — 7-6 이 우선)·`2026-10-16_S3_LeakCue.md` **4장**(N1)·`2026-10-16_S3_NewGameReset.md` **통합 주의**
+- Jira **UNITY-261·262·263**. 작업 보드: 착수 때 셋 다 `INTEGRATION_READY`(같은 `integration_group: sound-leak`), 씬 PR 머지 뒤 셋 다 `INTEGRATED`
+- 성격: 코드 PR 셋 머지 + `Main_Scene`·`Field.prefab`·`Office Room.prefab`·`Login.unity` 연결(에디터) + Play 확인 + 사용자 확인. 메인 트리에서, UnityMCP 인스턴스가 **CrimeScene** 인지 매번 확인(세션에 Unity 도구가 안 붙었으면 `http://127.0.0.1:8080/mcp` 에 JSON-RPC 직접)
+- **착수 조건**: ① 261·262·263 VERIFIED ② 원격 head 가 위 해시 셋 ③ 메인 트리가 비어 있다 — **팀원 방 셋 통합(`Integration_2026-10-16_TeamRoomsIntoField.md`)이 끝난 뒤**(같은 `Field.prefab` 의 문·증거·가구에 소리 칸을 채우므로, 방 셋이 들어간 뒤의 가구까지). 브레인이 알린다
+
+## 0. 브레인 판단
+
+- **미리보기 생략** — 셋 다 스크립트만 바꿨고 소리·연출은 이 통합이 연결해야 들린다. 사용자 확인은 4장 3층에서 한 번에
+- **팀원 방 가구·증거의 소리 칸은 `Field.prefab` 안 중첩 인스턴스의 덮어쓰기로 넣는다** — 팀원 폴더의 `Room_<room_id>.prefab` 자체는 열지 않는다(팀원 파일을 건드리지 않게. 정서윤 방 둘·문·출구는 원래 `Field.prefab` 안). 덮어쓰기로 안 되는 것이 있으면 멈추고 브레인에
+- **용의자 착석 소리(`SuspectEntrance.sitClip`·`standClip`)는 `Main_Scene` 의 용의자 인스턴스 덮어쓰기로** — 한지호·정서윤 용의자 프리팹 원본은 열지 않는다
+- **S3 사운드 O1(현장 진입 안내 대사 중 F9 → `timeScale 0` 이 남음)은 고치지 않는다** — 녹화 절차("대사가 끝난 뒤 F9")로 둔다(브레인이 시연 대본에 적었다). 이 통합의 2층에서 F9 를 쓸 때도 대사가 끝난 뒤
+- **S3 사운드 7-5 ①(아주 짧은 되돌리기에서 다음 곡이 약 2초 늦음)은 받아들인다** — 고치지 않는다
+- **누설 번쩍 색(S3 N1)**: 기본값(위험 색과 같은 빨강)이면 긴장도 80 이상 누설에서 숫자·선 번쩍이 안 보인다. **2층에서 `leakFlashColor` = 흰색(`#FFFFFF`)·`leakFlashTarget` 비움**으로 준비하고(안 A), 3층에서 사용자가 본 뒤 정한다. 안 B 는 판 배경을 대상으로(위험 구간에서 숫자가 배경에 묻히는지 같이 보인다). 코드는 고치지 않는다
+- **누설 심장 소리 7초**: 그대로 연결한다. 마지막 질문 턴이면 자동 돌려보내기(4초)에서 끊긴다 — 정상. 3층에서 "길다" 면 자른 음원은 새 파일이라 이 통합에서 만들지 않고 브레인에(S2 후속)
+- **새 게임 초기화 `statusText`**: `Login.unity` 를 로그인 BGM 때문에 어차피 바꾸므로 **잇는 것을 권한다**(서버가 느릴 때 화면이 멈춘 것처럼 보이지 않게 — S3 통합 주의 3). 대상 `Canvas/Status_Text`(AuthManager 와 같은 칸), 로그인·GUEST 두 컴포넌트에 같은 칸. 글자 색은 그대로(초록이 남음 — S2 6장). 3층에서 사용자가 "빼" 하면 연결만 비운다
+- **실서버 초기화(2층)는 전역 상태를 지운다** — 다른 사람 게임도 지운다. 3장 #12 직전에 **채팅으로 사용자에게 먼저 묻고** 답을 받은 뒤 한다. 발표 모드(`DEMO_MODE`)는 켜지 않는다
+- 261·262·263 S2·S3 세션 여섯은 **통합 확인(3장·4장)이 끝날 때까지 보관하지 않는다** — 재작업이 생기면 그 세션들에 보낸다. 씬 PR 머지 전에 브레인에 보관 요청 → 회신 받고 진행
+
+## 편집 허용 파일
+
+- `Assets/Main/Main_Scene.unity` — 에디터로만. `@AudioSystem`(연결·playOnAwake·볼륨), `GameManager` 에 `GameAudio`, 캔버스들에 `UiClickSound`, `Inter_Manager.playerSitClip`, 용의자 인스턴스 `sitClip`·`standClip`, `Inter_UI` 누설 칸·`InterUI` 아래 `LeakAudio`, `ChatManager.leakNoticeText`(3층에서 바뀌면)
+- `Assets/Jeong/Prefabs/Field.prefab` — 에디터로만. `RoomDoor` 다섯 `openClip`·`closeClip`, 현장 출구 `ZoneDoor.useClip`, `EvidencePickup.pickupClip`(모든 증거 — 팀원 방은 덮어쓰기), `FieldInteractable.openClip`(증거 가구·미끼 — 팀원 방은 덮어쓰기)
+- `Assets/Main/Office Room.prefab` — 에디터로만. 오프닝 사무실 출구 `ZoneDoor.useClip`(씬 덮어쓰기로 되면 그쪽이 낫다 — 판단해서 보고서에)
+- `Assets/Jiho/Login.unity` — 에디터로만. 로그인 BGM `AudioSource`, `LoginSceneLoader`·`GuestLogin` 의 `statusText`(0장), (선택) 로그인 캔버스 `UiClickSound`
+- `Docs/Reviews/<날짜>_Integration_SoundLeakReset.md`
+
+`.cs`·팀원 프리팹 원본·음원 파일·`Server/` 는 바꾸지 않는다. 새 음원·새 프리팹을 만들지 않는다. 코드가 있어야 풀리는 것은 고치지 말고 모아서 브레인에.
+
+## 1. 순서
+
+1. `[통합]` 선언 → 착수 조건 셋 → `python C:/Users/User/.claude/hooks/task_guard.py set UNITY-261 INTEGRATION_READY --role integration`(262·263 도 같은 명령으로 한 줄씩)
+2. 메인 트리 `main`·깨끗(MCP 줄 제외) → `git pull --ff-only origin main`
+3. 범위 확인 — PR 마다 `git diff --stat origin/main...origin/<브랜치>` 가 S3 보고서 범위뿐인지(#517: `Assets/Jeong/Scripts/`·`Assets/Yeonju/AudioManager.cs`·S2 보고서 / #516: `ChatManager.cs`·`Inter_UI.cs`·S2 보고서 / #526: 스크립트 셋·`.meta`·S2 보고서). 셋 사이 충돌: `git merge-tree --write-tree` 로 확인(S3 는 겹침 0)
+4. 브랜치 점유: `git worktree list` 로 세 브랜치를 잡은 워크트리가 없는지(2026-10-16 브레인 확인 — 셋 다 detached). 잡혀 있으면 `--delete-branch` 없이 머지하고 브레인에 알린다
+5. 채팅에 검증 결과 보고 → **#516·#526 은 사용자 채팅 승인 뒤** `gh pr merge 516 --merge --delete-branch --admin`·`gh pr merge 526 --merge --delete-branch --admin`(PR 마다 승인 한 번). **#517 은 사용자가 직접 머지**(`Assets/Yeonju/` — 훅이 막는다) — "#517 을 머지해 주세요" 라고 부탁하고 API 로 머지됐는지 확인 → `git pull --ff-only origin main`
+6. `git switch -c feat/sound-leak-scene` → 에디터 컴파일 에러 0 → 2장 → 3장 → 4장 → 5장
+
+## 2. 연결
+
+### 2-1. `@AudioSystem` (`Main_Scene` — S2 사운드 5-1·6장 1~2, S3 7-6)
+- **`AudioManager.ambienceSource` ← 자식 `Ambience_Source`**, `Ambience_Source` **playOnAwake 끔**(지금 사무실 환경음이 게임 내내 난다)
+- 크기: BGM 은 `AudioManager.bgmVolume` 칸 **0.35** ⚠(또는 `BGM_Source` 볼륨 0.35 — `Awake` 가 한 번 읽음), 환경음은 `AudioManager.ambienceVolume` 칸(기본 0.4 ⚠). **Play 중에 맞출 때는 이 두 칸을 바꾼다** — 소스 볼륨을 Play 중에 바꾸면 다음 키우기가 칸 값으로 덮는다(S3 7-6 ②). 정한 값은 Play 를 멈춘 뒤 씬에
+
+### 2-2. `GameAudio` → 늘 켜진 `GameManager` 에 하나 (S2 사운드 6장 3 표 그대로, 모두 `Assets/Yeonju/Audio/`)
+
+| 칸 | 제안 ⚠ |
+|---|---|
+| `openingBgm` | 비움(전화벨이 주인공) — 채우면 쉬는·종료 곡과 **다른 곡**으로(S3 7-6 ④) |
+| `openingAmbience` | `2_Ambience/사무실환경음335715.wav` — 비우면 시작하자마자 지금의 사무실 소리가 꺼진다 |
+| `fieldBgm` | `1_BGM/` 현장 조사 셋 중 하나(3층에서 고름) |
+| `fieldAmbience` | 비움 |
+| `interrogationBgm` | `1_BGM/취조실 BGM (Interrogation Room).wav` |
+| `interrogationAmbience` | `2_Ambience/취조실 시계소리187930.wav` |
+| `breakBgm` | `1_BGM/조용한 단서.wav` |
+| `breakAmbience` | 비움(심문실 시계 소리 유지) |
+| `fadeSeconds` | 1.5 ⚠ |
+
+엔딩은 칸 없이 끈다(영상 소리만).
+
+### 2-3. 효과음 (S2 사운드 6장 4 표, `3_SFX/`·`4_UI/`)
+
+| 컴포넌트 (곳) | 칸 | 제안 ⚠ |
+|---|---|---|
+| `RoomDoor` 다섯 (`Field.prefab`) | `openClip` / `closeClip` | `문 소리_369622` / `끼익 소리_383815` |
+| `ZoneDoor` (오프닝 사무실 출구 — `Office Room.prefab`, 현장 출구 — `Field.prefab`) | `useClip` | `문 소리_369622` |
+| `SuspectEntrance` (용의자 다섯 — `Main_Scene` 덮어쓰기) | `sitClip`·`standClip` | `의자 끄는 소리_649068` |
+| `Inter_Manager` (`Main_Scene`) | `playerSitClip` | `의자 끄는 소리_649068` |
+| `EvidencePickup` (**다섯 방 증거 전부** — `Field.prefab`, 팀원 방은 덮어쓰기) | `pickupClip` | `카메라 돌아가는 소리_826896` 또는 `4_UI/종이 넘기는 소리_248045` |
+| `FieldInteractable` (**다섯 방 증거 가구·미끼 전부**) | `openClip` | 서랍·문 `끼익 소리_383815`, 금고 `열쇠 소리_387714` |
+
+- 같은 값은 여러 개를 골라 한 번에. 다 넣은 뒤 **칸이 빈 것이 없는지 목록으로 확인**(방마다 증거 수 = DB 수 — 짐 보관소 6·심사 사무실 3·프레스룸 3·숙소 6·대기실 5 / 가구 수) — 보고서에 표로
+- `FieldInteractable.closeClip` 은 없다(닫는 동작 없음 — 브레인 결정)
+
+### 2-4. `UiClickSound` (`clickClip` = `4_UI/버튼 누르는 소리_677861`)
+- 메인 캔버스들 — 심문 UI(`InterUI`)·기록 화면·안내판·쉬는 시간·엔딩·수첩. `exclude` 에 자기 소리가 따로 있는 버튼(수첩 닫기 — `NotebookManager.CloseNotebook` 이 `notebookCloseClip` 을 낸다)
+- 겹쳐 붙이면 가까운 쪽이 맡는다 — 안쪽 것의 `clickClip` 을 비우면 그 아래 버튼은 소리가 없다(S3 1판 5장 5). 열 때 코드가 만드는 버튼(쉬는 시간 감정 목록)은 그 패널에 따로 하나
+- (선택) 로그인 캔버스에도 — `Login.unity` 를 어차피 바꾸므로
+
+### 2-5. 누설 연출 (`Main_Scene` — S2 누설 5장, S3 누설 4장)
+
+| 칸 | 값 |
+|---|---|
+| `Inter_UI.leakAudioSource` | **`InterUI` 아래** 새 오브젝트 `LeakAudio` + `AudioSource`(playOnAwake 끔·loop 끔·spatialBlend 0). UI 밖에 두면 UI 가 꺼져도 7초 소리가 이어진다(S3 O1). 누설 전용 |
+| `Inter_UI.leakClip` | `3_SFX/심박수_485804.wav` ⚠(7초) |
+| `Inter_UI.leakFlashColor` | **흰색 `#FFFFFF`**(안 A, 0장) ⚠ |
+| `Inter_UI.leakFlashTarget` | **비움**(안 A) ⚠ |
+| `leakFlashSeconds`·`leakFlashCount`·`leakHeartBeatScale`·`ChatManager.leakNoticeText` | 기본값(1.2·2·1.45·`— 무언가 숨기던 것을 흘린 것 같다 —`) ⚠ |
+
+- 안내 줄은 `systemMessagePrefab`(`ChatBubble_System`) 말풍선 — `Main_Scene` 에서 처음 쓰인다. 2층에서 모양 확인
+
+### 2-6. 로그인 화면 (`Assets/Jiho/Login.unity`)
+- 로그인 BGM: 씬에 `LoginBgm` 오브젝트 + `AudioSource`(playOnAwake·loop, `시작장면.wav` ⚠, 볼륨 0.35 ⚠). 메인 씬으로 넘어가면 씬과 함께 꺼진다 — 겹치지 않는지 2층에서
+- `statusText`(0장): `LoginSceneLoader`·`GuestLogin` 두 컴포넌트에 `Canvas/Status_Text`
+- **연결하지 않기로 하면 `Login.unity` 를 저장하지 않는다**(열고 저장만 해도 새 칸이 써진다 — S3 초기화 통합 주의 1)
+
+## 3. 2층 확인 (통합 혼자)
+
+키를 넣을 수 없으면 메서드·검증 메뉴로 하고 그렇게 적는다. 방 진입은 문·복도를 거쳐서. `/use` 금지, 실서버 상태를 바꿨으면 되돌린다(`/api/inventory/reset`·`reset-tension`). F9 는 현장 진입 안내 대사가 끝난 뒤에만(0장).
+
+| # | 확인 | 기대 |
+|---|---|---|
+| 1 | `Main_Scene` Play 시작(오프닝) | `[GameAudio] Opening: BGM 끔 / 환경음 사무실환경음…` 한 줄, 사무실 소리 한 벌만(겹침 없음) |
+| 2 | 오프닝 → 현장 | 사무실 문 소리, 현장 BGM 으로 바뀜·사무실 소리 꺼짐. 진입 안내 중 바뀌면 줄 끝 `(시간 정지 중 — 페이드 없이)` |
+| 3 | 방 문 열림·닫힘·일찍 나가기 | 문 소리. 순간 닫힘(`instant`)은 소리 없음 |
+| 4 | 증거 줍기(정서윤 방 하나·팀원 방 하나) | 줍기 소리 한 번(서버 획득 성공 뒤) |
+| 5 | 미끼·증거 가구 열기(금고 포함) | 여는 소리 |
+| 6 | 현장 → 심문실 | 출구 문 소리, 심문실 BGM + 시계 소리 |
+| 7 | 용의자 착석·일어남, 플레이어 착석 | 의자 소리. 동작 순서는 지금과 같다 |
+| 8 | 쉬는 시간 → 2라운드 → final → 엔딩 | 쉬는 곡 → 심문실 곡 → 쉬는 곡 → 엔딩에서 BGM·환경음 꺼짐(영상 소리만) |
+| 9 | 다시 하기 | 오프닝 소리로 돌아옴, `[GameAudio]` 줄이 전환마다 **한 번씩만**(옛 구독 없음) |
+| 10 | 버튼(심문 UI·기록·안내판·쉬는 시간·엔딩·수첩) | 클릭 소리. 수첩 닫기는 수첩 소리 하나만 |
+| 11 | 누설 — 용의자 앉힌 뒤 `Inter_UI.PlayLeakCue()` + `ShowLeakNotice`(S2 누설 5장 코드). 위험 구간은 `UpdateBPM(90)` 을 먼저 불러 숫자를 빨강으로 만든 뒤 | 심장 소리·번쩍 2번·큰 박동·안내 말풍선 모양. **위험 구간에서도 번쩍이 보이는지**(안 A). 1.2초 안에 두 번 → 겹침 없이 처음부터, 끝나면 규칙 색 |
+| 12 | **새 게임 초기화 — 사용자에게 묻고 나서**(0장): `Main_Scene` 에서 증거 하나 줍기·질문 하나 → 멈춤 → `Login` 씬 Play → **GUEST** | 콘솔 `[ServerGameReset] … (용의자 초기화 1/5)` … `새 게임 서버 초기화 완료` → `[GuestLogin] … 씬을 로드합니다.` 순서, `Status_Text` 에 안내, `Main_Scene` 에서 `[EvidenceState]` 획득 0개·`GET /api/round` 1라운드 처음, 버튼 연타해도 한 번만 |
+| 13 | 초기화 실패 경로 — `serverReset.serverBaseUrl` 을 잠깐 `http://127.0.0.1:1`(씬 저장 안 함) | 약 2초 뒤 경고 + 안내 + 그래도 시작(S3 초기화 통합 주의 2) |
+| 14 | 로그인 BGM | 로그인 화면에서 나오고, 메인 씬으로 넘어가면 겹치지 않음 |
+| 15 | 콘솔 | 에러 0 |
+
+계정 로그인 경로(로그인 버튼)는 사용자 계정이 필요하다 — 4장에서 사용자에게 부탁한다(비밀번호를 넣지 않는다). 스크린샷은 `Docs/Reviews/images/<날짜>_SoundLeakReset/` 에(누설 안내 말풍선·번쩍 정점·로그인 상태 글자).
+
+## 4. 3층 — 사용자에게 "이것만 봐 주세요"
+
+에디터를 띄워 두고 소리를 켜고 보게 한다. 구역 이동은 검증 메뉴·F9(대사 뒤)로 빨리 가도 된다.
+1. **구역별 음원·크기** — 현장 BGM 셋 중 하나 고르기, 오프닝·심문실·쉬는 시간 곡, 환경음, BGM·환경음 크기(`AudioManager` 두 칸으로 그 자리에서)
+2. **효과음** — 문·가구·줍기·착석·버튼이 거슬리지 않는지, 줍기 소리 둘 중 하나
+3. **누설 연출** — 안 A(흰색 번쩍, 대상 없음) / 안 B(판 배경) 중, 심장 소리(7초 길이 포함), 안내 문구
+4. (함께) 로그인 화면 BGM·상태 글자, **계정 로그인 한 번**(사용자가 직접 입력 — 로그인 경로 초기화 확인)
+
+값·배치는 그 자리에서 고쳐 "사용자 확정값" 표에. 문구는 사용자 확정본으로. 코드가 필요한 요청(음원 자르기·새 기능)은 모아서 브레인에 한 번에.
+
+## 5. git
+
+- 범위: `Main_Scene.unity`·`Field.prefab`·`Office Room.prefab`·`Login.unity`(바꿨으면). `Packages/*`·`.vscode/`·`ProjectSettings/` 는 담지 않는다. 씬 잡음(URP 조명 등)은 오브젝트 단위로 걸러 `git apply --cached`
+- 커밋 `[Design] 사운드·비밀 누설 연출·새 게임 초기화 연결`, PR `--base main`. **PR 제목·브랜치에 작업 id 를 넣지 않는다**
+- **보관 요청 — 씬 PR 머지 전에**(0장)
+- `Assets/Main/`·`Assets/Jiho/` 가 섞이므로 **사용자 직접 머지**. 머지 뒤 `git switch main` → `git pull --ff-only origin main` → `task_guard.py set UNITY-261 INTEGRATED --role integration`(262·263 도 한 줄씩)
+
+**차단**: 우회하지 말고 멈춰서 정확한 문구를 보고한다.
+
+## 6. 보고서
+
+`Docs/Reviews/<날짜>_Integration_SoundLeakReset.md` — 머지한 PR 번호·해시(#517 은 사용자 머지), 연결한 칸 표(곳·칸·음원 — 2-3 의 빈 칸 확인 표 포함), 3장 표, 사용자 답·확정값, 스크린샷 경로.
+
+`## 문서 영향`(S2·S3 보고서 끝 절을 확인해 적는다): `202_interrogation.md`(새 클래스 `GameAudio`·`Sfx`·`UiClickSound`·`ServerGameReset` 행, `ChatManager`·`Inter_UI` 누설 칸, `LoginSceneLoader`·`GuestLogin` 행, 소리 칸이 생긴 다섯 스크립트), `205_audio_sequence.md` 1장(`AudioManager` 칸 `bgmVolume`·`ambienceVolume`·`unscaledDeltaTime`·남은 조기 반환, 크기는 칸으로, `ambienceSource` 연결 뒤 값), `201_common.md` 클래스 표, `206_server.md`(초기화 두 API 의 호출처에 `ServerGameReset`·`GameRestart`, 117·180줄, 전역 상태 주의), `100_game_design.md`(누설은 화면 연출로 보인다), `Specs/Sound_Hookup.md` 1장(사무실 소리가 게임 내내 나던 사실)·8-1(시간 정지 전제), `Planning/시연영상_대본.md`(누설 연출로 알아본다 — 3층 확정 모습으로), `Planning/남은작업_2026-10-27.md` A-6d·C 의 F2.
+
+Jira 반영용: **UNITY-261·262·263** — 완료 전이는 브레인.
+
+## 7. 정리 (지우기 직전에 `git worktree list` 브랜치·`list_sessions` 열린 세션·커밋 안 된 파일 재확인. 어긋나면 지우지 않고 보고. 손으로 지우지 않는다 — 실패하면 `~/.claude/tools/find_worktree_procs.ps1 -Path <폴더>` 목록을 붙여 사용자에게 수동 삭제 요청)
+
+| 대상 | 조건 |
+|---|---|
+| 261·262·263 S2·S3 여섯 세션의 워크트리(보관 때 앱이 정리 — 남았으면 그때 이름 확인) | 세션 보관 뒤 |
+| 원격 `feat/sound-leak-scene` | 머지 때 삭제 |
+| 옛 브레인 워크트리 `brain-presentation-1014`(세션 보관됨) | 그때 `list_sessions` 에 그 폴더를 cwd 로 쓰는 열린 세션이 없을 때 |
+| 흐름 플레이 워크트리 `mystifying-gould-6608d9`(브랜치 `docs/flow-playthrough-report` — #519 머지됨) | 그 세션이 보관됐고 그 폴더를 cwd 로 쓰는 열린 세션이 없을 때 |
+
+**지우지 않는 것**: 이 세션의 cwd, 브레인 워크트리 `brain-presentation-1015`(옛 브레인 — 아직 보관 전)·`brain-presentation-1016`(지금 브레인), 아직 열린 다른 세션의 cwd — 앱이 보관된 폴더를 새 세션에 다시 배정한다. 이름이 아니라 그때의 `list_sessions` cwd 로 판단한다.
