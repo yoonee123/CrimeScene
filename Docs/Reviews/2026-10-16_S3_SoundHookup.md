@@ -5,6 +5,7 @@
 - 입력: 명세 `Docs/Specs/Sound_Hookup.md`(origin/main `ab1e079` — #515 + 정정 #518 의 8-1 장. 이후 main `7205279` 까지 이 명세는 바뀌지 않음), S2 보고서 `Docs/Reviews/2026-10-16_S2_SoundHookup.md`(PR 브랜치). 참고 `AudioManager`(채연주)·`HelperDialogueTrigger`(김서연)·`GameFlowManager`·`RoundState`·`RoundBreakPanel`·`Inter_Manager`·`SuspectEntrance`·`EndingPlayer`·`GameRestart`·`DemoSkip`·`ScreenFader`·`Field.prefab`·`Player_Field.prefab`·`Main_Scene`, `Docs/Planning/시연영상_대본.md`
 - 방법: ① 워크트리에서 head 를 detached 로 체크아웃해 배치모드 컴파일 ② 분기점 대비 diff 를 줄 단위로 읽고 S2 2장 폴백 표와 대조 ③ 게임 흐름의 전환 간격을 코드·기록으로 따짐(4번) ④ **저장소 밖 스크래치 Unity 프로젝트 PlayMode** — S2 가 만든 시험 프로젝트를 복사하고(실제 `AudioManager`·`GameFlowManager`·`RoundState` 사본과 이번 세 파일이 저장소와 같은지 `diff` 로 먼저 확인) S3 시험 10개를 더함(3장)
 - 브레인이 이미 정한 것(결함으로 잡지 않음): `FieldInteractable.closeClip` 없음, 쉬는 시간 칸이 비면 심문실 음원 유지, 시간 정지 때 바꾸기를 미루고 페이드 없이, `Ambience_Source` 연결·playOnAwake 끄기는 통합 몫
+- **재확인(head `4912fd1`, AudioManager 최소 수정): 7장 — 통과.** 1~6장은 `9a3d0c8` 시점 기록이라 고치지 않았다(F1·F2 는 7장에서 닫힘)
 
 ## 판정: **통과**
 
@@ -125,3 +126,81 @@
 - 더할 것: `Docs/205_audio_sequence.md` 1장 — `AudioManager` 의 조기 반환(`:38`·`:87`)이 페이드 중인 이전 곡과 비교한다는 것, 줄어든 기준 볼륨이 DontDestroyOnLoad 로 다시 하기 뒤에도 남는다는 것(F1). 고치면 고친 뒤 동작으로
 - `Docs/Planning/시연영상_대본.md` — 2-4 (다)·O1 을 녹화 절차로 두기로 하면 주의 두 줄(전환 뒤 3초 기다리기, 현장 진입 안내가 끝난 뒤 F9, 녹화 사이 Play 다시 시작) — 브레인 판단 뒤
 - `Docs/Specs/Sound_Hookup.md` 8-1 — 시간 정지 결정의 전제("들어서자마자")가 실제 배치와 다르다(F2) — 브레인 판단 뒤
+
+## 7. 재확인 (AudioManager 최소 수정, 4912fd1)
+
+- 작성: `[S3]` 세션, 2026-10-16. 브레인 지시(바뀐 부분만). **작업 상태는 VERIFIED 그대로 — `task_guard.py` 를 부르지 않았다**(규약 4장 C)
+- 대상: PR #517 **head `4912fd11047fb4d0d4dddfa0331014e1a49cf005`**(`gh pr view 517 --json headRefOid` 와 같음, 이 절을 쓰기 직전 다시 확인) = 앞 head `9a3d0c8` 위 커밋 하나 `[Fix] 사운드 재작업 — AudioManager 페이드 unscaled·고정 목표 볼륨`. 입력: 브레인 메시지(사용자 결정 2026-10-16 — `AudioManager` 최소 수정), S2 보고서 0장(PR 브랜치)
+- 방법: `git diff 9a3d0c8 4912fd1` 줄 단위, `AudioManager.cs` 바이트 대조(Python `-I`), 워크트리에서 head 를 detached 로 배치모드 컴파일, 스크래치 PlayMode — 이 커밋의 `AudioManager.cs`·`GameAudio.cs` 를 blob 그대로 넣고(`git show` → `cmp` 바이트 같음) S2 시험 13 + 1판 S3 시험 10 + 재확인 시험 10
+
+### 판정: **재확인 통과**
+
+F1(짧은 간격 BGM 전환의 볼륨 기준 줄어듦·다른 곡이 남음)과 F2(시간 정지 중 페이드 멈춤)가 닫혔다. 1판의 재현 순서를 그대로 다시 돌리면 볼륨 기준이 0.350 으로 유지되고(1판 0.117·0.280·0.163), 쉬는 시간 1초 만의 2라운드에서도 요청한 2라운드 곡이 나온다. 미루기 중 몰린 전환·엔딩 끄기·다시 하기·시간 정지에서 마지막 상태가 반드시 적용된다. 바뀐 범위는 두 파일 + S2 보고서뿐이고, `AudioManager.cs` 는 CP949 그대로 바꾼 줄 말고는 바이트가 같다. 컴파일 `error CS` 0. 빈 칸 폴백은 그대로다. 새로 생긴 것은 **낮음 관찰 1건**(7-5 ①: 아주 짧은 되돌리기에서 다음 곡이 약 2초 늦게 시작)뿐이고 통합을 막지 않는다.
+
+### 7-1. 확인 표 (브레인 볼 것 ①~⑥)
+
+| # | 볼 것 | 결과 | 근거 |
+|---|---|---|---|
+| ① | 범위 | **통과** | `git diff --stat 9a3d0c8 4912fd1`: `Assets/Jeong/Scripts/GameAudio.cs`(+22 −7) · `Assets/Yeonju/AudioManager.cs`(+16 −9) · `Docs/Reviews/2026-10-16_S2_SoundHookup.md` — **이 셋뿐**. `.meta`·씬·프리팹·다른 팀원 파일 0. PR 전체(`origin/main...4912fd1`)로도 `Assets/Jeong/Scripts/`·`Assets/Yeonju/AudioManager.cs`·S2 보고서 밖 파일 0. `git merge-tree --write-tree origin/main 4912fd1`(main `6537e1b`) → 충돌 0. #516(head `30ee1d9`)과 겹침 0. 분기점 뒤 main 에서 `AudioManager.cs`·`GameAudio.cs` 를 바꾼 커밋 0. `Assets/Yeonju/` 가 섞여 사용자 직접 머지 대상(바인딩 4절) |
+| ② | `AudioManager.cs` 인코딩 | **통과** | 앞 blob(= origin/main blob, `cmp` 같음) 4828 바이트·뒤 5233 바이트, 둘 다 BOM 없음·LF·**CP949 로 전체 해석 성공**(UTF-8 로는 실패 — 원래부터 CP949). 바이트 줄 대조(`difflib`): **같은 줄 153 / 162**, 바뀐 9줄(앞 `:51`·`:64`·`:66`·`:70`·`:99`·`:111`·`:113`·`:117`·`:154` → 뒤 `:58`·`:71`·`:73`·`:77`·`:106`·`:118`·`:120`·`:124`·`:161`)·더한 7줄(`:14~19`, `:30`). **더한 7줄은 모두 ASCII**(툴팁 영어). 한글이 든 바뀐 줄은 앞 `:113` → 뒤 `:120` 하나이고 주석 부분 바이트가 같다(`2f2f20c8afb0e6c0bd20b1e2babb20babcb7fd20302e3420bcb3c1a4` — "환경음 기본 볼륨 0.4 설정", 앞뒤 일치). 깨진 글자 0. 바뀐 내용은 S2 0-2 표와 같다: 페이드 다섯 `Time.deltaTime` → `Time.unscaledDeltaTime`, BGM 키우기 목표 `startVolume > 0 ? startVolume : 0.5f` → `bgmVolume`(`Awake` 의 살아남는 인스턴스에서 0 이하면 `bgmSource.volume`, 그것도 0 이면 0.5 — `:30`), 환경음 목표 `0.4f` → `ambienceVolume`(기본 0.4). 줄이기 시작 볼륨·`FadeOutStop` 복원(`:167`)·조기 반환(`:45`·`:94`)·공개 API·싱글턴은 그대로 |
+| ③ | 재컴파일 | **통과** | 띄우기 전 `df -h /c` 여유 **94 GB**. 같은 워크트리(1판 `Library` 있음)에서 `Unity.exe -batchmode -quit -nographics …` → `Start importing Assets/Yeonju/AudioManager.cs`·`Assets/Jeong/Scripts/GameAudio.cs` → `Csc Library/Bee/artifacts/1900b0aE.dag/Assembly-CSharp.dll (+2 others)` → `*** Tundra build success (4.46 seconds), 9 items updated, 652 evaluated` → return code 0. **`error CS` 0**, 두 파일 이름이 든 `warning CS` 0. 임포트가 바꾼 `.vscode/settings.json` 은 `git restore` |
+| ④ | 2-4 재현·F2 가 닫혔나 | **닫힘** | 7-2 표. 1판 V 시험을 새 head 로 그대로 다시 돌린 값(로그)과, 같은 순서를 단정으로 만든 재확인 시험 RC1~RC6 |
+| ⑤ | 미루기가 전환을 잃지 않나·새 위험 | **잃지 않음**(낮음 관찰 1) | 7-3·7-5 |
+| ⑥ | 빈 칸 폴백 | **그대로** | `GameAudio` 의 새 코드는 미루기 시각(`holdUntil`)을 **실제로 바꿨을 때만**(`bgmChanged || ambienceChanged`, `:234~237`) 정하고, 칸이 모두 비면 `Apply` 가 `AudioManager` 를 부르기 전에 돌아간다(`:207~209`, 1판과 같은 줄) — 미루기도 생기지 않는다. `AudioManager` 의 바뀐 곳은 페이드 안과 `Awake` 의 칸 기본값뿐이고, `AudioManager` 를 부르는 코드는 여전히 `GameAudio`·`Sfx` 뿐이다(`grep`). 새 직렬화 칸 둘은 씬에 값이 없어 기본값(0 → 시작 볼륨, 0.4) = 고치기 전 동작. `Sfx`·`UiClickSound`·기존 다섯 스크립트는 이 커밋에서 바뀌지 않음. S2 시험 A(칸 모두 비움 — 사무실 소리 0.3 그대로·BGM 안 건드림)·M(`bgmVolume` 0 + 소스 0 → 0.5, `ambienceVolume` 0.3 → 0.3) 통과 |
+
+### 7-2. 1판 재현 → 새 head (실제 `AudioManager`·`GameAudio` 커밋 사본, BGM 소스 0.35·환경음 소스 0.3, `fadeSeconds` 1.5)
+
+| 순서 | 1판 `9a3d0c8` | 새 head `4912fd1` |
+|---|---|---|
+| 쉬는 시간 **1.0초** 뒤 2라운드 (V1a / RC1) | 2라운드 내내 **쉬는 곡** 0.350, `GameAudio` 기억은 `inter` | **`inter` 0.350**, 기억 `inter`. 요청 뒤 3.53초에 다 커짐 |
+| 쉬는 시간 **2.0초** 뒤 2라운드 (V1b / RC2) | 0.117 → 다시 하기 뒤 현장 0.117 | **0.350** → Final 0.350 → 엔딩 끔 → 다시 하기 뒤 현장 **0.350** |
+| 쉬는 시간 2.9초 뒤 2라운드 (V1c) | 0.327 이어짐 | 0.350 |
+| Final **2.7초** 뒤 엔딩 (V2a / RC3) | 0.280 → 다시 하기 뒤 현장·심문실 0.280 | 다시 하기 뒤 현장 **0.350**·심문실 **0.350**·환경음 0.400 |
+| 엔딩 **0.8초** 뒤 다시 하기 (V3a / RC4) | 현장 0.163 | 오프닝 환경음 0.400 → 현장 **0.350** |
+| 현장 켠 뒤 **0.5초** 만에 심문실 (V4 / RC5) | 심문실 0.117 | 심문실 **0.350**·환경음 0.400 (1판 V4 는 3.5초에 재서 0.219 — 미루기로 키우는 중, 5초 뒤 0.350) |
+| **F2** 페이드 시작 0.5초 뒤 시간 정지 (RC6) | (1판 대조군 C: 시간 정지 중 볼륨 0 에 멈춤) | 멈추기 직전 현장 BGM 0.104·사무실 소리 0.282 → **멈춘 지 2초에 0.350, 사무실 소리 꺼짐**. S2 시험 C: 시간 정지 중 0.5초 0.117/0.134, 1.8초 0.35/0.4 |
+
+- 로그에 남는 0.280·0.163 같은 값은 **멈춘 소스의 볼륨 칸**이다(`FadeOutStop` 이 줄이기 시작 값으로 복원 — 그대로 둔 줄). 다음 키우기가 `bgmVolume` 으로 가므로 들리는 소리에는 남지 않는다(같은 행의 현장 0.350)
+- 시험 집계: 새 head 로 **33개 전부 돌림 — 32 통과, 1 실패(RC3)**. RC3 실패는 시험 쪽 문제였다: 다시 하기 흉내가 `RoundState` 를 그대로 둬 Final 단계가 남았고, 그래서 다시 하기 뒤 심문실에서 쉬는 곡이 맞게 나왔다(실제로는 씬과 함께 새 `RoundState` 가 1라운드 `Interrogating` 으로 생긴다 — `GameRestart` 의 씬 다시 부르기). 흉내에서 `RoundState` 도 새로 만들게 고쳐 **재확인 시험 묶음 10 / 10 통과**(RC3 심문실 `inter` 0.350). S2 시험 13(A~M)·1판 S3 시험 10 은 첫 실행에서 통과
+
+### 7-3. 미루기 (`GameAudio.cs:74~75`·`:107`·`:114~119`·`:236~237`) — 전환을 잃지 않나
+
+- 코드: 페이드로 실제로 바꾸면 `holdUntil = unscaledTime + fade`. `Update` 는 `applyPending && (시간 정지 || 물리 3번) && !IsHeld()` 일 때만 `Apply` — 미루는 동안 `applyPending` 은 참으로 남고, `Apply` 는 그때의 `Current`·`Phase` 를 읽으므로(`ResolveClips`) **마지막 상태 하나**가 나간다. `IsHeld` 는 앞 프레임 시각(`unscaledTime − unscaledDeltaTime`)과 비교한다 — `AudioManager` 의 줄이기 루프는 `unscaledDeltaTime` 누적이 `fade` 이상이 되는 첫 프레임에 끝나 곡을 바꾸고, 그 프레임의 `GameAudio.Update` 는 코루틴보다 먼저 돌므로 그 프레임에는 아직 미루고 다음 프레임에 보낸다. 줄이기가 끝난 뒤에는 `bgmSource.clip` 이 새 곡이라 이전 곡으로 되돌리는 요청이 조기 반환(`:45`)에 걸리지 않고, 끄기(`FadeOutStop`, 같은 길이)는 이미 멈춰 `isPlaying` 이 거짓이라 걸리지 않는다. 페이드 0(시간 정지) 바꾸기는 미루기를 만들지 않는다(그 자리에서 끝남). 시간이 멈춰도 `unscaledTime` 으로 풀린다
+- 시험:
+
+| 시험 | 순서 | 결과 |
+|---|---|---|
+| RC7 몰림 | 쉬는 시간 → 0.2초 → 2라운드 → 0.2초 → 쉬는 시간 → 0.2초 → 2라운드 → 0.2초 → Final | 마지막 상태 **Final = 쉬는 곡 0.350**, 기억 `quiet` |
+| RC8 미루기 중 엔딩 | Final → **0.3초** → 엔딩 | 반드시 꺼짐(5초 뒤 재생 거짓·환경음 꺼짐·기억 끔). 멈춘 때 요청 뒤 **2.76초**(미루기 약 1.2초 + 끄기 1.5초) |
+| RC9 미루기 중 다시 하기 | 쉬는 시간 → **0.5초** → 씬 다시 부르기 흉내 | 새 `GameAudio` 가 오프닝으로: BGM 꺼짐·사무실 소리 0.400 → 현장 0.350 |
+| RC10 시간 정지 중 미루기 | 쉬는 시간 → 0.3초 → `timeScale 0` + 2라운드 | 멈춘 채 4초 뒤 `inter` 0.350 — 미루기가 풀리고 적용 |
+
+### 7-4. 1판 발견의 상태
+
+| 1판 | 지금 |
+|---|---|
+| F1 (중간) 볼륨 기준 줄어듦 · 다른 곡이 남음 | **닫힘** — 키우기 목표 고정(`bgmVolume`·`ambienceVolume`)과 `GameAudio` 미루기 |
+| F2 (낮음) 진입 안내가 첫 걸음에 시간을 멈춰 페이드가 대사 동안 멈춤 | **닫힘** — 페이드가 `unscaledDeltaTime`(RC6). `GameAudio` 의 "시간 정지 중 페이드 없이"·물리 3번 미루기는 남았지만 무해(S2 0-3) — 대사 중 전환은 한 번에 바뀌고 볼륨은 목표값 |
+| S2 5-2 ③ 환경음 0.4 고정 | **풀림** — `AudioManager.ambienceVolume` 칸(기본 0.4) |
+| O1 (범위 밖) 대사 중 F9 → `timeScale 0` 남음 | **그대로**(이 커밋 범위 밖). 소리는 이제 시간 정지와 무관하게 끝까지 가지만 게임 시간은 멈춘 채일 것 — 브레인 판단 사항 |
+| S2 5-2 ④ 조기 반환·⑤ 소스 null | `AudioManager` 에 그대로. `AudioManager` 를 부르는 코드가 `GameAudio`·`Sfx` 뿐이라 ④ 는 미루기로 피해진다 |
+
+### 7-5. 새 위험 (지연이 체감될 경로)
+
+1. **낮음 — 아주 짧은 되돌리기에서 다음 곡이 약 2초 늦게 시작한다.** 쉬는 시간 1초 만에 2라운드(RC1): 쉬는 곡으로 바꾼 줄이기가 끝날 때(쉬는 시간 시작 뒤 1.5초)까지 미루고, 그때 막 켜진 쉬는 곡(볼륨 0 근처)을 1.5초 동안 줄인 뒤 2라운드 곡을 켠다 — 2라운드 곡은 요청 뒤 약 2초에 시작해 3.53초에 다 커지고, 그 사이 약 1.5초는 거의 무음이다(코드 경로 + RC1 의 다 커진 시각. 곡이 시작된 시각은 측정 방식 탓에 따로 못 쟀다 — 요청 때 이전 `inter` 가 아직 줄어드는 중이라 바로 잡혔다). 실제로는 녹화 대본 4번에서 쉬는 시간 화면이 열리고 1.5초 안에 [2라운드 시작]을 누를 때만 생긴다. 고치지 않아도 된다고 본다 — 판단은 브레인(고친다면 `AudioManager` 줄이기가 볼륨 0 근처에서 바로 끝나게 하는 것이 가장 작다)
+2. 엔딩 끄기가 앞 전환 뒤 1.5초 안에 오면 최대 1.5초 늦게 시작한다(RC8: 2.76초에 멈춤) — 영상 소리와 BGM 이 잠깐 겹친다. 실제 흐름은 Final → 엔딩 사이에 지목 세 번 + 응답 + 결과 문구 2초(`accuseResultDelay`)가 있어 생기지 않는다
+3. 평소 흐름(전환 간격 수 초~수 분)에서는 미루기가 걸리지 않는다 — 1판 2-2 표의 간격 그대로
+
+### 7-6. 통합 주의 (1판 5장 고침)
+
+1. 1판 5장 1번의 "환경음 0.4 고정이라 인스펙터 볼륨 무시" 는 이제 틀리다 — **BGM 크기는 `BGM_Source` 볼륨(시작할 때 `Awake` 가 한 번 읽음) 또는 `AudioManager.bgmVolume` 칸, 환경음 크기는 `AudioManager.ambienceVolume` 칸(기본 0.4)**. `ambienceSource` 연결·`Ambience_Source` playOnAwake 끄기는 그대로 통합 몫
+2. **3층에서 Play 중에 크기를 맞출 때는 `AudioManager` 의 두 칸을 바꾼다** — `BGM_Source`·`Ambience_Source` 의 볼륨을 Play 중에 바꾸면 다음 키우기가 칸 값으로 덮는다(`bgmVolume` 은 `Awake` 에서 한 번만 읽음). 정한 값은 Play 를 멈춘 뒤 씬에 넣는다
+3. 1판 5장 2번(3층에서 전환 뒤 3초 기다리기)은 이제 필요 없다 — 짧은 간격이어도 볼륨이 유지된다. 다만 전환이 몰리면 다음 곡이 최대 1.5초(되돌리기는 약 2초) 늦게 들린다(7-5)
+4. `openingBgm` 을 채울 때는 쉬는 곡·종료 곡과 다른 곡으로 한다 — 엔딩 끄기가 줄어드는 1.5초 안에 다시 하기가 끝나면 새 씬의 `GameAudio`(미루기 없음)가 같은 곡을 불러 `AudioManager` 조기 반환(`:45`)에 걸려 오프닝이 조용해질 수 있다(코드 경로, 시험 안 함). 제안 배치(오프닝 BGM 비움)에서는 해당 없음
+5. 1판 5장 3~6번 그대로
+
+### 7-7. 문서 영향 (재확인 — 1판 6장에 더해)
+
+- S2 보고서 "문서 영향(재작업 1)" 그대로(`205_audio_sequence.md` 1장 `AudioManager` 줄 — 칸 `bgmVolume`·`ambienceVolume`, `unscaledDeltaTime`, 남은 조기 반환 / `Specs/Sound_Hookup.md` 8-1)
+- 1판 6장의 "`205` 에 줄어든 기준 볼륨이 남는다는 것" 과 "`시연영상_대본.md` 녹화 주의(전환 뒤 3초)" 는 **고쳐졌으므로 적지 않는다**. O1(대사 중 F9)만 남는다 — 대본에 "현장 진입 안내가 끝난 뒤 F9" 한 줄을 둘지는 브레인 판단
+- `205_audio_sequence.md` 에 7-6 ② 한 줄(크기는 `AudioManager` 칸으로, 소스 볼륨은 시작할 때만 읽힘)
