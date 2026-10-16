@@ -185,3 +185,80 @@ S2 판단에 동의한다. `FieldAim` 은 `Field.prefab` 에 붙어 있고(스�
 ## 문서 영향
 
 없음 — S3 는 사실을 바꾸지 않는다. S2 보고서의 문서 영향 목록에 동의한다. O1 을 브레인이 (b)·(c) 로 정하면 그때 `Specs/Field_Interaction.md` 5장(트리거 위치 규칙)이 바뀐다.
+
+---
+
+## 재확인 (O1, 01e2abc)
+
+- 작성: `[S3]` 세션, 2026-10-16. 브레인이 O1 을 선택지 (c) 코드 보완으로 정해 S2 가 재작업했다. **바뀐 부분만** 다시 확인했다
+- 대상: PR #544 **새 검증 head `01e2abccce9dd7946772622be748541dd8aa8379`**(`aba031a` 위에 커밋 하나 `[Fix] 가구 다시 닫기 — 연 자리에서도 닫힘(닫힌 자리 트리거)`). 보고서 쓰기 직전 `gh pr view 544` 로 다시 확인했다 — 같음
+- 작업 상태: VERIFIED 그대로(규약 4장 C, `task_guard.py` 를 부르지 않았다)
+- **판정: 재확인 통과** — 결함 0. O1 이 해소됐다. 이 PR 밖의 기존 구조에서 따로 본 것 1건이 있다(R-6, 브레인 참고)
+
+### R-1. 범위·충돌 (①)
+
+| 확인 | 결과 |
+|---|---|
+| `git diff --stat aba031a 01e2abc` | **두 파일** — `FieldInteractable.cs`(+62 −4), S2 보고서(+47 −1). `EvidencePickup.cs`·`FieldAim.cs`·`Sfx.cs` 는 그대로다 |
+| #517 | 이제 main 에 머지돼 있다 → `git diff --stat origin/main...01e2abc` 가 PR 전체를 보여 준다: 세 파일(`EvidencePickup.cs` +3, `FieldInteractable.cs`, S2 보고서). `.meta`·씬·프리팹·팀원 폴더 0 |
+| `git merge-tree --write-tree origin/main 01e2abc` | 충돌 없음(트리 `441f2df`) |
+| 다른 열린 PR | #546(`LoginInputFeedback.cs`(+meta)·보고서)뿐이고 겹침 0 |
+
+### R-2. 배치모드 컴파일 (②)
+
+워크트리를 `01e2abc` 로 detach 하고, C: 여유 25 GB 를 확인한 뒤 실행: **`error CS` 0**, `*** Tundra build success (6.13 seconds), 9 items updated, 652 evaluated`, `Exiting batchmode successfully now!`, 종료 코드 0. `FieldInteractable` 의 `warning CS` 도 0. 배치모드가 바꾼 `.vscode/settings.json` 은 되돌렸다.
+
+### R-3. 코드 (`01e2abc` 의 `FieldInteractable.cs`)
+
+| 무엇 | 확인 |
+|---|---|
+| 기억 조건(`Awake`) — 트리거가 `BoxCollider`·`isTrigger` 이고 `movingPart`(비면 자기)와 같거나 그 아래일 때만, 부모 기준 행렬로 기억 | 금고 문(트리거는 `Door`, 움직이는 것은 자식 `Hinge`)·큰 캐리어(움직이는 것은 따로)는 `IsChildOf` 가 거짓이라 기억하지 않는다. 5장 데이터의 **문짝·서랍 22개(Rotate 11·Move 11)는 모두 트리거가 자기 오브젝트의 `BoxCollider`** 이라 대상이다(첫 검증 때 뽑은 트리거 표). 대기실 3개도 같다 |
+| 판정 시점(`Update` → `UpdateClosedTriggerInside`) | `!playerInside && 기억함 && 콜라이더 켜짐 && CanClose && (opened \|\| 움직이는 중)` 일 때만 `OverlapBoxNonAlloc` 를 부른다. 한 프레임 안의 순서는 물리(트리거 이벤트) → `Update`(이 판정) → 코루틴 → `FieldAim.LateUpdate`(읽기)라 같은 프레임 안에서 맞는다 |
+| 겹침 기준 | 모든 레이어, 트리거 무시, `Player` 태그. 실제 `Player_Field` 는 `m_Layer: 0`·`Player` 태그·`CharacterController` 라 이 기준이 맞다(프리팹 YAML 로 확인) |
+| 바뀐 세 곳 | `AimEligible`·`Update` 의 E 문턱·폴백 `RefreshPrompt` 가 `playerInside` 대신 `PlayerNear`(= `playerInside \|\| playerInClosedTrigger`)를 본다. `CanClose` 가 거짓이거나 기억하지 않은 가구는 `playerInClosedTrigger` 가 늘 거짓이라 옛 식과 같다 |
+| `OnDisable` | `playerInClosedTrigger = false` |
+| 비용 | 열린(또는 움직이는) 닫을 수 있는 가구 중 플레이어가 물리 트리거 밖일 때만, 가구마다 매 프레임 상자 하나 |
+
+### R-4. 시험 (③·④) — 스크래치 프로젝트(첫 검증과 같은 틀), `FieldInteractable.cs` 만 바꿔 끼움
+
+**전체 결과**(재작업판 `01e2abc`): 첫 검증 시험 8개 + S2 재작업 시험 7개(`ReworkO1Tests`, 공유 노트 소스 그대로) + S3 재확인 시험 5개(`ReworkS3Tests`) + 고정 트리거 기록 1개 = **21 / 21 통과**. 첫 실행에서 `ReworkS3Tests.Disable_Reenable_WhileOpen` 이 1건 실패했는데, 원인은 시험 쪽이다 — 닫힌 뒤에도 카메라가 열린 문짝이 있던 자리를 보고 있었다(그때 `eligible=True`·포커스만 없음). 닫힌 문짝을 다시 바라보게 고친 뒤 통과했다. 제품 코드는 그대로다. 모든 시험은 끝에 Warning 이상 로그 0 을 확인한다.
+
+**③ 내 `DoorTrigger_RotatesWithDoor`**(짐 보관소 사물함 실제 값), 같은 자리의 기록:
+
+| 판 | 연 뒤 같은 자리 |
+|---|---|
+| `aba031a` | `inside=False eligible=False focus=False prompt=(숨김)` |
+| `01e2abc` | `inside=False eligible=True focus=True prompt=사물함 문 닫기` |
+
+`DoorSameSpot_EGate_Closes` 로 `Update` 의 E 문턱을 하나씩 확인했다: `PlayerNear=True`, 점 포커스가 이 문, `IsBlocked=False`. 그 자리에서 E(=`Operate`)를 누르면 회전 0 으로 닫힌다. 배치모드에서는 E 키를 흉내 낼 수 없으므로 문턱 조건 + `Operate` 로 대신했다.
+
+**④ 동작 기록 diff**
+
+| 기록 | 비교 | 결과 |
+|---|---|---|
+| `LegacySnapshot` — `closable` 끔·`None`, 9개 시나리오 53줄(점 에임 경로, 60 fps 고정) | `4912fd1` = `aba031a` = `01e2abc` | **세 판 완전 일치** |
+| `StaticTriggerSnapshot` — `closable` 켬, 5가지 × 9단계 45줄(열기·닫기·다시 열기·끄기·켜기, 60 fps 고정) | `aba031a` vs `01e2abc` | **금고 문 방식(트리거 고정·자식 `Hinge`)·큰 캐리어 방식(움직이는 몸통 따로)·캡슐 트리거 문짝(`BoxCollider` 아님)·서랍(열려도 물리로 안) 36줄 완전 일치.** 문짝에 붙은 상자 트리거(사물함)만 4줄이 다르다. 그 4줄도 자세·`opened`·문구 원본은 같고, 연 뒤 물리 트리거 밖인 순간의 `eligible`·안내·포커스만 `False·(숨김)` → `True·사물함 문 닫기` 로 바뀌었다 — 의도한 변화다 |
+
+### R-5. 겹침 판정의 부작용 (⑤) — `ReworkS3Tests`
+
+| 상황 | 결과 |
+|---|---|
+| **안내가 끊기는가** — 연 자리에서 열기·닫기를 하는 동안 매 프레임(문짝을 바라보며) | 실시간 프레임(열기 1,723 / 닫기 2,366 프레임)과 60 fps 고정(40 / 40) 모두 **끊긴 프레임 0**. 열 때는 물리 트리거가 빠져나가는 바로 그 프레임에 닫힌 자리 판정이 이어받고, 닫을 때는 문짝이 돌아오는 도중에 물리 트리거가 다시 들어온다 |
+| **방 시간이 끝나 옮겨질 때** — `FieldRoomTimer.MovePlayer` 처럼 `CharacterController` 를 끄고 옮겼다 켬(복도 2.5 m, 점 에임 거리 안) | 열린 문의 닫힌 자리 판정은 **다음 프레임에 풀린다**(`closed=False eligible=False`), 0.3 초 뒤에도 같다. 매 프레임 새로 재므로 남는 상태가 없다 |
+| **가구·방이 꺼질 때** | 끄면 `playerInClosedTrigger=False`·안내 내려감. 켜면 다음 프레임에 다시 재서 `사물함 문 닫기` 가 뜬다(가구 자신, 방 부모 둘 다). 닫는 중에 꺼지면 닫힌 자리로 맞춰지고, 켜면 물리 트리거로 돌아가 `사물함 문 열기` 가 뜬다 |
+| **이웃 가구와 겹칠 때** — 사물함 둘을 0.75 m 간격으로 두고, 두 상자에 캡슐이 함께 걸치는 자리에서 A 를 엶 | B 를 보면 B(`사물함 문 열기`), 열린 A 문짝을 보면 A(`사물함 문 닫기`), 두 경계 사이를 보면 어느 쪽도 아님. 닫힌 자리 판정은 "가리킬 수 있는가" 의 범위만 넓히고, **고르는 규칙(`FieldAim.PickTarget` — 증거 먼저, 그다음 광선이 먼저 맞는 것)과 E 가 포커스 하나에만 가는 것은 그대로다** |
+| 콜라이더가 많을 때 | 버퍼가 32개라, 닫힌 자리 상자에 막는 콜라이더가 32개 넘게 겹치면 플레이어를 놓칠 수 있다. 그때는 `aba031a` 동작(물리 트리거만)으로 돌아갈 뿐이다. 실제 방의 겹침 수는 재지 않았다(가구 하나 크기 상자라 보통 몇 개). 남은 위험은 낮다 |
+
+### R-6. 이 PR 밖 — 기존 구조에서 본 것 (결함 아님, 브레인 참고)
+
+**`CharacterController` 를 끄고 옮기면 물리 트리거의 `playerInside` 가 그대로 남는다.** 닫힌 가구의 물리 트리거 안에 서 있다가 `FieldRoomTimer.MovePlayer` 방식(CC 끔 → `SetPositionAndRotation` → CC 켬)으로 옮기면, `OnTriggerExit` 가 오지 않아 0.3 초 뒤에도 `inside=True eligible=True` 다(스크래치 재현, `Teleport_CCDisabled_LikeRoomEnd` 마지막 줄).
+
+- **실제 흐름**: 방 시간이 끝나면 `ApplyRoomEnd` 가 플레이어를 복도의 `exitPoint` 로 옮긴다. 그 방에서 서 있던 가구는 계속 "안" 으로 남는다. `EvidencePickup` 도 같은 `OnTriggerExit` 구조라 같을 것으로 보지만, 시험은 가구만 했다
+- **왜 문제가 될 수 있나**: `FieldAim` 은 가림을 보지 않고 4 m 안의 경계만 본다. 그래서 복도에서 그 가구·증거 쪽을 가리키면 포커스가 잡혀 E 가 먹을 수 있다. 복도에서는 `currentIndex = -1` 이라 `InteractionLocked` 도 걸리지 않는다
+- **크기**: `exitPoint` 와 가구 사이 거리, 바라보는 방향에 달려 있다(2층에서 확인할 거리)
+- **이 PR 과의 관계**: main 에도 있는 구조라 이 PR 이 만든 것도, 고친 것도 아니다. 이 PR 의 닫힌 자리 판정은 매 프레임 새로 재므로 같은 일을 겪지 않는다(R-5). 후속으로 다룰지는 브레인 판단이다
+
+### R-7. 통합·문서
+
+- 통합 2층: S2 보고서 재작업 1 의 2층 항목(회전 가구를 연 그 자리에서 `○○ 닫기` → E 로 닫힘)과 이 보고서 8장(O1 항목은 이제 "뜨는지 확인" 으로 읽는다). R-6 을 볼 수 있으면, 방 시간 종료 뒤 복도에서 방 안 가구·증거를 가리켰을 때 안내가 뜨지 않는지 함께 본다
+- 문서 영향: S2 보고서 재작업 1 의 문서 영향(`Specs/Field_Interaction.md` 5장 — 닫을 수 있는 가구는 열린 동안 닫힌 자리 트리거와 겹쳐도 안으로 본다)에 동의한다. S3 가 더할 것은 없다
