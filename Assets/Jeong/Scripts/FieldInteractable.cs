@@ -182,8 +182,8 @@ public class FieldInteractable : MonoBehaviour, IFieldAimTarget
     /// <summary>가구다. 증거가 함께 맞으면 점 에임은 증거를 고른다</summary>
     public bool IsEvidence => false;
 
-    /// <summary>트리거 안 + 지금 문구가 비어 있지 않음 — 지금 "안내를 띄울 조건" 그대로</summary>
-    public bool AimEligible => playerInside && isActiveAndEnabled && !string.IsNullOrEmpty(CurrentPromptText);
+    /// <summary>트리거 안(열린 동안은 닫힌 자리의 트리거 안도) + 지금 문구가 비어 있지 않음 — 지금 "안내를 띄울 조건" 그대로</summary>
+    public bool AimEligible => PlayerNear && isActiveAndEnabled && !string.IsNullOrEmpty(CurrentPromptText);
 
     /// <summary>지금 띄울 문구. 열기 전 promptText, openOnce 로 열린 뒤 promptAfterOpen, 닫을 수 있는 가구가 열린 동안 닫기 문구</summary>
     public string AimPromptText => CurrentPromptText;
@@ -217,6 +217,14 @@ public class FieldInteractable : MonoBehaviour, IFieldAimTarget
     private Quaternion closedLocalRotation;
     // 닫기 문구는 FieldAim 이 매 프레임 읽으므로 미리 만들어 둔다
     private string resolvedClosePrompt;
+    // 닫힌 자리의 트리거 (Field_Furniture_Close.md 재작업 1, S3 O1). 문짝에 붙은 트리거는 열면 함께 돌아 플레이어가
+    // 연 그 자리에서 트리거 밖이 된다. 트리거가 movingPart 와 함께 움직이는 BoxCollider 일 때만 Awake 자세를 기억한다
+    private BoxCollider closedTriggerBox;
+    // 닫힌 자리 트리거의 로컬 → movingPart 부모 로컬 (방이 통째로 옮겨져도 맞게 부모 기준으로 둔다)
+    private Matrix4x4 closedTriggerToParent;
+    // 열린 동안 플레이어가 닫힌 자리의 트리거와 겹치는지. Update 에서 맞춘다
+    private bool playerInClosedTrigger;
+    private static readonly Collider[] overlapBuffer = new Collider[32];
     private FieldAim aimHost;
     private Collider triggerCollider;
     private AudioSource audioSource;
@@ -244,6 +252,16 @@ public class FieldInteractable : MonoBehaviour, IFieldAimTarget
         closedLocalPosition = part.localPosition;
         closedLocalRotation = part.localRotation;
         resolvedClosePrompt = ResolveClosePromptText();
+
+        // 트리거가 움직이는 부분과 함께 움직이면 닫힌 자리의 트리거 자세도 기억한다. movingPart 가 따로 있어
+        // 트리거가 그대로인 가구(금고 문·큰 캐리어)와 BoxCollider 가 아닌 트리거는 지금처럼 트리거만 본다
+        BoxCollider box = triggerCollider as BoxCollider;
+        if (box != null && box.isTrigger && box.transform.IsChildOf(part))
+        {
+            closedTriggerBox = box;
+            Matrix4x4 worldToParent = part.parent != null ? part.parent.worldToLocalMatrix : Matrix4x4.identity;
+            closedTriggerToParent = worldToParent * box.transform.localToWorldMatrix;
+        }
 
         // 윤곽선 자식은 런타임에만 만든다 (명세 5-2). 머티리얼이 없으면 조용히 건너뛴다
         if (highlight) outlineSet.Build(transform, ResolveOutlineMaterial());
@@ -283,6 +301,7 @@ public class FieldInteractable : MonoBehaviour, IFieldAimTarget
         FieldPrompt prompt = FieldPrompt.Instance;
         if (prompt != null) prompt.Hide(this);
         playerInside = false;
+        playerInClosedTrigger = false;
         outlineSet.SetVisible(false);
     }
 
@@ -306,8 +325,10 @@ public class FieldInteractable : MonoBehaviour, IFieldAimTarget
         if (aimHost == null) TryRegisterAim();
 
         UpdateHighlight();
+        // FieldAim 의 LateUpdate 가 AimEligible 을 읽기 전에 맞춘다
+        UpdateClosedTriggerInside();
 
-        if (!playerInside) return;
+        if (!PlayerNear) return;
         if (opened && openOnce && !CanClose) return;
         if (!Input.GetKeyDown(KeyCode.E)) return;
 
@@ -531,7 +552,7 @@ public class FieldInteractable : MonoBehaviour, IFieldAimTarget
         FieldPrompt prompt = FieldPrompt.Instance;
         if (prompt == null) return;
 
-        if (!playerInside)
+        if (!PlayerNear)
         {
             prompt.Hide(this);
             return;
@@ -619,5 +640,42 @@ public class FieldInteractable : MonoBehaviour, IFieldAimTarget
         Vector3 point = target.position;
         Vector3 closest = triggerCollider.ClosestPoint(point);
         return (closest - point).sqrMagnitude < 0.0001f;
+    }
+
+    // 안내·E 를 받을 만큼 가까운지 — 트리거 안이거나, 닫을 수 있는 가구가 열린 동안 닫힌 자리의 트리거 안
+    private bool PlayerNear => playerInside || playerInClosedTrigger;
+
+    // 닫을 수 있는 가구가 열려 있거나 움직이는 동안만 본다. 닫히면 지금처럼 트리거만 (재작업 1).
+    // 닫힌 자리 판정에는 트리거 이벤트가 없으므로 폴백(FieldAim 없음) 안내는 값이 바뀔 때 여기서 맞춘다
+    private void UpdateClosedTriggerInside()
+    {
+        bool inside = !playerInside && closedTriggerBox != null && closedTriggerBox.enabled && CanClose
+            && (opened || motionRoutine != null) && IsPlayerInClosedTrigger();
+        if (inside == playerInClosedTrigger) return;
+
+        playerInClosedTrigger = inside;
+        RefreshPrompt();
+    }
+
+    // 닫힌 자리의 트리거 상자와 Player 태그 콜라이더가 겹치는지. 트리거 이벤트와 같은 기준(콜라이더 겹침)이라
+    // 플레이어 캡슐이 상자에 걸쳐 있기만 해도 안으로 본다
+    private bool IsPlayerInClosedTrigger()
+    {
+        Transform part = ResolveMovingPart();
+        Matrix4x4 parentToWorld = part.parent != null ? part.parent.localToWorldMatrix : Matrix4x4.identity;
+        Matrix4x4 boxToWorld = parentToWorld * closedTriggerToParent;
+
+        Vector3 scale = boxToWorld.lossyScale;
+        Vector3 halfExtents = Vector3.Scale(closedTriggerBox.size * 0.5f,
+            new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z)));
+
+        int count = Physics.OverlapBoxNonAlloc(boxToWorld.MultiplyPoint3x4(closedTriggerBox.center), halfExtents,
+            overlapBuffer, boxToWorld.rotation, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            if (overlapBuffer[i] != null && overlapBuffer[i].CompareTag("Player")) return true;
+        }
+
+        return false;
     }
 }
