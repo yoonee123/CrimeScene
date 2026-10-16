@@ -49,6 +49,9 @@ public class EvidencePickup : MonoBehaviour, IFieldAimTarget
     /// <summary>획득 시 오브젝트를 숨기는지 (EvidenceToast 의 활성/비활성 동기화가 참조)</summary>
     public bool HideWhenAcquired => hideWhenAcquired;
 
+    /// <summary>서버 획득 요청이 진행 중인지. 진행 중이면 이 증거를 드러낸 가구가 닫히지 않는다 (Field_Furniture_Close.md 2장)</summary>
+    public bool IsRequesting => requesting;
+
     // ---------------------------------------------------------------
     // 점 에임 대상 (Field_Aim.md 4장)
     // ---------------------------------------------------------------
