@@ -11,7 +11,7 @@
 - S3 보고서(main): `Reviews/2026-10-16_S3_SoundHookup.md` **7-6 통합 주의**(1판 5장을 고친 것 — 7-6 이 우선)·`2026-10-16_S3_LeakCue.md` **4장**(N1)·`2026-10-16_S3_NewGameReset.md` **통합 주의**
 - Jira **UNITY-261·262·263**. 작업 보드: 착수 때 셋 다 `INTEGRATION_READY`(같은 `integration_group: sound-leak`), 씬 PR 머지 뒤 셋 다 `INTEGRATED`
 - 성격: 코드 PR 셋 머지 + `Main_Scene`·`Field.prefab`·`Office Room.prefab`·`Login.unity` 연결(에디터) + Play 확인 + 사용자 확인. 메인 트리에서, UnityMCP 인스턴스가 **CrimeScene** 인지 매번 확인(세션에 Unity 도구가 안 붙었으면 `http://127.0.0.1:8080/mcp` 에 JSON-RPC 직접)
-- **착수 조건**: ① 261·262·263 VERIFIED ② 원격 head 가 위 해시 셋 ③ 메인 트리가 비어 있다 — **팀원 방 셋 통합(`Integration_2026-10-16_TeamRoomsIntoField.md`)이 끝난 뒤**(같은 `Field.prefab` 의 문·증거·가구에 소리 칸을 채우므로, 방 셋이 들어간 뒤의 가구까지). 브레인이 알린다
+- **착수 조건**: ① 261·262·263 VERIFIED ② 원격 head 가 위 해시 셋 ③ 메인 트리가 비어 있다 — **팀원 방 셋 통합(`Integration_2026-10-16_TeamRoomsIntoField.md`)이 끝난 뒤**(같은 `Field.prefab` 의 문·증거·가구에 소리 칸을 채우므로, 방 셋이 들어간 뒤의 가구까지). 브레인이 알린다. **2026-10-16 충족** — 팀원 방 통합 끝(프레스룸 #527·숙소 #536·대기실 #545, 메인 트리 `main@324e707`, 보고 #548). 조작 가구는 다섯 방 43개(보고 #548 문서 영향)
 
 ## 0. 브레인 판단
 
@@ -159,6 +159,7 @@ Jira 는 사용자가 요청할 때만 갱신한다(`CLAUDE.md` 7절) — 대상
 |---|---|
 | 261·262·263 S2·S3 여섯 세션의 워크트리(보관 때 앱이 정리 — 남았으면 그때 이름 확인) | 세션 보관 뒤 |
 | 원격 `feat/sound-leak-scene` | 머지 때 삭제 |
+| 원격 `feat/field-room-panel`(이전 라운드 — 머지됨) | `git branch -r --merged origin/main` 에 있으면 삭제(막히면 사용자 수동 목록) |
 | 옛 브레인 워크트리 `brain-presentation-1014`(세션 보관됨) | 그때 `list_sessions` 에 그 폴더를 cwd 로 쓰는 열린 세션이 없을 때 |
 | 흐름 플레이 워크트리 `mystifying-gould-6608d9`(브랜치 `docs/flow-playthrough-report` — #519 머지됨) | 그 세션이 보관됐고 그 폴더를 cwd 로 쓰는 열린 세션이 없을 때 |
 
@@ -166,7 +167,7 @@ Jira 는 사용자가 요청할 때만 갱신한다(`CLAUDE.md` 7절) — 대상
 
 ## 8. 덧붙임 — 감정서 아이콘 (UNITY-264, 2026-10-16 추가)
 
-명세 `Specs/Forensics_Report_Icons.md` 4장. **착수 때 UNITY-264 가 VERIFIED 면 이 통합에 함께 넣는다**(아니면 빼고 진행 — 같은 `integration_group` 이 아니라 기다리지 않는다). 브레인이 착수 알림 때 PR 번호·검증 head 를 알린다.
+명세 `Specs/Forensics_Report_Icons.md` 4장. **UNITY-264 는 2026-10-16 VERIFIED**(PR #537 head `ebc342b`, S3 #539) — 이 통합에 함께 넣는다. S3 통합 주의: Import Settings 는 Sprite·Single 에 더해 **압축 None**(`loan_contract.png` 는 `textureCompression: 0`, 새 `.meta` 는 1 — 1254 는 4의 배수가 아니라 압축이면 형식 경고), `.meta` diff 로 확인.
 
 - 그림 PR(`feat/forensics-report-icons`)은 `Assets/Resources/` 라 **사용자 직접 머지**. 착수 때 `task_guard.py set UNITY-264 INTEGRATION_READY --role integration`
 - 머지 뒤 `Assets/Resources/ItemIcons/autopsy_report.png`·`phone_forensics.png` Import Settings → **Sprite (2D and UI), Single**(에디터로만, `loan_contract.png` 와 같게) — 이 `.meta` 둘은 씬 PR 에 함께 담는다(편집 허용 파일에 더한다)
@@ -176,7 +177,7 @@ Jira 는 사용자가 요청할 때만 갱신한다(`CLAUDE.md` 7절) — 대상
 
 ## 9. 덧붙임 — 현장 가구 다시 닫기 (UNITY-265, 2026-10-16 추가)
 
-사용자 요청(팀원 방 통합 3층): 연 문·서랍을 다시 닫을 수 있게. 명세 `Specs/Field_Furniture_Close.md` 6장. **착수 때 UNITY-265 가 VERIFIED 면 이 통합에 함께 넣는다**(아니면 빼고 진행 — 브레인이 착수 알림 때 PR 번호·검증 head 를 알린다).
+사용자 요청(팀원 방 통합 3층): 연 문·서랍을 다시 닫을 수 있게. 명세 `Specs/Field_Furniture_Close.md` 6장. **UNITY-265 가 VERIFIED 면 이 통합에 함께 넣는다** — 코드 PR #544(IMPLEMENTED 때 head `aba031a`, 기준 #517). 착수 때 아직 검증 중이면 빼고 시작하되, **3장(2층)을 시작하기 전에 VERIFIED 가 되면 브레인이 알린다 — 그때 합친다**(2층 뒤면 다음 통합으로). **대기실의 "치우기" 셋(랙 상자 둘·수납함 — Move 목표 −20 m·0초로 사라짐, 커밋 `2246d21`)에는 `closeClip`·`closePromptText` 를 넣지 않는다**(사라져 에임에 안 잡히므로 닫을 일이 없다).
 
 - 코드 PR 은 `origin/feat/unity-261-sound` 위에서 땄다 — **#517 을 먼저 머지**한 뒤 이 PR 의 diff 가 `FieldInteractable.cs`(+ `EvidencePickup.cs` 읽기 전용 속성)·S2 보고서뿐인지 다시 보고 머지(`Assets/Jeong` — 사용자 채팅 승인 뒤 Claude 머지). 착수 때 `task_guard.py set UNITY-265 INTEGRATION_READY --role integration`
 - 값: `closable` 은 기본 켜짐이라 넣을 것 없음. 2-3 의 `FieldInteractable.openClip` 을 넣을 때 **`closeClip` 도 함께**(제안 ⚠ `끼익 소리_383815` 또는 `문 소리_369622`), 자동 문구(`○○ 열기` → `○○ 닫기`, 아니면 `닫기`)가 어색한 가구만 `closePromptText`(예: 액자 `액자 되돌리기`) — 팀원 방은 2-3 과 같이 `Field.prefab` 덮어쓰기로
@@ -186,7 +187,7 @@ Jira 는 사용자가 요청할 때만 갱신한다(`CLAUDE.md` 7절) — 대상
 
 ## 10. 덧붙임 — 로그인 입력: 커서 풀기·입력칸 누름 표시 (UNITY-266, 2026-10-16 추가)
 
-EC2 배포 로그인 실측 중 사용자 발견: 메인 씬 Play 뒤 로그인 씬에서 커서가 잠긴 채라 입력칸을 못 누름(Esc 로 풀면 됨), 입력칸을 눌러도 캐럿이 안 보여 눌렸는지 모름. 명세 `Specs/Login_Input_Feedback.md` 5장. **착수 때 UNITY-266 이 VERIFIED 면 이 통합에 함께 넣는다**(아니면 빼고 — 브레인이 착수 알림 때 PR 번호·검증 head 를 알린다). 이 통합이 2-6 에서 `Login.unity` 를 어차피 바꾸므로 같이 한다.
+EC2 배포 로그인 실측 중 사용자 발견: 메인 씬 Play 뒤 로그인 씬에서 커서가 잠긴 채라 입력칸을 못 누름(Esc 로 풀면 됨), 입력칸을 눌러도 캐럿이 안 보여 눌렸는지 모름. 명세 `Specs/Login_Input_Feedback.md` 5장. **UNITY-266 이 VERIFIED 면 이 통합에 함께 넣는다** — 코드 PR #546(IMPLEMENTED 때 head `07ddbb4`). 착수 때 아직 검증 중이면 빼고 시작하되, **3장(2층)을 시작하기 전에 VERIFIED 가 되면 브레인이 알린다 — 그때 합친다**. S2 의 캐럿 원인 후보: 커서가 잠긴 채 누르면 UGUI 가 선택을 풀어 TMP 칸이 꺼진다 — 컴포넌트를 붙여 잠금을 풀면 캐럿 문제도 함께 사라질 수 있으니 **붙인 뒤 캐럿부터** 본다. 이 통합이 2-6 에서 `Login.unity` 를 어차피 바꾸므로 같이 한다.
 
 - 코드 PR(`Assets/Jeong` — 사용자 채팅 승인 뒤 Claude 머지). 착수 때 `task_guard.py set UNITY-266 INTEGRATION_READY --role integration`
 - `Login.unity` 의 늘 켜진 오브젝트(예: `Canvas`)에 `LoginInputFeedback` 하나(`fields` 비움 = 씬의 입력칸 전부)
