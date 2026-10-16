@@ -4,7 +4,7 @@ role: S2
 ---
 # 명세: 흐름 연결 — 오프닝 출구 · 현장 방별 2분 · 현장 출구
 
-- 작성: `[브레인]` 세션, 2026-10-13. **상태: 확정**(⚠ 항목은 제안값). **2026-10-14 통합 완료** — 코드 PR #418, 씬 PR #445(사용자 머지), 보고 `Reviews/2026-10-13_Integration_FieldBundle.md`(PR #448). 사용자 확정 모양은 2장 끝, ⚠ 처리는 9장
+- 작성: `[브레인]` 세션, 2026-10-13. **상태: 확정**(⚠ 항목은 제안값). **2026-10-14 통합 완료** — 코드 PR #418, 씬 PR #445(사용자 머지), 보고 `Reviews/2026-10-13_Integration_FieldBundle.md`(PR #448). 사용자 확정 모양은 2장 끝, ⚠ 처리는 9장. **2026-10-15 방 문(UNITY-258) 통합으로 5장 갱신** — 문이 연결된 방은 시간 끝에 순간이동 없이 문이 열린다(5-2 4번). 코드 PR #479, 씬 PR #505, 보고 `Reviews/2026-10-15_Integration_FieldRoomDoor.md`(PR #506), 동작 정본 `Specs/Field_Room_Door.md`
 - Jira **UNITY-97**
 - 범위: **신규 스크립트 셋** — `Assets/Jeong/Scripts/ScreenFader.cs`·`ZoneDoor.cs`·`FieldRoomTimer.cs`. **기존 스크립트는 바꾸지 않는다**(`GameFlowManager` 는 공개 API `RequestZone`·`Current`·`OnZoneChanged` 만 쓴다). 씬·프리팹·팀원 폴더는 건드리지 않는다 — 부착·배치는 통합 몫(7장)
 - 병렬: UNITY-248(`DemoSkip.cs`)·249(`EndingPlayer.cs`)·250(`Field_Aim.md`)·251(`Player_Crouch.md`) 와 **파일이 겹치지 않는다**
@@ -20,7 +20,7 @@ role: S2
 
 | 항목 | 결정 |
 |---|---|
-| 현장 제한 시간 | **방에 들어가면 그 방 2분.** 복도에서는 줄지 않는다. 그 방 시간이 0 이 되면 **복도로 내보내고 그 방은 다시 못 들어간다.** 다섯 방을 다 쓰거나 '수사 종료' 를 하면 심문실로 |
+| 현장 제한 시간 | **방에 들어가면 그 방 2분.** 복도에서는 줄지 않는다. 그 방 시간이 0 이 되면 **복도로 내보내고 그 방은 다시 못 들어간다.** 다섯 방을 다 쓰거나 '수사 종료' 를 하면 심문실로 (2026-10-14 사용자 결정으로 "복도로 내보내기" 가 바뀌었다 — 방 문이 생겨 들어가면 닫히고 2분 뒤 열리며 걸어 나간다, 닫힌 문 앞 E 두 번으로 일찍 나가기. `Specs/Field_Room_Door.md` 2장, 2026-10-15 통합) |
 | 타이머 모양 | **화면 위 가운데 큰 숫자 + 둘째 줄 방 이름.** 30초 남으면 빨갛게 깜빡임 (기준 그림 아래) |
 | 오프닝 출구 | **전화를 받은 뒤 사무실 문에 '현장으로 출발 [E]'** → 화면이 어두워졌다 현장에서 밝아진다 |
 
@@ -105,35 +105,39 @@ role: S2
 | `float noticeSeconds = 2.5f` ⚠4 | 알림이 떠 있는 시간 |
 | `string roomEndedFormat = "{0} 조사 시간이 끝났습니다"` ⚠4 | 방 시간 끝 알림. `{0}` 에 `displayName` (구현 때 인스펙터 값으로 뺐다 — S2 J4) |
 | `string allEndedText = "모든 방 조사를 마쳤습니다"` ⚠4 | 다섯 방 소진 알림 (같은 이유, S2 J4) |
+| `string roomEndedDoorFormat = "{0} 조사 시간이 끝났습니다 — 문으로 나가세요"` · `string roomLeftFormat = "{0} 조사를 마쳤습니다 — 문으로 나가세요"` | **(2026-10-15 UNITY-258)** 문이 연결된 방의 알림 — 시간 끝(문이 열린다) / 닫힌 문 앞 E 두 번(일찍 나가기). `roomEndedFormat` 은 문 없는 방(순간이동) 전용으로 남는다. `Field_Room_Door.md` 4-3 |
 | `Transform player` | 비면 `Player` 태그로 찾는다(켜진 것) |
 | `Transform playerSpawn` | 현장에 들어올 때 플레이어를 놓을 자리. 비면 옮기지 않는다 |
 | `bool pauseWhileBlocked = false` ⚠5 | 켜면 수첩 등 UI 가 열려 조작이 막힌 동안 시간이 멈춘다. 기본은 **멈추지 않는다** |
 
-`RoomEntry` (직렬화 클래스): `string roomId`(예 `room_keep`) · `string displayName`(예 `짐 보관소`) · `Collider area`(방 안쪽을 덮는 트리거 상자 — **경계(`bounds`)만 쓴다**) · `Transform exitPoint`(그 방 문 앞 복도, 복도 쪽을 봄) · `GameObject doorBlocker`(문 통로를 막는 솔리드 상자, 처음엔 꺼 둠)
+`RoomEntry` (직렬화 클래스): `string roomId`(예 `room_keep`) · `string displayName`(예 `짐 보관소`) · `Collider area`(방 안쪽을 덮는 트리거 상자 — **경계(`bounds`)만 쓴다**) · `Transform exitPoint`(그 방 문 앞 복도, 복도 쪽을 봄) · `GameObject doorBlocker`(문 통로를 막는 솔리드 상자, 처음엔 꺼 둠) · **`RoomDoor door`**(2026-10-15 UNITY-258 — 그 방 문. **비면 지금 동작 그대로**: 시간 끝에 `exitPoint` 로 옮기고 `doorBlocker` 를 켠다. 문이 있는 방에서는 `exitPoint`·`doorBlocker` 를 쓰지 않는다 — 지우지 않고 폴백으로 둔다)
 
 ### 5-2. 동작
 
 1. **현장일 때만 돈다.** `GameFlowManager.Instance` 가 **없으면 아무것도 하지 않고 UI 를 숨긴다**(팀원 연습 씬에 `Field` 프리팹 인스턴스가 있다 — 거기서 2분 뒤 쫓겨나면 안 된다). 있으면 `OnZoneChanged` 를 구독하고 `Current == Field` 일 때만 돈다
-2. **현장에 들어올 때**(`OnZoneChanged` 의 다음이 Field, 또는 켜질 때 이미 Field): 모든 방을 초기화 — 남은 시간 `roomSeconds`, 소진 아님, `doorBlocker` 끔. `playerSpawn` 이 있으면 플레이어를 그 자리·방향으로 옮긴다(`CharacterController` 를 껐다 옮기고 켠다 — `PlayerController` 낙하 방어와 같은 방식)
+2. **현장에 들어올 때**(`OnZoneChanged` 의 다음이 Field, 또는 켜질 때 이미 Field): 모든 방을 초기화 — 남은 시간 `roomSeconds`, 소진 아님(진행 중), `doorBlocker` 끔, **문이 있는 방은 문을 바로 열고(`Open(instant)`) 일찍 나가기를 끈다**(2026-10-15 UNITY-258). `playerSpawn` 이 있으면 플레이어를 그 자리·방향으로 옮긴다(`CharacterController` 를 껐다 옮기고 켠다 — `PlayerController` 낙하 방어와 같은 방식)
 3. **매 프레임**: 플레이어 위치가 `area.bounds` 안에 드는 **소진되지 않은** 방을 지금 방으로 본다(트리거 이벤트를 쓰지 않는다 — 재진입 때 이벤트가 안 오는 문제를 피한다). 지금 방이 있으면 그 방 남은 시간을 줄이고 UI 를 보인다. 없으면(복도) UI 를 숨기고 시간은 그대로
    - 표시: `mm:ss`, 초는 올림(시작이 `02:00`, 다음이 `01:59`). `roomLabel` 은 `displayName`
    - `warnSeconds` 이하: `timeLabel` 색이 `blinkPeriod` 마다 `warnColor` ↔ `normalColor`
    - `pauseWhileBlocked` 가 켜져 있고 플레이어가 막혀 있으면 줄지 않는다
    - **(구현, S2 J1)** 방 시간은 `Time.deltaTime`(시간 배율 적용)으로 줄인다 — 김서연 조력자 대사(`HelperDialogueTrigger`)가 `Time.timeScale = 0` 으로 멈추는 동안은 방 시간도 멈춘다. 페이드·깜빡임·알림·두 번 누르기 대기는 `unscaledTime`
-4. **방 시간이 0**: 그 방을 소진으로 표시하고
-   - **마지막 남은 방이었으면**(다섯 방 모두 소진) → `ScreenFader.FadeOutIn` 의 검은 순간에 `GameFlowManager.RequestZone(Interrogation)`. 알림 "모든 방 조사를 마쳤습니다" ⚠4
+   - **(2026-10-15 UNITY-258)** 방 상태는 진행 중 / 끝남 / 닫힘(다 씀) 셋이다. "지금 방" 판정은 **닫힘이 아닌 방**(진행 중·끝남)을 넣는다 — 문이 있는 방은 끝난 뒤에도 플레이어가 안에 서 있는 동안을 알아야 한다. 끝난 방 안에서는 시간이 줄지 않고 `00:00` 을 경고 색으로 고정해 보인다. 문 여닫기는 매 프레임 상태·위치로 맞춘다(진행 중 방 안이면 닫고 일찍 나가기 허용, 밖이면 연다). 표는 `Field_Room_Door.md` 4-2
+4. **방 시간이 0**(문이 있는 방은 닫힌 문 앞 E 두 번 — 일찍 나가기 — 도 같다): 그 방을 소진(끝남 이상)으로 표시하고
+   - **마지막 남은 방이었으면**(다섯 방 모두 소진) → `ScreenFader.FadeOutIn` 의 검은 순간에 `GameFlowManager.RequestZone(Interrogation)`. 알림 "모든 방 조사를 마쳤습니다" ⚠4. 문이 있는 방이어도 **문을 열지 않고** 바로 간다(걸어 나올 필요 없음)
      - **이 알림은 거의 보이지 않는다**(S2 J6) — 검게 되는 0.4초 동안만 보이고, 심문실로 넘어가며 Field 가 꺼질 때(5번) 같이 숨는다. 브레인이 그대로 받아들였다(S3 97 머리말). 보이게 하려면 전환 전에 기다리거나 알림을 상시 캔버스에 두는 후속이 필요하다
-   - **아니면** → 검은 순간에 플레이어를 `exitPoint` 로 옮기고 `doorBlocker` 를 켠다. 알림 "<방 이름> 조사 시간이 끝났습니다"
+   - **문이 연결된 방**(`RoomEntry.door`, 2026-10-15 UNITY-258) → 페이드·순간이동 **없이** 그 방을 **끝남**으로 두고 문을 연다. 알림 `roomEndedDoorFormat`(시간 끝) / `roomLeftFormat`(일찍 나가기). 끝난 방 안에서는 점 에임이 숨어(`InteractionLocked`) 증거·가구가 E 를 받지 않는다. 플레이어가 걸어 나가 문간을 벗어나면 문이 닫히고 **닫힘(다 씀)** — 다시 못 들어간다. **지금 다섯 방 모두 문이 있다**(씬 PR #505)
+   - **문이 없는 방**(폴백) → 검은 순간에 플레이어를 `exitPoint` 로 옮기고 `doorBlocker` 를 켠다. 알림 "<방 이름> 조사 시간이 끝났습니다"(`roomEndedFormat`)
    - 페이드 중에는 같은 처리를 두 번 하지 않는다
-5. **현장을 떠날 때**(`OnZoneChanged` 의 이전이 Field): 멈추고 UI·알림을 숨긴다. 초기화는 다음에 들어올 때 한다
+5. **현장을 떠날 때**(`OnZoneChanged` 의 이전이 Field): 멈추고 UI·알림을 숨긴다. 초기화는 다음에 들어올 때 한다(2026-10-15 UNITY-258: 모든 문의 일찍 나가기를 끈다. 문 여닫힘은 다음 진입이 맞춘다)
    - **어떤 길로 떠나든 같다** — 시간 소진, 현장 출구(`ZoneDoor`), 녹화 도구 F9(UNITY-248 은 `GoInterrogation()` 을 바로 부른다). 그래서 F9 에 따로 맞출 것이 없다
-6. 공개 읽기: `public string CurrentRoomId`(복도면 null) · `public float RemainingInCurrentRoom`
+6. 공개 읽기: `public string CurrentRoomId`(복도면 null) · `public float RemainingInCurrentRoom` · (2026-10-15 UNITY-258) `public static FieldRoomTimer Instance`(둘째는 경고 후 비활성, 정적 초기화 포함) · `public bool InteractionLocked`(현장이고 플레이어가 끝남 상태인 방 안 — `FieldAim` 이 읽고 점을 숨긴다)
 
 ### 5-3. 검증 메뉴
 
 백그라운드 에디터에 키를 넣을 수 없으므로(`GameFlowManager` 와 같은 이유) 컨텍스트 메뉴를 둔다. Play 중에만 동작.
-- `검증: 지금 방 남은 시간 5초로`
-- `검증: 방 상태 로그` — 방마다 남은 시간·소진 여부, 지금 방
+- `검증: 지금 방 남은 시간 5초로`(끝난 방이면 바꾸지 않는다)
+- `검증: 방 상태 로그` — 방마다 남은 시간·소진 여부, 지금 방 (2026-10-15 UNITY-258: 상태 진행 중/끝남/닫힘, 문 열림/닫힘/움직이는 중/없음, 줍기 막힘)
+- (2026-10-15 UNITY-258) `검증: 지금 방 일찍 나가기` — 닫힌 문 앞 E 두 번과 같은 경로. 문 없는 방·끝난 방이면 로그만
 
 ## 6. 오프닝 시작 (`startZone`)
 
@@ -146,7 +150,7 @@ role: S2
 - **현장**(`Assets/Jeong/Prefabs/Field.prefab`, 에디터로): `FieldUI` 에 `FieldRoomTimer` + 2장 그림의 타이머 UI + 알림 라벨. 방마다 `area`(방 안쪽 12 × 8 × 3, `Field_Structure.md` 4장 중심 좌표 — 벽·문틀 안쪽으로, 복도에 삐져나오지 않게), `exitPoint`(문 앞 복도), `doorBlocker`(문 통로 0.95 × 2.3 을 막는 솔리드 상자, 꺼 둠). `playerSpawn` 은 지금 플레이어 시작 자리(`(−16, 0, 0)`, 동쪽을 봄)
 - **현장 출구**: 복도 서쪽 끝(플레이어 시작 자리 근처)에 `ZoneDoor`(target `Interrogation`, `수사 마치고 심문실로`, **`confirmTwice = true`** ⚠2) (2026-10-14 현장 후속 #470: 출구 자리에 **보이는 문** `Field/FieldExitDoorVisual` — 사무실과 같은 `Door_1.fbx` 를 실척(배율 0.722)으로 서쪽 벽에 붙이고 문 위에 `심문실` 표지. 콜라이더 없는 모양뿐이고 동작은 `FieldFlow/FieldExitDoor` 그대로 — 에임 대상 아님(4장))
 - `GameFlowManager.zones` 에 Field 구역이 들어 있는지 확인(없으면 등록), `startZone = Opening`(6장)
-- 조력자 대사 트리거(`room_*_Trigger`, 김서연 `HelperDialogueTrigger`)는 이 작업과 무관하다 — 건드리지 않는다 (2026-10-14 현장 후속 #470: 다섯 트리거는 꺼 두고 현장 진입 때 한 번 뜨는 `Field/FieldEntryGuide` 로 바꿨다 — `204_rooms_notebook.md` 1장. 방 타이머 동작은 그대로)
+- 조력자 대사 트리거(`room_*_Trigger`, 김서연 `HelperDialogueTrigger`)는 이 작업과 무관하다 — 건드리지 않는다 (2026-10-14 현장 후속 #470: 다섯 트리거는 꺼 두고 현장 진입 때 한 번 뜨는 `Field/FieldEntryGuide` 로 바꿨다 — `204_rooms_notebook.md` 1장. 방 타이머 동작은 그대로) (2026-10-15 방 문 #505: 진입 안내 4줄 → **5줄**, 방 문 동작에 맞춘 문구 — `Field_Room_Door.md` 5장)
 
 **Play 확인**
 1. Play → 오프닝 독백 → 전화 → 사무실 문 앞 `현장으로 출발 [E]` → 어두워졌다 현장 복도 시작 자리에서 밝아짐
