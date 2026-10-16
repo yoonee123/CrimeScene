@@ -44,6 +44,25 @@ public class Inter_UI : MonoBehaviour
     public Color bpmWarnColor = new Color(0xF0 / 255f, 0xB2 / 255f, 0x3E / 255f);
     public Color bpmDangerColor = new Color(0xEF / 255f, 0x5A / 255f, 0x52 / 255f);
 
+    [Header("비밀 누설 연출 (Docs/Specs/Leak_Cue.md)")]
+    [Tooltip("선택. 누설 때 심장 소리를 낼 AudioSource (playOnAwake 끔). 비면 소리 없이 번쩍만 한다")]
+    public AudioSource leakAudioSource;
+    [Tooltip("선택. 심장 소리 음원 (⚠ 확인 필요). 비면 leakAudioSource 의 clip 을 쓴다")]
+    public AudioClip leakClip;
+    [Tooltip("번쩍 색. 기본은 위험 색과 같다")]
+    public Color leakFlashColor = new Color(0xEF / 255f, 0x5A / 255f, 0x52 / 255f);
+    [Tooltip("번쩍 전체 길이(초, Time.timeScale 과 무관) (⚠ 확인 필요)")]
+    [Range(0.1f, 5f)]
+    public float leakFlashSeconds = 1.2f;
+    [Tooltip("번쩍 횟수. 번쩍 색으로 갔다 돌아오기 한 번이 1 (⚠ 확인 필요)")]
+    [Range(1, 6)]
+    public int leakFlashCount = 2;
+    [Tooltip("선택. 숫자·심전도 선과 함께 번쩍일 그림(심박수 판 배경 등). 비면 숫자·선 색만 번쩍인다. 끝나면 번쩍 전 색으로 돌린다")]
+    public UnityEngine.UI.Graphic leakFlashTarget;
+    [Tooltip("누설 때 심장 아이콘이 한 번 크게 뛰는 배율 (⚠ 확인 필요)")]
+    [Range(1f, 2f)]
+    public float leakHeartBeatScale = 1.45f;
+
     [Header("Input Control")]
     public TMP_InputField chatInputField; // 수사관이 타이핑할 인풋필드
 
@@ -84,6 +103,12 @@ public class Inter_UI : MonoBehaviour
     private Coroutine bpmRoutine;
     private Coroutine heartBeatRoutine;
     private Vector3 heartBaseScale = Vector3.one;
+
+    // 누설 번쩍. null 이 아니면 번쩍 중이고 숫자·선 색은 번쩍 루틴이 칠한다
+    private Coroutine leakFlashRoutine;
+    // 번쩍 중인 leakFlashTarget 과 번쩍 전 색. 끝나거나 멈추면 이 그림을 이 색으로 돌린다
+    private UnityEngine.UI.Graphic leakFlashingTarget;
+    private Color leakTargetBaseColor;
 
     private void Awake()
     {
@@ -136,6 +161,8 @@ public class Inter_UI : MonoBehaviour
         StopBpmRoutine();
         StopHeartBeat();
         StopNoticeRoutine();
+        StopLeakFlash();
+        StopLeakSound();
     }
 
     /// <summary>
@@ -161,6 +188,7 @@ public class Inter_UI : MonoBehaviour
         StopBpmRoutine();
         StopHeartBeat();
         StopNoticeRoutine();
+        StopLeakFlash();
     }
 
     // ---------------------------------------------------------------
@@ -306,18 +334,18 @@ public class Inter_UI : MonoBehaviour
         }
     }
 
-    // 숫자는 "71" 처럼 숫자만 표시한다("BPM" 은 판의 고정 글자). 숫자와 심전도 선에 같은 색을 입힌다
+    // 숫자는 "71" 처럼 숫자만 표시한다("BPM" 은 판의 고정 글자). 숫자와 심전도 선에 같은 색을 입힌다.
+    // 누설 번쩍 중에는 색을 번쩍 루틴이 칠한다 (끝나면 같은 BpmToColor 색으로 돌린다)
     private void RefreshBpmDisplay()
     {
-        Color bpmColor = BpmToColor(CurrentBpm);
+        if (bpmText != null) bpmText.text = CurrentBpm.ToString();
+        if (leakFlashRoutine == null) ApplyBpmColor(BpmToColor(CurrentBpm));
+    }
 
-        if (bpmText != null)
-        {
-            bpmText.text = CurrentBpm.ToString();
-            bpmText.color = bpmColor;
-        }
-
-        if (ecgGraph != null) ecgGraph.color = bpmColor;
+    private void ApplyBpmColor(Color color)
+    {
+        if (bpmText != null) bpmText.color = color;
+        if (ecgGraph != null) ecgGraph.color = color;
     }
 
     private Color BpmToColor(int bpm)
@@ -328,10 +356,14 @@ public class Inter_UI : MonoBehaviour
         return bpmDangerColor;
     }
 
-    private IEnumerator AnimateHeartBeat()
+    // firstBeatScale 이 0 보다 크면 첫 박동만 그 배율로 뛴다 (누설 연출). 그 뒤 박동은 heartBeatScale
+    private IEnumerator AnimateHeartBeat(float firstBeatScale = 0f)
     {
+        bool bigBeat = firstBeatScale > 0f;
         while (true)
         {
+            float beatScale = bigBeat ? firstBeatScale : heartBeatScale;
+            bigBeat = false;
             float beatDuration = Mathf.Max(0.05f, heartBeatDuration);
             float elapsed = 0f;
 
@@ -346,7 +378,7 @@ public class Inter_UI : MonoBehaviour
                 {
                     bpmIcon.rectTransform.localScale = Vector3.Lerp(
                         heartBaseScale,
-                        heartBaseScale * heartBeatScale,
+                        heartBaseScale * beatScale,
                         Mathf.SmoothStep(0f, 1f, progress));
                 }
                 yield return null;
@@ -360,7 +392,7 @@ public class Inter_UI : MonoBehaviour
                 if (bpmIcon != null)
                 {
                     bpmIcon.rectTransform.localScale = Vector3.Lerp(
-                        heartBaseScale * heartBeatScale,
+                        heartBaseScale * beatScale,
                         heartBaseScale,
                         Mathf.SmoothStep(0f, 1f, progress));
                 }
@@ -372,6 +404,101 @@ public class Inter_UI : MonoBehaviour
             float beatInterval = Mathf.Lerp(calmHeartbeatInterval, panicHeartbeatInterval, tensionProgress);
             yield return new WaitForSeconds(Mathf.Max(0.05f, beatInterval - beatDuration * 2f));
         }
+    }
+
+    // ---------------------------------------------------------------
+    // 비밀 누설 연출 (Docs/Specs/Leak_Cue.md 4). ChatManager 가 누설 턴의 답 말풍선 뒤에 부른다
+    // ---------------------------------------------------------------
+
+    /// <summary>
+    /// 심장 소리 한 번, 숫자·심전도 선(과 leakFlashTarget)을 leakFlashColor 로 leakFlashCount 번 번쩍, 심장 아이콘 한 번 크게 뛰기.
+    /// 끝나면 숫자·선은 BpmToColor 규칙의 색으로 돌아간다. 숫자(CurrentBpm)·심전도 곡선·색 구간은 바꾸지 않는다.
+    /// 판이 꺼져 있거나 UI 가 숨어 있으면 아무것도 하지 않는다. 번쩍 중에 다시 부르면 앞 번쩍을 멈추고 처음부터 한다.
+    /// 비어 있는 필드는 건너뛴다
+    /// </summary>
+    public void PlayLeakCue()
+    {
+        if (!isActiveAndEnabled) return;
+        if (mainPanel != null && !mainPanel.activeInHierarchy) return;
+        if (bpmPanel != null && !bpmPanel.activeInHierarchy) return;
+
+        PlayLeakSound();
+
+        StopLeakFlash();
+        leakFlashingTarget = IsSeparateFlashTarget(leakFlashTarget) ? leakFlashTarget : null;
+        if (leakFlashingTarget != null) leakTargetBaseColor = leakFlashingTarget.color;
+        leakFlashRoutine = StartCoroutine(LeakFlashRoutine());
+
+        // 박동 루프를 크게 한 번 뛰는 박동부터 다시 시작한다 (심전도 파형도 이때 하나 그린다)
+        if (heartBeatRoutine != null)
+        {
+            StopCoroutine(heartBeatRoutine);
+            heartBeatRoutine = StartCoroutine(AnimateHeartBeat(leakHeartBeatScale));
+        }
+    }
+
+    // 연속 누설이면 앞 소리를 멈추고 새로 낸다 (겹쳐 울리지 않게). leakAudioSource 는 누설 전용으로 둔다
+    private void PlayLeakSound()
+    {
+        if (leakAudioSource == null || !leakAudioSource.isActiveAndEnabled) return;
+
+        AudioClip clip = leakClip != null ? leakClip : leakAudioSource.clip;
+        if (clip == null) return;
+
+        leakAudioSource.Stop();
+        leakAudioSource.PlayOneShot(clip);
+    }
+
+    private void StopLeakSound()
+    {
+        if (leakAudioSource != null && leakAudioSource.isActiveAndEnabled) leakAudioSource.Stop();
+    }
+
+    // 숫자·선은 따로 칠하므로 leakFlashTarget 이 그 둘 중 하나면 대상으로 보지 않는다
+    private bool IsSeparateFlashTarget(UnityEngine.UI.Graphic target)
+    {
+        return target != null && target != bpmText && target != ecgGraph;
+    }
+
+    // 번쩍 색으로 갔다 돌아오기를 leakFlashCount 번. 매 프레임 지금 CurrentBpm 의 색에서 섞으므로
+    // 번쩍 중에 UpdateBPM 이 와도 끝나면 맞는 색이다
+    private IEnumerator LeakFlashRoutine()
+    {
+        int count = Mathf.Max(1, leakFlashCount);
+        float duration = Mathf.Max(0.05f, leakFlashSeconds);
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float cycle = Mathf.Clamp01(elapsed / duration) * count;
+            float weight = Mathf.Sin(Mathf.PI * Mathf.Repeat(cycle, 1f));
+
+            ApplyBpmColor(Color.Lerp(BpmToColor(CurrentBpm), leakFlashColor, weight));
+            if (leakFlashingTarget != null) leakFlashingTarget.color = Color.Lerp(leakTargetBaseColor, leakFlashColor, weight);
+            yield return null;
+        }
+
+        leakFlashRoutine = null;
+        RestoreLeakFlashColors();
+    }
+
+    // 번쩍을 멈추고 색을 되돌린다. 번쩍 중이 아니면 아무것도 하지 않는다
+    private void StopLeakFlash()
+    {
+        if (leakFlashRoutine == null) return;
+
+        StopCoroutine(leakFlashRoutine);
+        leakFlashRoutine = null;
+        RestoreLeakFlashColors();
+    }
+
+    // 숫자·선은 BpmToColor 색으로, leakFlashTarget 은 번쩍 전 색으로
+    private void RestoreLeakFlashColors()
+    {
+        ApplyBpmColor(BpmToColor(CurrentBpm));
+        if (leakFlashingTarget != null) leakFlashingTarget.color = leakTargetBaseColor;
+        leakFlashingTarget = null;
     }
 
     private void StopBpmRoutine()

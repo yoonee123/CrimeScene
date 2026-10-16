@@ -27,6 +27,11 @@ public class ChatManager : MonoBehaviour
     [Tooltip("\"{라운드}라운드 · 남은 질문 {n}\"")]
     public TMP_Text headerSub;
 
+    // 비밀 누설 연출 (Docs/Specs/Leak_Cue.md 3). 서버가 leaked 를 보낸 턴, 앉아 있는 용의자의 답 말풍선 뒤에 낸다
+    [Header("비밀 누설")]
+    [Tooltip("누설 턴에 답 말풍선 아래 남기는 안내 한 줄 (⚠ 확인 필요). 시스템 말풍선으로 낸다. 비우면 안내 없이 Inter_UI 연출만")]
+    public string leakNoticeText = "— 무언가 숨기던 것을 흘린 것 같다 —";
+
     [Header("용의자 연동")]
     // 초기 바인딩 용도로만 쓴다. 비어 있으면 아무것도 하지 않는다 (씬 탐색 폴백 없음).
     // 실제 바인딩은 SuspectEntrance 가 입장할 때 BindSuspect(this) 로 알려 준다.
@@ -163,6 +168,10 @@ public class ChatManager : MonoBehaviour
 
     // (suspect_id). 서버 긴장도 초기화 성공 후 로컬 정리까지 끝난 뒤 발행. 디버그 전용 (ResetTension).
     public event System.Action<string> OnTensionReset;
+
+    // (suspect_id). 누설 연출을 낸 턴에만 (앉아 있는 지금 용의자의 답, Docs/Specs/Leak_Cue.md 3).
+    // 늦게 온 다른 용의자의 누설까지 보려면 OnResponseReceived 의 data.leaked 를 본다.
+    public event System.Action<string> OnLeak;
 
     // 다른 스크립트에서 호출하여 현재 용의자를 변경한다.
     // 다른 ID 로 바뀌면 화면 말풍선을 비우고 새 용의자의 로컬 기록을 복원한다. 같은 ID 면 아무것도 하지 않는다.
@@ -692,6 +701,7 @@ public class ChatManager : MonoBehaviour
         AppendHistory(requestSuspectId, false, replyText);
 
         // 2. 현재 용의자의 응답일 때만 화면·애니메이션·BPM 갱신
+        bool leakShown = false;
         if (requestSuspectId == currentSuspectId)
         {
             ShowOrUpdateAiBubble(bubbleToUpdate, replyText);
@@ -702,6 +712,14 @@ public class ChatManager : MonoBehaviour
             if (interrogationUI != null && interrogationUI.mainPanel != null && interrogationUI.mainPanel.activeInHierarchy)
             {
                 interrogationUI.UpdateBPM(tensionValue);
+            }
+
+            // 비밀 누설: 답 말풍선 뒤에 연출과 안내 한 줄 (Docs/Specs/Leak_Cue.md 3). 앉아 있는 용의자의 답일 때만
+            if (data.leaked && IsSeatedSuspect(requestSuspectId))
+            {
+                if (interrogationUI != null) interrogationUI.PlayLeakCue();
+                ShowLeakNotice();
+                leakShown = true;
             }
         }
         else
@@ -730,6 +748,12 @@ public class ChatManager : MonoBehaviour
 
         // 5. 이벤트 발행. 구독자 예외는 각각 격리해 다른 이벤트 발행을 막지 않는다.
         RaiseResponseReceived(requestSuspectId, data);
+
+        if (leakShown)
+        {
+            Debug.Log($"<color=#FF5A52><b>[비밀 누설]</b></color> suspect_id={requestSuspectId}");
+            RaiseLeak(requestSuspectId);
+        }
 
         if (payload.is_item)
         {
@@ -766,6 +790,28 @@ public class ChatManager : MonoBehaviour
     {
         try { OnTensionReset?.Invoke(suspectId); }
         catch (System.Exception e) { Debug.LogException(e, this); }
+    }
+
+    private void RaiseLeak(string suspectId)
+    {
+        try { OnLeak?.Invoke(suspectId); }
+        catch (System.Exception e) { Debug.LogException(e, this); }
+    }
+
+    // 이 용의자가 지금 심문석에 앉아 있는지. 바인딩된 용의자가 착석 상태이고 지금 용의자가 이 ID 일 때 (DemoSkip.SeatedSuspectId 와 같은 판단).
+    // 바인딩의 SuspectId 는 보지 않는다 — 채팅이 보내는 ID(currentSuspectId)와 다를 수 있다 (Inter_Manager.BeginInterrogationSession)
+    private bool IsSeatedSuspect(string suspectId)
+    {
+        return suspectId == currentSuspectId && boundSuspect != null && boundSuspect.IsSeated;
+    }
+
+    // 누설 안내 한 줄. 안내 칸(Inter_UI.ShowNotice)은 다음 안내에 덮이고 몇 초 뒤 지워지므로 대화 흐름에 남도록 새 시스템 말풍선으로 낸다.
+    // systemNoticeBubble 로 두지 않는다 — 다음 시스템 안내가 이 줄을 고쳐 쓰지 않게.
+    // 로컬 기록에는 넣지 않는다 — 기록은 수사관·용의자 말만 담고 복원 때 그 둘로 다시 그린다
+    private void ShowLeakNotice()
+    {
+        if (string.IsNullOrEmpty(leakNoticeText)) return;
+        CreateMessage(systemMessagePrefab != null ? systemMessagePrefab : aiMessagePrefab, leakNoticeText);
     }
 
     // ---------------------------------------------------------------
