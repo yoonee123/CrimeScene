@@ -184,3 +184,14 @@ Jira 반영용: **UNITY-261·262·263** — 완료 전이는 브레인.
 - 2층(3장 #5 와 함께): 방마다 움직이는 가구 하나 이상 열기 → 닫기 → 다시 열기, 숨김 증거 가구는 닫으면 증거가 안 보이고 다시 열면 보임 · **주운 뒤 다시 열어도 없음**, 침대 밑 같은 `None` 은 지금처럼 한 번
 - 3층(4장 2번과 함께): 닫는 소리·문구
 - 씬 PR 머지 뒤 `task_guard.py set UNITY-265 INTEGRATED --role integration`. 편집 허용 파일은 2-3 과 같다
+
+## 10. 덧붙임 — 로그인 입력: 커서 풀기·입력칸 누름 표시 (UNITY-266, 2026-10-16 추가)
+
+EC2 배포 로그인 실측 중 사용자 발견: 메인 씬 Play 뒤 로그인 씬에서 커서가 잠긴 채라 입력칸을 못 누름(Esc 로 풀면 됨), 입력칸을 눌러도 캐럿이 안 보여 눌렸는지 모름. 명세 `Specs/Login_Input_Feedback.md` 5장. **착수 때 UNITY-266 이 VERIFIED 면 이 통합에 함께 넣는다**(아니면 빼고 — 브레인이 착수 알림 때 PR 번호·검증 head 를 알린다). 이 통합이 2-6 에서 `Login.unity` 를 어차피 바꾸므로 같이 한다.
+
+- 코드 PR(`Assets/Jeong` — 사용자 채팅 승인 뒤 Claude 머지). 착수 때 `task_guard.py set UNITY-266 INTEGRATION_READY --role integration`
+- `Login.unity` 의 늘 켜진 오브젝트(예: `Canvas`)에 `LoginInputFeedback` 하나(`fields` 비움 = 씬의 입력칸 전부)
+- **캐럿 원인 확인(에디터)** — 명세 5장 순서대로. 씬 값으로 고치면 "사용자 확정값" 표와 별도로 "캐럿 원인·고친 값" 표에. 코드가 있어야 하면 고치지 말고 브레인에
+- 2층(3장 #14 와 함께): 메인 씬 Play → 멈춤 → 로그인 씬 Play → Esc 없이 클릭·입력 · 캐럿 깜빡임 · 누른 칸 표시 · Tab 이동 · 회원가입 화면 칸
+- 3층(4장 4번과 함께): 누름 표시 진하기(`focusColor` 알파 0 / 0.12 / 0.2), 캐럿 모습
+- 씬 PR 머지 뒤 `task_guard.py set UNITY-266 INTEGRATED --role integration`
