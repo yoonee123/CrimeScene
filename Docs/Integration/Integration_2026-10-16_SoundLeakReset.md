@@ -174,3 +174,13 @@ Jira 반영용: **UNITY-261·262·263** — 완료 전이는 브레인.
 - 2층: 3장 #15 콘솔에서 `[autopsy_report]`·`[phone_forensics] 아이콘을 찾을 수 없어` 경고 0, 복도 입구 탁자에서 감정서를 주운 뒤 아이템 칸에 아이콘(3장 #4 와 함께)
 - 3층: 4장 2번(효과음)과 함께 아이템 칸 모습 한 번
 - 씬 PR 머지 뒤 `task_guard.py set UNITY-264 INTEGRATED --role integration`. 보고서 `## 문서 영향` 에 `Planning/남은작업_2026-10-27.md` B 표·C 의 F3
+
+## 9. 덧붙임 — 현장 가구 다시 닫기 (UNITY-265, 2026-10-16 추가)
+
+사용자 요청(팀원 방 통합 3층): 연 문·서랍을 다시 닫을 수 있게. 명세 `Specs/Field_Furniture_Close.md` 6장. **착수 때 UNITY-265 가 VERIFIED 면 이 통합에 함께 넣는다**(아니면 빼고 진행 — 브레인이 착수 알림 때 PR 번호·검증 head 를 알린다).
+
+- 코드 PR 은 `origin/feat/unity-261-sound` 위에서 땄다 — **#517 을 먼저 머지**한 뒤 이 PR 의 diff 가 `FieldInteractable.cs`(+ `EvidencePickup.cs` 읽기 전용 속성)·S2 보고서뿐인지 다시 보고 머지(`Assets/Jeong` — 사용자 채팅 승인 뒤 Claude 머지). 착수 때 `task_guard.py set UNITY-265 INTEGRATION_READY --role integration`
+- 값: `closable` 은 기본 켜짐이라 넣을 것 없음. 2-3 의 `FieldInteractable.openClip` 을 넣을 때 **`closeClip` 도 함께**(제안 ⚠ `끼익 소리_383815` 또는 `문 소리_369622`), 자동 문구(`○○ 열기` → `○○ 닫기`, 아니면 `닫기`)가 어색한 가구만 `closePromptText`(예: 액자 `액자 되돌리기`) — 팀원 방은 2-3 과 같이 `Field.prefab` 덮어쓰기로
+- 2층(3장 #5 와 함께): 방마다 움직이는 가구 하나 이상 열기 → 닫기 → 다시 열기, 숨김 증거 가구는 닫으면 증거가 안 보이고 다시 열면 보임 · **주운 뒤 다시 열어도 없음**, 침대 밑 같은 `None` 은 지금처럼 한 번
+- 3층(4장 2번과 함께): 닫는 소리·문구
+- 씬 PR 머지 뒤 `task_guard.py set UNITY-265 INTEGRATED --role integration`. 편집 허용 파일은 2-3 과 같다
