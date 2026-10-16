@@ -12,7 +12,7 @@ integration_group: sound-leak
 
 ## 1. 왜 하나
 
-사용자(2026-10-16): "사운드가 좀 부족하지 않나". 확인해 보니 **BGM·환경음이 게임 어디에서도 나오지 않는다.** 채연주가 BGM 6·환경음 6·효과음·UI 소리를 넣어 두었고 `AudioManager`(BGM 크로스페이드·환경음·효과음·UI 소스 넷, `DontDestroyOnLoad` 싱글턴)도 `Main_Scene` 에 있지만, `PlayBGM`·`PlayAmbience`·`PlaySFX` 를 부르는 코드가 하나도 없다. 지금 나는 소리는 오프닝 전화벨·수신음·독백 타자기, 발소리, 수첩·타이머 소리 정도다.
+사용자(2026-10-16): "사운드가 좀 부족하지 않나". 확인해 보니 **BGM 이 게임 어디에서도 나오지 않는다.** (정정 2026-10-16, S2 발견: 환경음은 `Main_Scene` `@AudioSystem` 의 `Ambience_Source` 가 `사무실환경음` 을 playOnAwake 로 **게임 내내** 틀고 있다 — 구역과 무관. 그리고 `AudioManager.ambienceSource` 칸이 비어 있어 `PlayAmbience` 가 그 소스를 쓰지 못한다 → 통합이 연결하고 playOnAwake 를 끈다, 6장) 채연주가 BGM 6·환경음 6·효과음·UI 소리를 넣어 두었고 `AudioManager`(BGM 크로스페이드·환경음·효과음·UI 소스 넷, `DontDestroyOnLoad` 싱글턴)도 `Main_Scene` 에 있지만, `PlayBGM`·`PlayAmbience`·`PlaySFX` 를 부르는 코드가 하나도 없다. 지금 나는 소리는 오프닝 전화벨·수신음·독백 타자기, 발소리, 수첩·타이머 소리 정도다.
 
 ## 2. 확정 결정 (2026-10-16)
 
@@ -57,6 +57,8 @@ integration_group: sound-leak
 
 ## 6. 통합 몫 (`Main_Scene` — 사용자 직접 머지)
 
+- **`@AudioSystem` 의 `AudioManager.ambienceSource` ← `Ambience_Source` 연결, `Ambience_Source` 의 playOnAwake 끔**(지금은 사무실 환경음이 게임 내내 나온다 — S2 발견)
+
 - `GameAudio` 를 늘 켜진 곳(`GameManager` 등)에 붙이고 4장·3장 음원 연결. `UiClickSound` 를 메인 캔버스들(심문 UI·기록 화면·안내판·쉬는 시간·엔딩·수첩)에
 - `AudioManager` 의 BGM 소스 볼륨은 인스펙터 값(페이드가 그 값으로 돌아간다 — 코드 줄 `AudioManager.cs:66·70`) — 3층에서 정한다 ⚠ 0.35
 - **로그인 화면 BGM**: `Login.unity` 에 `AudioSource`(playOnAwake·loop, `시작장면.wav`) — 코드 없이 씬 값 ⚠. `Login.unity` 는 한지호 폴더라 사용자 머지
@@ -72,6 +74,13 @@ integration_group: sound-leak
 ## 8. 문서 영향 (S2 보고서 끝에)
 
 `202_interrogation.md` 스크립트 표(새 클래스 셋, 기존 다섯의 새 필드), `205_audio_sequence.md` 1장(`AudioManager` 를 `GameAudio` 가 쓴다), `201_common.md` 클래스 표.
+
+## 8-1. S2 뒤 브레인 결정 (2026-10-16, PR #517)
+
+- `FieldInteractable.closeClip` 은 없다 — 가구에 닫는 동작이 없다(받아들임)
+- 쉬는 시간 칸이 비면 끄지 않고 **심문실 음원을 유지**한다(⚠3 대신 — 받아들임)
+- 시간 정지는 실제로 있다(현장 진입 안내 `HelperDialogueTrigger` 가 들어서자마자 `timeScale 0`) — `GameAudio` 가 바꾸기를 미루고 멈춰 있으면 페이드 없이 바꾼다(받아들임)
+- `AudioManager`(채연주) 의 볼륨 문제 — 페이드 도중 다시 부르면 볼륨 기준이 줄어든 채 남음, 환경음 키우기 목표 0.4 고정 — 는 **S3 가 실제 흐름(구역·단계 전환 간격)에서 걸리는지 확인**한다. 걸리면 채연주에게 알린 뒤 최소 수정 재작업(바인딩 3-1), 아니면 발표 뒤
 
 ## 9. ⚠ 확인 필요
 
