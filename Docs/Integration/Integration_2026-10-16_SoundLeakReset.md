@@ -195,3 +195,11 @@ EC2 배포 로그인 실측 중 사용자 발견: 메인 씬 Play 뒤 로그인 
 - 2층(3장 #14 와 함께): 메인 씬 Play → 멈춤 → 로그인 씬 Play → Esc 없이 클릭·입력 · 캐럿 깜빡임 · 누른 칸 표시 · Tab 이동 · 회원가입 화면 칸
 - 3층(4장 4번과 함께): 누름 표시 진하기(`focusColor` 알파 0 / 0.12 / 0.2), 캐럿 모습
 - 씬 PR 머지 뒤 `task_guard.py set UNITY-266 INTEGRATED --role integration`
+
+## 11. 덧붙임 — 효과음 다섯 자르기 (UNITY-267, 2026-10-16 추가)
+
+3층 사용자 지적(문 소리 귀 아픔·효과음 반복·김) → 사용자 결정: 잘린 음원이 올 때까지 다섯 음원(끼익·문 소리·카메라·종이·열쇠)을 쓰는 칸을 비우고 커밋. 명세 `Specs/Sfx_Trim.md` 5장. **UNITY-267 이 VERIFIED 가 되면 브레인이 PR 번호·검증 head 를 알린다** — 이 통합이 아직 씬 PR 전이면 함께, 이미 머지했으면 작은 통합 하나로.
+
+- 새 파일 `Assets/Jeong/Audio/Sfx/Sfx_Creak_Short.wav`·`Sfx_Door_Short.wav`·`Sfx_Camera_Short.wav`·`Sfx_Paper_Short.wav`·`Sfx_Key_Short.wav` 를 **비운 칸 표 그대로** 다시 연결(원본 끼익 → Creak, 문 소리 → Door, 카메라 → Camera, 종이 → Paper, 열쇠 → Key)
+- 코드 PR 은 `Assets/Jeong` 이라 사용자 채팅 승인 뒤 Claude 머지. 착수 때 `task_guard.py set UNITY-267 INTEGRATION_READY --role integration`
+- 3층: 사용자가 다시 들어 본다(문 열고 닫기·가구·줍기·금고)
