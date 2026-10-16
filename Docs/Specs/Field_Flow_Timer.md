@@ -77,7 +77,7 @@ role: S2
 | `float confirmWindow = 3f` ⚠2 | |
 | `GameObject promptRoot` / `TMP_Text promptLabel` | 자기 안내 UI(오프닝처럼 `FieldPrompt` 가 없는 곳). **둘 다 비어 있으면 `FieldPrompt.Instance` 를 쓴다**(현장) |
 
-- 같은 오브젝트에 `isTrigger` 콜라이더가 있어야 한다(없으면 `ZoneTriggerVolume` 과 같은 투로 경고). 플레이어는 `Player` 태그
+- 같은 오브젝트에 `isTrigger` 콜라이더가 있어야 한다(없으면 경고 — 옛 `ZoneTriggerVolume` 과 같은 문구, 그 파일은 2026-10-16 삭제). 플레이어는 `Player` 태그
 - `OnEnable` 에서 플레이어가 이미 트리거 안이면 직접 판정한다(`EvidencePickup.IsPlayerInsideTrigger` 와 같은 방식 — 구역 재진입 때 `OnTriggerEnter` 가 오지 않는다)
 - 안내 문구: 자기 UI 면 `promptText + " [E]"`(⚠3 — 에임 명세 `Field_Aim.md` 의 "문구 뒤에 키" 와 같은 모양). `FieldPrompt` 를 쓸 때는 `FieldPrompt.Show(this, promptText)` 로 넘기고 모양은 `FieldPrompt` 에 맡긴다. 나갈 때·잠김·비활성 때 `Hide(this)`
   - **구현 (S2 J3)**: 자기 UI 모양은 인스펙터 값 **`promptFormat = "{0} [E]"`** 로 뺐다 — 키나 모양을 바꿀 때 코드가 아니라 값만 고친다. 두 번 누르기 문구도 같은 모양(`한 번 더 누르면 이동 [E]`)
