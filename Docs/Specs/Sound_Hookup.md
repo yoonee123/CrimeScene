@@ -1,0 +1,80 @@
+---
+task: UNITY-261
+role: S2
+integration_group: sound-leak
+---
+# 명세: 사운드 붙이기 — 구역별 BGM·환경음, 주요 효과음
+
+- 작성: `[브레인]` 세션, 2026-10-16. **상태: 확정**(⚠ 항목은 제안값 — 통합 3층에서 들어 보고 정한다)
+- Jira **UNITY-261**
+- 범위: **S2 는 `Assets/Jeong/` 만.** 음원(`Assets/Yeonju/Audio/`, `Assets/Sleepyeon/Sound/`)과 `AudioManager`(`Assets/Yeonju/AudioManager.cs`)는 **채연주·김서연 것 — 고치지 않고 쓰기만 한다.** 씬·프리팹·`Server/` 는 건드리지 않는다(연결은 통합 몫, 6장)
+- 병렬: UNITY-262(비밀 누설 연출, `ChatManager`·`Inter_UI`)와 같은 통합으로 묶는다(`integration_group: sound-leak`). **이 작업은 `ChatManager`·`Inter_UI` 를 바꾸지 않는다**
+
+## 1. 왜 하나
+
+사용자(2026-10-16): "사운드가 좀 부족하지 않나". 확인해 보니 **BGM·환경음이 게임 어디에서도 나오지 않는다.** 채연주가 BGM 6·환경음 6·효과음·UI 소리를 넣어 두었고 `AudioManager`(BGM 크로스페이드·환경음·효과음·UI 소스 넷, `DontDestroyOnLoad` 싱글턴)도 `Main_Scene` 에 있지만, `PlayBGM`·`PlayAmbience`·`PlaySFX` 를 부르는 코드가 하나도 없다. 지금 나는 소리는 오프닝 전화벨·수신음·독백 타자기, 발소리, 수첩·타이머 소리 정도다.
+
+## 2. 확정 결정 (2026-10-16)
+
+| 항목 | 결정 |
+|---|---|
+| 방식 | `AudioManager` 를 **그대로 쓴다**(고치지 않음). 없으면 조용히 아무것도 안 한다 |
+| 음원 | 이미 있는 것만 쓴다. 어느 음원을 어디에 쓸지는 **인스펙터 값** — 4장은 제안(⚠), 통합 3층에서 사용자가 들어 보고 고른다 |
+| 비우면 | 모든 새 필드가 비어 있으면 **지금 동작 그대로**(소리 없음) |
+| 볼륨 | 전체 볼륨(`VolumeSettings` → `AudioListener.volume`, 로그인·쉬는 시간 소리 버튼)이 모든 소리에 곱해진다 — 따로 할 일 없음. BGM·효과음 따로 조절은 발표 뒤(체크리스트 D) |
+
+## 3. `GameAudio` (신규, `Assets/Jeong/Scripts/GameAudio.cs`) — 구역별 BGM·환경음
+
+- 필드(`[SerializeField] private` + `[Tooltip]`): 구역마다 `AudioClip bgm`·`AudioClip ambience` — `opening*`, `field*`, `interrogation*`, 그리고 쉬는 시간·종료(라운드 `Break`·`Final`)용 `breakBgm`·`breakAmbience`. `fadeSeconds = 1.5f` ⚠. 엔딩은 필드 없이 **BGM·환경음을 끈다**(영상 소리만)
+- 구독: `GameFlowManager.Instance.OnZoneChanged(prev, next)` — `next` 에 맞는 BGM·환경음으로 바꾼다. 구독할 때 이미 `Current` 가 정해져 있으면 그 구역으로 한 번 적용(씬 다시 부르기 — `GameRestart` — 뒤 오프닝 포함). 심문실에서는 `RoundState.Instance.OnPhaseChanged` 도 본다 — `Break`·`Final` 이면 쉬는 시간 음원, `Interrogating` 이면 심문실 음원
+- 호출: `AudioManager.Instance.PlayBGM(clip, fade)`·`PlayAmbience`·`StopBGM`·`StopAmbience`. 클립이 비면 그 소스는 **끈다**(이전 구역 소리가 남지 않게) ⚠ — 다르게 판단하면 보고서에
+- **시간 정지 대비**: `AudioManager` 의 페이드는 `Time.deltaTime` 으로 돈다. 조력자 대사 등으로 `Time.timeScale == 0` 일 때 구역이 바뀌면 페이드가 멈춘다 — 그때는 `fade = 0` 으로 부르는 등 `GameAudio` 안에서 피한다(`AudioManager` 는 고치지 않는다). 실제로 그런 순간이 있는지(현장 진입 안내 `FieldEntryGuide` 등) 코드에서 확인해 보고서에
+- `AudioManager` 는 `DontDestroyOnLoad` 라 다시 하기(씬 다시 부르기) 뒤에도 살아 있다 — 새 씬의 `GameAudio` 가 다시 구독해 오프닝 음원으로 바꾸는지 확인(옛 씬 구독이 남지 않게 `OnDisable`·`OnDestroy` 해제)
+- 관리자 없는 씬(팀원 연습 씬): 아무것도 안 한다(경고 한 줄 이하)
+
+## 4. 효과음 — 지금 스크립트에 선택 필드로
+
+공통 도우미 `Sfx.Play(AudioClip clip, float volume = 1f)`(신규 정적 클래스, `Assets/Jeong/Scripts/Sfx.cs`): `AudioManager.Instance` 가 있으면 `PlaySFX`, 없으면 카메라 위치에서 `AudioSource.PlayClipAtPoint`. 클립이 null 이면 아무것도 안 한다.
+
+| 지점 | 스크립트(모두 `Assets/Jeong/Scripts`) | 새 필드 | 소리 제안 ⚠ |
+|---|---|---|---|
+| 현장 방 문 열림·닫힘 | `RoomDoor`(`Open`·`Close`, `instant` 일 때는 소리 없음) | `openClip`·`closeClip` | `문 소리_369622` / `끼익 소리_383815` |
+| 오프닝 사무실 문·현장 출구 문 통과 | `ZoneDoor`(전환을 시작할 때) | `useClip` | `문 소리_369622` |
+| 용의자 착석·일어남 | `SuspectEntrance`(앉기 시작·일어나기 시작) | `sitClip`·`standClip` | `의자 끄는 소리_649068` |
+| 플레이어 착석 | `Inter_Manager`(좌석으로 이동이 끝날 때) | `playerSitClip` | `의자 끄는 소리_649068` |
+| 증거 줍기 성공 | `EvidencePickup`(서버 획득 성공 콜백) | `pickupClip` | `카메라 돌아가는 소리_826896` 또는 `종이 넘기는 소리_248045` |
+| 미끼·조작 가구 열기·닫기 | `FieldInteractable`(움직임 시작) | `openClip`·`closeClip`(가구마다) | 서랍·문 `끼익 소리`, 금고 `열쇠 소리_387714` |
+| 버튼 클릭 | **신규** `UiClickSound`(`Assets/Jeong/Scripts/UiClickSound.cs`) — 붙은 오브젝트 아래 모든 `Button`(꺼진 것 포함)에 `Start` 에서 클릭 소리를 붙인다. `exclude` 목록 | `clickClip`, `exclude[]` | `버튼 누르는 소리_677861`(UI 소스 — `PlayUISound`) |
+
+- 소리 때문에 동작 순서가 바뀌면 안 된다 — 재생은 그 자리에서 부르고 기다리지 않는다
+- 수첩(김서연 `Paper Flip`)·타이머·전화·독백·발소리는 **그대로**(이미 있음)
+
+## 5. 쓰지 않을 것 / 하지 않을 것
+
+- 팀원 폴더 스크립트(`Assets/Yeonju`·`Assets/Sleepyeon`·`Assets/Jiho`) 수정, `AudioManager`·`AudioSystem` 수정 — 고칠 것이 보이면 보고서에 파일·줄·이유
+- 오디오 믹서·BGM/효과음 따로 조절(발표 뒤)
+- 서버 변경
+
+## 6. 통합 몫 (`Main_Scene` — 사용자 직접 머지)
+
+- `GameAudio` 를 늘 켜진 곳(`GameManager` 등)에 붙이고 4장·3장 음원 연결. `UiClickSound` 를 메인 캔버스들(심문 UI·기록 화면·안내판·쉬는 시간·엔딩·수첩)에
+- `AudioManager` 의 BGM 소스 볼륨은 인스펙터 값(페이드가 그 값으로 돌아간다 — 코드 줄 `AudioManager.cs:66·70`) — 3층에서 정한다 ⚠ 0.35
+- **로그인 화면 BGM**: `Login.unity` 에 `AudioSource`(playOnAwake·loop, `시작장면.wav`) — 코드 없이 씬 값 ⚠. `Login.unity` 는 한지호 폴더라 사용자 머지
+- 3층(사용자 — 들어 보고 고르기): 구역마다 BGM·환경음, 효과음이 거슬리지 않는지, 볼륨
+- 제안 배치 ⚠: 오프닝 = 환경음 `사무실환경음`(BGM 없음 — 전화벨이 주인공) / 현장 = BGM `현장 조사 BGM` 셋 중 하나 / 심문실 = BGM `취조실 BGM` + 환경음 `취조실 시계소리` / 쉬는 시간·종료 = BGM `조용한 단서` / 엔딩 = 끔
+
+## 7. 테스트 (S2)
+
+- 배치모드 컴파일 error CS 0(디스크 여유 먼저)
+- 새 필드가 빈 지금 씬 = 지금 동작(소리 없음, 예외 없음) — 코드 경로 대조
+- 가능하면 스크래치 프로젝트 PlayMode 로: 구역 전환 → `PlayBGM` 호출, `timeScale 0` 중 전환, 다시 하기 뒤 구독 하나만 — 필수 아님
+
+## 8. 문서 영향 (S2 보고서 끝에)
+
+`202_interrogation.md` 스크립트 표(새 클래스 셋, 기존 다섯의 새 필드), `205_audio_sequence.md` 1장(`AudioManager` 를 `GameAudio` 가 쓴다), `201_common.md` 클래스 표.
+
+## 9. ⚠ 확인 필요
+
+- ⚠1 4장·6장 음원 배치 — 3층
+- ⚠2 `fadeSeconds` 1.5초, BGM 볼륨 0.35
+- ⚠3 클립이 빈 구역에서 이전 소리를 끄는 것
