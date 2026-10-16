@@ -203,3 +203,7 @@ EC2 배포 로그인 실측 중 사용자 발견: 메인 씬 Play 뒤 로그인 
 - 새 파일 `Assets/Jeong/Audio/Sfx/Sfx_Creak_Short.wav`·`Sfx_Door_Short.wav`·`Sfx_Camera_Short.wav`·`Sfx_Paper_Short.wav`·`Sfx_Key_Short.wav` 를 **비운 칸 표 그대로** 다시 연결(원본 끼익 → Creak, 문 소리 → Door, 카메라 → Camera, 종이 → Paper, 열쇠 → Key)
 - 코드 PR 은 `Assets/Jeong` 이라 사용자 채팅 승인 뒤 Claude 머지. 착수 때 `task_guard.py set UNITY-267 INTEGRATION_READY --role integration`
 - 3층: 사용자가 다시 들어 본다(문 열고 닫기·가구·줍기·금고)
+
+## 12. 덧붙임 — 심문 채팅 효과음 (UNITY-268, 2026-10-16 추가)
+
+3층 사용자 요청("채팅 보낼 때·AI 가 답할 때 말하는 듯한 효과음"). 명세 `Specs/Chat_Sfx.md` 4장. UNITY-267 S2 가 이어서 만든다. **VERIFIED 가 되면 브레인이 PR 번호·검증 head 를 알린다** — 씬 PR 전이면 함께, 뒤면 267 과 함께 작은 통합으로. `ChatManager.sendClip`·`replyClip` ← 새 음원 둘(`Assets/Jeong/Audio/Sfx/Sfx_ChatSend_Short`·`Sfx_ChatReply_Short`), `Assets/Jeong` 이라 사용자 채팅 승인 뒤 Claude 머지. 착수 때 `task_guard.py set UNITY-268 INTEGRATION_READY --role integration`.
