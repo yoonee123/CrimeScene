@@ -272,6 +272,7 @@ npm start        # node server.js, PORT 기본 3000
 - **발표 모드(`/api/demo/*`, 2-6) 켜고 끄기** — 녹화 때만 켠다(2026-10-14)
   - 로컬: `DEMO_MODE=1 npm start`
   - EC2 켜기: `.env` 에 `DEMO_MODE=1` 한 줄 → `pm2 restart crime-server` → 기동 로그에 `[demo] 발표 모드 켜짐` 확인
+  - **켰을 때는 기동 로그로만 확인한다 — `/api/demo/*` 를 확인용으로 부르지 않는다.** 켜진 상태의 `POST /api/demo/end-round` 는 확인 목적이어도 **운영 서버의 라운드를 실제로 끝낸다**(2026-10-16 흐름 플레이 F1 — 다섯 명 `reset-tension` 으로 복구). `end-round` 404 확인은 **끌 때만** 한다
   - EC2 끄기(녹화가 끝나면): 그 줄을 지우고 `pm2 restart crime-server` → 로그에 `[demo]` 가 없고 `POST /api/demo/end-round` 가 404 인지 확인
   - **셸 환경변수(`--update-env`)로 켜지 않는다** — pm2 가 그 값을 기억해 `.env` 를 지워도 안 꺼질 수 있다
   - `.env` 만 바꾸므로 pull·`npm ci` 는 필요 없다(7장 I)
