@@ -24,7 +24,7 @@
 - **누설 심장 소리 7초**: 그대로 연결한다. 마지막 질문 턴이면 자동 돌려보내기(4초)에서 끊긴다 — 정상. 3층에서 "길다" 면 자른 음원은 새 파일이라 이 통합에서 만들지 않고 브레인에(S2 후속)
 - **새 게임 초기화 `statusText`**: `Login.unity` 를 로그인 BGM 때문에 어차피 바꾸므로 **잇는 것을 권한다**(서버가 느릴 때 화면이 멈춘 것처럼 보이지 않게 — S3 통합 주의 3). 대상 `Canvas/Status_Text`(AuthManager 와 같은 칸), 로그인·GUEST 두 컴포넌트에 같은 칸. 글자 색은 그대로(초록이 남음 — S2 6장). 3층에서 사용자가 "빼" 하면 연결만 비운다
 - **실서버 초기화(2층)는 전역 상태를 지운다** — 다른 사람 게임도 지운다. 3장 #12 직전에 **채팅으로 사용자에게 먼저 묻고** 답을 받은 뒤 한다. 발표 모드(`DEMO_MODE`)는 켜지 않는다
-- 261·262·263 S2·S3 세션 여섯은 **통합 확인(3장·4장)이 끝날 때까지 보관하지 않는다** — 재작업이 생기면 그 세션들에 보낸다. 씬 PR 머지 전에 브레인에 보관 요청 → 회신 받고 진행
+- **보관(2026-10-16 바뀜 — `CLAUDE.md` 7절)**: S3 는 검증 통과 직후 이미 보관됐다. **S2 는 이 통합이 그 코드 PR 을 머지할 때 브레인이 보관한다** — 코드 PR 머지 직전에 브레인에 "<PR 번호들> 머지합니다" 한 줄(회신을 기다리지 않는다 — S2 워크트리는 detached 라 머지에 걸리지 않는다). 통합 확인 중 재작업이 생기면 브레인이 새 칩으로 보낸다. 씬 PR 머지 전 보관 요청은 없다
 
 ## 편집 허용 파일
 
@@ -141,7 +141,6 @@
 
 - 범위: `Main_Scene.unity`·`Field.prefab`·`Office Room.prefab`·`Login.unity`(바꿨으면). `Packages/*`·`.vscode/`·`ProjectSettings/` 는 담지 않는다. 씬 잡음(URP 조명 등)은 오브젝트 단위로 걸러 `git apply --cached`
 - 커밋 `[Design] 사운드·비밀 누설 연출·새 게임 초기화 연결`, PR `--base main`. **PR 제목·브랜치에 작업 id 를 넣지 않는다**
-- **보관 요청 — 씬 PR 머지 전에**(0장)
 - `Assets/Main/`·`Assets/Jiho/` 가 섞이므로 **사용자 직접 머지**. 머지 뒤 `git switch main` → `git pull --ff-only origin main` → `task_guard.py set UNITY-261 INTEGRATED --role integration`(262·263 도 한 줄씩)
 
 **차단**: 우회하지 말고 멈춰서 정확한 문구를 보고한다.
@@ -152,7 +151,7 @@
 
 `## 문서 영향`(S2·S3 보고서 끝 절을 확인해 적는다): `202_interrogation.md`(새 클래스 `GameAudio`·`Sfx`·`UiClickSound`·`ServerGameReset` 행, `ChatManager`·`Inter_UI` 누설 칸, `LoginSceneLoader`·`GuestLogin` 행, 소리 칸이 생긴 다섯 스크립트), `205_audio_sequence.md` 1장(`AudioManager` 칸 `bgmVolume`·`ambienceVolume`·`unscaledDeltaTime`·남은 조기 반환, 크기는 칸으로, `ambienceSource` 연결 뒤 값), `201_common.md` 클래스 표, `206_server.md`(초기화 두 API 의 호출처에 `ServerGameReset`·`GameRestart`, 117·180줄, 전역 상태 주의), `100_game_design.md`(누설은 화면 연출로 보인다), `Specs/Sound_Hookup.md` 1장(사무실 소리가 게임 내내 나던 사실)·8-1(시간 정지 전제), `Planning/시연영상_대본.md`(누설 연출로 알아본다 — 3층 확정 모습으로), `Planning/남은작업_2026-10-27.md` A-6d·C 의 F2.
 
-Jira 반영용: **UNITY-261·262·263** — 완료 전이는 브레인.
+Jira 는 사용자가 요청할 때만 갱신한다(`CLAUDE.md` 7절) — 대상 키 UNITY-261·262·263(+ 8~10장을 함께 넣었으면 264·265·266)만 보고서에 적는다.
 
 ## 7. 정리 (지우기 직전에 `git worktree list` 브랜치·`list_sessions` 열린 세션·커밋 안 된 파일 재확인. 어긋나면 지우지 않고 보고. 손으로 지우지 않는다 — 실패하면 `~/.claude/tools/find_worktree_procs.ps1 -Path <폴더>` 목록을 붙여 사용자에게 수동 삭제 요청)
 
