@@ -82,22 +82,28 @@ role: S2
 | `movingPart` (Transform) | 움직일 부분. 비면 자기 자신 |
 | `targetLocalPosition` · `targetLocalEuler` | 목표 로컬 값. `motion` 에 따라 하나만 쓴다 |
 | `duration` (기본 0.35) | 보간 시간(초). 0 이면 즉시 |
-| `openOnce` (기본 true) | 한 번 열면 다시 반응하지 않는다 |
-| `promptAfterOpen` (기본 빈 문자열) | 열린 뒤 띄울 문구. 비면 안 띄운다 |
-| `sfx` (AudioClip) | 선택. 있으면 조작할 때 한 번 재생 |
+| `openOnce` (기본 true) | 한 번 열면 다시 반응하지 않는다. **닫을 수 있는 가구(`closable` + Move·Rotate)는 이 값을 보지 않는다**(2026-10-16 UNITY-265) |
+| `promptAfterOpen` (기본 빈 문자열) | 열린 뒤 띄울 문구. 비면 안 띄운다. 닫을 수 있는 가구는 이 값 대신 `closePromptText` 를 띄운다 |
+| `sfx` (AudioClip) | 선택. 있으면 조작할 때 한 번 재생. `openClip` 이 있으면 `openClip` 만 낸다 |
+| `openClip` (AudioClip) | **2026-10-16 (UNITY-261, PR #517).** 선택. 열 때(움직임 시작) 한 번 `Sfx.Play`(`AudioManager` 효과음 소스). 비면 위 `sfx` 그대로 |
+| `closable` (기본 true) | **2026-10-16 (UNITY-265, PR #544).** 움직이는 가구(Move·Rotate)를 연 뒤 E 로 다시 닫는다. `motion` 이 `None` 이면 보지 않는다. 끄면 여는 동작만(`openOnce` 규칙 그대로) |
+| `closePromptText` (기본 빈 문자열) | **2026-10-16 (UNITY-265).** 닫을 수 있는 가구가 열린 동안 띄울 문구. 비면 자동 — `promptText` 끝의 `열기` 를 `닫기` 로(`서랍 열기` → `서랍 닫기`), `열기` 로 끝나지 않으면 `닫기` ⚠ |
+| `closeClip` (AudioClip) | **2026-10-16 (UNITY-265).** 선택. 닫기 시작할 때 한 번 `Sfx.Play`. 비면 소리 없음(여는 소리는 닫을 때 내지 않는다) |
 
 **동작**
 
 1. `Awake`: 트리거 콜라이더를 확인한다. 없거나 `isTrigger` 가 아니면 `EvidencePickup` 과 같은 투로 경고를 낸다
 2. 플레이어(태그 `Player`)가 트리거에 들어오면 `FieldPrompt.Instance?.Show(this, promptText)`. 나가면 `Hide(this)`
+   - **2026-10-16 (UNITY-265 재작업 1)**: 닫을 수 있는 가구는 **열린 동안(움직이는 중 포함) 닫힌 자리의 트리거(`Awake` 때 자세)와 겹쳐도 안으로 본다** — 트리거가 `BoxCollider` 이고 `movingPart`(비면 자기)와 함께 움직일 때(`Awake` 에서 `movingPart` 부모 기준으로 기억, 판정은 플레이어 콜라이더와의 겹침). 그래서 트리거를 문짝에 붙여도 연 그 자리에서 닫힌다(금고 문처럼 고정 부모에 둘 필요 없음). 트리거가 움직이지 않는 가구(금고 문·큰 캐리어)와 `BoxCollider` 가 아닌 트리거는 지금처럼 물리 트리거만 본다
 3. `Update` 에서 `E` 를 받는다. **`PlayerController.IsBlocked` 가 true 면 무시한다**(`EvidencePickup` 과 같은 규칙)
 4. 조작되면
    - `revealTargets` 를 모두 `SetActive(true)`
    - `motion` 에 따라 `movingPart` 를 목표값으로 `duration` 동안 보간한다(코루틴)
-   - `sfx` 가 있으면 한 번 재생
+   - `openClip` 이 있으면 그것을, 없고 `sfx` 가 있으면 그것을 한 번 재생
    - `openOnce` 면 더 반응하지 않고, 안내는 `promptAfterOpen` 으로 바꾼다(비면 숨긴다)
-5. `OnDisable` 에서 자기 안내를 내린다. 보간 중이면 목표값으로 **즉시 맞춘 뒤** 끝낸다 — 구역을 나갔다 들어와도 반쯤 열린 서랍이 남지 않게 한다
-6. 로그는 조작할 때 한 줄만 — `[FieldInteractable] <이름> 조작, 드러낸 것 N개`
+   - **2026-10-16 닫기 (UNITY-265)**: 닫을 수 있는 가구(`closable` + Move·Rotate)는 열린 동안 안내가 `closePromptText`(비면 자동 문구)이고, E 를 받으면 `Awake` 때 자리(원래 자리)로 보간해 닫으며 `revealTargets` 를 모두 끈다(`closeClip` 한 번). 다시 E 면 다시 연다(되풀이). 이미 주운 증거는 다시 켜져도 `EvidencePickup.OnEnable → ApplyAcquiredState` 가 스스로 끈다. 드러낸 증거의 서버 줍기 요청이 진행 중이면(`EvidencePickup.IsRequesting`) 닫지 않는다(E 무시) ⚠. 보간 중 E 는 지금 자세에서 새 목표로 돌아선다
+5. `OnDisable` 에서 자기 안내를 내린다. 보간 중이면 **지금 목표값**(2026-10-16 — 열림이면 연 자리, 닫힘이면 원래 자리)으로 **즉시 맞춘 뒤** 끝낸다 — 구역을 나갔다 들어와도 반쯤 열린 서랍이 남지 않게 한다
+6. 로그는 조작할 때 한 줄만 — `[FieldInteractable] <이름> 조작, 드러낸 것 N개`, 닫을 때 `[FieldInteractable] <이름> 닫힘, 숨긴 것 N개`(2026-10-16)
 
 **주의**
 

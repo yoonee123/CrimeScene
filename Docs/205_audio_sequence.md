@@ -7,7 +7,7 @@
 
 | 클래스 | 역할 | public API |
 |---|---|---|
-| `AudioManager` | 싱글톤(`Instance`, DontDestroyOnLoad). 소스 4개: BGM(페이드 크로스), 앰비언스(루프, 볼륨 0.4), SFX(PlayOneShot), UI | `PlayBGM(clip, fade, loop)`, `StopBGM(fade)`, `PlayAmbience(clip, fade)`, `StopAmbience(fade)`, `PlaySFX(clip, vol)`, `PlayUISound(clip, vol)` |
+| `AudioManager` | 싱글톤(`Instance`, DontDestroyOnLoad). 소스 4개: BGM(페이드 크로스), 앰비언스(루프), SFX(PlayOneShot), UI. **2026-10-16 최소 수정(UNITY-261 재작업, 코드 PR #517 — 채연주 폴더, 바인딩 3-1·사용자 승인)**: 키우기 목표가 칸이 됐다 — `bgmVolume`(0 이하면 `Awake` 때 BGM 소스 볼륨, 그것도 0 이면 0.5)·`ambienceVolume`(기본 0.4, 전에는 0.4 고정). 페이드 다섯은 `Time.unscaledDeltaTime` 이라 시간 정지(`timeScale 0` — 조력자 대사) 중에도 끝까지 간다. **크기는 소스가 아니라 이 두 칸으로 정한다** — Play 중에 소스 볼륨을 바꾸면 다음 키우기가 칸 값으로 덮는다(`bgmVolume` 은 `Awake` 에서 한 번만 읽는다). 줄이기 시작 볼륨·끄기 뒤 복원·공개 API·싱글턴은 그대로. **남은 것**: `PlayBGM`·`PlayAmbience` 첫 줄의 조기 반환(같은 곡이 재생 중이면 건너뜀 — 줄이는 중인 이전 곡도 "재생 중" 이다)과 소스 null 검사 없음(소스가 비면 `NullReferenceException`). 이제 `GameAudio`(BGM·환경음)와 `Sfx`(효과음·UI)가 부른다(`Assets/Jeong`, `202_interrogation.md` 1장 — `GameAudio` 는 같은 곡을 다시 요청하지 않고 줄이기가 끝날 때까지 다음 바꾸기를 미뤄 조기 반환을 피한다). 파일은 CP949 그대로다(L1). **`Main_Scene` `@AudioSystem` 씬 값**(2026-10-16 통합, 씬 PR #557): `ambienceSource` ← 자식 `Ambience_Source`(전에는 비어 있었다), `Ambience_Source` playOnAwake 끔(전에는 사무실 환경음이 구역과 무관하게 게임 내내 났다), `bgmVolume` **0.35**, `ambienceVolume` **0.4** | `PlayBGM(clip, fade, loop)`, `StopBGM(fade)`, `PlayAmbience(clip, fade)`, `StopAmbience(fade)`, `PlaySFX(clip, vol)`, `PlayUISound(clip, vol)`, 인스펙터 `bgmSource`·`ambienceSource`·`sfxSource`·`uiSource`, **`bgmVolume`(0 = 시작 때 소스 볼륨)·`ambienceVolume`(0.4)(2026-10-16)** |
 | `AudioSystem` | `AudioManager` 와 거의 같은 싱글톤(소스: BGM/앰비언스/SFX/Voice) | ⚠ 중복. 씬 사용 0 — 하나로 정리 |
 | `OpeningSequence` | 시작 시 플레이어·카메라의 모든 MonoBehaviour 비활성 + 커서 잠금 → 독백 `monologueLines[]` 를 타자기 효과(글자당 `typingSpeed`, 음원 `trimStartTime` 부터 재생)로 출력 → 페이드 패널 해제 → `phoneTrigger.StartPhoneRinging()` → 스크립트 복구, 커서 해제 | 인스펙터 |
 | `PhoneTrigger` | 전화벨 재생(`StartPhoneRinging`, 받을 때까지 `loop = true`). 트리거 안에서 이동 입력 시 안내 자막, E 키(`answerKey`)로 수신 → 벨 정지·수신음(`acceptAudioSource`) → 반장 대사 `callLines` 4줄(`lineSeconds` 2.5초씩) → 문 안내(`doorGuide`)를 띄운 채 유지하고 그 순간 `onCallFinished` 한 번 (2026-10-14, UNITY-253) | `StartPhoneRinging()`, `onCallFinished`(UnityEvent) |
@@ -44,7 +44,7 @@ Scene 시작 → OpeningSequence.Start: 플레이어 조작 OFF, 페이드 패�
 
 ## 3. 사운드 목록
 
-`Assets/Yeonju/Audio/` 하위 폴더별 파일 (⚠ 확인 필요: 목록·용도 표를 여기 채울 것). 현재 코드에서 참조하는 용도: 타자기, 전화벨, 수화기, 발소리, 수첩 닫힘(Sleepyeon), 탭 전환·팝업(Sleepyeon), 타이머 경고(Sleepyeon).
+`Assets/Yeonju/Audio/` 하위 폴더별 파일 (⚠ 확인 필요: 목록·용도 표를 여기 채울 것). 현재 코드에서 참조하는 용도: 타자기, 전화벨, 수화기, 발소리, 수첩 닫힘(Sleepyeon), 탭 전환·팝업(Sleepyeon), 타이머 경고(Sleepyeon). **2026-10-16(UNITY-261)부터** 구역 BGM·환경음(`GameAudio` — `1_BGM/현장 조사 BGM (Crime Scene Investigation)`·`조용한 단서`, `2_Ambience/사무실환경음335715`·`취조실 시계소리187930`), 의자 끄는 소리(`3_SFX/의자 끄는 소리_649068`)·버튼 소리(`4_UI/버튼 누르는 소리_677861`)도 쓴다 — 어디에 무엇을 넣었는지는 `202_interrogation.md` 1장 씬 값. 로그인 화면 BGM 은 `Login.unity` 의 `LoginBgm`(`시작장면`, playOnAwake·loop, 볼륨 0.35)
 
 ## 4. 알려진 문제 (2026-09-09)
 
@@ -52,7 +52,7 @@ Scene 시작 → OpeningSequence.Start: 플레이어 조작 OFF, 페이드 패�
 |---|---|---|
 | L1 | `AudioManager.cs`, `ConsoleToUI.cs`, `PhoneSequence.cs`, `ShowTextOnInput.cs`, `TypewriterEffect.cs` 가 CP949 로 저장 → 인스펙터 헤더·로그 한글 깨짐. ~~`OpeningSequence.cs`, `PhoneTrigger.cs`, `PlayerFootsteps.cs` 는 BOM 이 이중으로 들어감~~ — 2026-10-14 확인: 셋 다 BOM 하나(`EF BB BF` 뒤 바로 본문) | 전부 UTF-8(BOM 없음)로 재저장 |
 | L2 | `AudioSystem` ↔ `AudioManager` 중복, `PhoneSequence` ↔ `PhoneTrigger` 중복 | 각 하나로 |
-| L3 | Main_Scene 의 `AudioManager.ambienceSource` 미연결 → `PlayAmbience` 호출 시 NRE | 연결 또는 null 가드 |
+| ~~L3~~ | ~~Main_Scene 의 `AudioManager.ambienceSource` 미연결 → `PlayAmbience` 호출 시 NRE~~ | **해소 (2026-10-16, UNITY-261 씬 PR #557)** — `ambienceSource` ← `Ambience_Source` 연결(1장). null 가드는 여전히 없다(소스가 비면 NRE — `GameAudio`·`Sfx` 는 예외를 잡아 경고 한 번으로 넘긴다) |
 | H2 | `OpeningSequence` 가 플레이어의 **모든** MonoBehaviour 를 끄고 커서를 직접 조작 → `PlayerController`, `Inter_Manager` 와 정책 충돌 | 공용 조작 차단 API 로 교체 (`201_common.md` 4.2) |
 | — | 안내 문구를 `Debug.Log` 로 출력하고 `ConsoleToUI` 가 자막화 | 자막 API 분리 |
 

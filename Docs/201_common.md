@@ -57,7 +57,8 @@
 | `Player (Office)` (**비활성**) | `PlayerController`, `PlayerFootsteps` | Opening 구역의 플레이어 — `GameFlowManager` 가 켠다. `CanvasMouseController` 2개가 이쪽을 가리킴 (⚠ 재연결 필요, S3 H2) |
 | `InterragationRoom` 프리팹 | `Inter_Trigger`, `SuspectEntrance` ×5, 의자 | Jeong/Prefabs. **조명은 프리팹 안(`Lights_OPS`, 실시간 6개)이다**(2026-10-07, UNITY-238 PR #340 → UNITY-242 PR #357 에서 이름·값 변경). 씬에서 덧붙였던 `Plane001 (1)`·`Point Light`·`Spot Light`·`Spot Light (1)` 과 두 스폿의 자식 `Global Volume`×2 는 지웠다. 씬 덧붙임으로 남은 것은 `INTERACTION` 아래 용의자 5명과 삭제 1건뿐. **용의자 5명 시작 위치는 인스턴스 로컬 z 0.151**(x −22.52·y 0, 월드 (−63.16, −24.95)) — 시작점 → `SittingPivot` 직선이 서쪽 문 가운데를 지나게 −1.67 에서 옮겼다(UNITY-242 PR #357). 구조는 `202_interrogation.md` 4장 |
 | `Office Room` 프리팹 (**루트만 비활성**) | `OpeningSequence`, `PhoneTrigger`, `ShowTextOnInput` | 정본 `Assets/Main/Office Room.prefab`(2026-09-17 PR #168, 끝 공백 제거·guid 유지). 자식 `INTERACTION` 은 활성으로 저장. 루트와 `Player (Office)` 를 켜면 오프닝이 돈다. `OpeningSequence.playerObject`·`playerCamera` 는 씬에서 `Player (Office)` 로 덮어써 연결돼 있다. 음원 3종은 재연결됨(UNITY-218, PR #174). 남은 문제는 `205_audio_sequence.md` 2장. **2026-10-14 오프닝 출구 (UNITY-97, 씬 PR #445)**: `INTERACTION/FieldExitDoor` — 사무실 문(로컬 z −4.4) 앞 바닥 트리거 상자(중심 (0, 1.0, −3.2), 2.8 × 2.2 × 2.0) + `ZoneDoor`(target Field, `현장으로 출발`, **`startLocked = true`** — 2026-10-14 오프닝 전화 통합(UNITY-253, 씬 PR #456)에서 켰다. `INTERACTION/Phone_System` 의 `PhoneTrigger.onCallFinished` → 이 문의 `ZoneDoor.Unlock`(인자 없음)으로 반장 대사가 끝나면 열린다. `PhoneTrigger.acceptAudioSource` ← `Phone_System/Accept_Audio`. 문 오브젝트는 `INTERACTION` 아래 처음부터 켜져 있어야 한다), 안내 `Opening_Canvas/FieldExitPrompt`(TMP Pretendard Black 40 흰색, 화면 가운데 (0, −80), 꺼 둠 — 독백·전화 안내 패널과 겹치지 않음) |
-| `'@AudioSystem'` | `AudioManager` | `ambienceSource` 미연결 |
+| `'@AudioSystem'` | `AudioManager` | ~~`ambienceSource` 미연결~~ **2026-10-16 연결 (UNITY-261, 씬 PR #557)**: `ambienceSource` ← 자식 `Ambience_Source`(전에는 비어 있어 `PlayAmbience` 가 예외를 냈다), `Ambience_Source` playOnAwake 끔(전에는 사무실 환경음이 구역과 무관하게 게임 내내 났다), `bgmVolume` **0.35**·`ambienceVolume` **0.4**. 구역 소리는 `GameAudio` 가 바꾼다(아래 행). 상세 `205_audio_sequence.md` 1장 |
+| `GameManager` · 캔버스들 (소리) | `GameAudio`·`UiClickSound`(Jeong) | **2026-10-16 통합 (UNITY-261·262, 씬 PR #557).** `GameManager` 에 `GameAudio`(구역별 BGM·환경음 — 칸 값은 `202_interrogation.md` 1장). `UiClickSound`(`clickClip` `4_UI/버튼 누르는 소리_677861`)는 `InterUI`·`RoundUI`·`RoundUI/BreakPanel/Card/ForensicsList`·`GuideUI`·`Ending/EndingCanvas`·`Noteebook_Canvas`·`InterragationRoom/InterrogationTopUI` 에 하나씩. 누설 소리 전용 `InterUI/LeakAudio`(`AudioSource` 볼륨 0.5, clip 없음 → `Inter_UI.leakAudioSource`) |
 | `InterUI/BpmPanel/SessionInfoText` (**비활성**) | (`Inter_UI.sessionInfoText`) | **2026-09-16 신설 (PR #118).** 남은 질문·증거 수 표시. 2026-10-08(UNITY-244) `InterPanel` 에 둔 채 심박수 판 바로 아래(8px)로 옮겼다 — 피벗 (1,1), (1069, 342), 360×40, 위·오른쪽 정렬. **2026-10-16(UNITY-259 씬 PR #508)**: 아이콘 아래로 내린 심박수 판 뒤에 가려져 `InterUI/BpmPanel` 의 자식(판 바로 아래 오른쪽 정렬)으로 옮긴 뒤 **꺼 뒀다**(안 A, 사용자 선택 — 남은 질문은 대화창 머리줄·왼쪽 위 `RoundUI/HudText` 만). `Inter_UI` 는 글자만 바꾸고 켜고 끄지 않는다 |
 | `InterUI/InterPanel/SessionNoticeText` | (`Inter_UI.noticeText`) | **2026-09-16 신설.** 질문 소진·세션 소진·증거 거절 안내. 기본 비활성. **`InterPanel/NoticeBox` 와 다른 오브젝트다** — `NoticeBox` 는 `ItemInventoryManager` 전용이라 재사용하면 `HideNotice()` 가 잠금 사유까지 지운다(2026-10-15 UNITY-255: `NoticeBox` 는 대화창 입력줄 `InterPanel/Scroll View/InputArea/NoticeBox` 로 옮겨 증거 칩이 됐다) |
 | **수첩** | `NotebookManager`, `NotebookToggle` | **2026-09-14 통합 (PR #87·#88). Tab 키로 열고 닫는다.** 심문 중에도 열린다. **2026-10-14 (UNITY-252, 코드 PR #427)**: 허용 구역(`allowedZones`, 기본 Field·Interrogation)에서만 Tab 으로 열리고(열린 수첩을 닫는 Tab 은 언제나 받는다), **구역이 바뀌면 소리 없이 닫힌다** — 오프닝·엔딩에서는 열리지 않는다. 관리자가 없는 씬(연습 씬)은 어디서나 Tab. 씬 연결 없음(필드 기본값) |
@@ -120,6 +121,7 @@ class ItemData { string item_id; string room_id; string item_name; string desc_a
 | `ItemSlot` (Jiho) | `ChatManager.SelectItemForAttack(name, id)`, `ClearSelectedItem()` (Jeong) | 증거 첨부·해제 |
 | `CanvasMouseController` (Sleepyeon) | `PlayerController.isUIActive` (Jeong) | UI 열림 시 조작 차단 |
 | `HelperDialogueTrigger`, `OpeningSequence` (Sleepyeon, Yeonju) | 플레이어의 모든 MonoBehaviour `enabled` 토글 | 연출 중 조작 차단 (⚠ 서로 다른 방식 3종이 공존 — S3 H2) |
+| `GameAudio`·`Sfx` (Jeong) | `AudioManager.Instance` 의 `PlayBGM`·`StopBGM`·`PlayAmbience`·`StopAmbience`·`PlaySFX`·`PlayUISound` (Yeonju) | 구역별 BGM·환경음, 효과음·UI 소리 (2026-10-16 UNITY-261 — `AudioManager` 를 부르는 코드는 이 둘뿐) |
 | (예정) `ItemInventoryManager` (Jiho) | `ChatManager.OnEvidenceJudged(suspect_id, item_id, evidenceValid)` 이벤트 (Jeong, PR #55 에 포함) | 증거 사용 처리 `PostUseItem` + 슬롯 선택 해제. 구독 코드는 아직 없음 (S3 M3) |
 
 **⚠ 확인 필요**: 플레이어 조작 차단·커서 잠금을 세 곳(`PlayerController.Update`, `Inter_Manager.Update`, `CanvasMouseController`)이 서로 덮어쓴다. 단일 소유 구조(참조 카운트 `UIFocus` 류)를 다음 라운드에 도입한다.
@@ -198,7 +200,7 @@ class ItemData { string item_id; string room_id; string item_name; string desc_a
 
 | 클래스 | 폴더 | 역할 | 상세 |
 |---|---|---|---|
-| `PlayerController` | Jeong | 1인칭 이동·회전·헤드밥. `IsBlocked` 면 조작 차단 + 커서 해제. **커서는 이 클래스만 만진다.** 바닥 아래로 빠지면 마지막 접지 위치로 되돌린다(UNITY-245). `allowCrouch` 켠 플레이어만 앉기(UNITY-251) | `202` |
+| `PlayerController` | Jeong | 1인칭 이동·회전·헤드밥. `IsBlocked` 면 조작 차단 + 커서 해제. **커서는 이 클래스만 만진다**(로그인 씬에서는 `LoginInputFeedback` 이 커서를 푼다 — 2026-10-16 UNITY-266). 바닥 아래로 빠지면 마지막 접지 위치로 되돌린다(UNITY-245). `allowCrouch` 켠 플레이어만 앉기(UNITY-251) | `202` |
 | `UIFocus` | Jeong | 정적 참조 카운트. UI·연출은 `isUIActive` 를 직접 쓰지 말고 `Acquire(this)`/`Release(this)` | `202` |
 | `Inter_Trigger` | Jeong | 심문석 트리거. `E` 키로 `Inter_Manager.StartInterrogation()` | `202` |
 | `Inter_Manager` | Jeong | 심문 흐름(착석 → 용의자 선택 → `SetSuspectArrived` → UI 오픈 → 종료·퇴장). 이벤트 `OnInterrogationStarted/Ended` | `202` |
@@ -209,12 +211,17 @@ class ItemData { string item_id; string room_id; string item_name; string desc_a
 | `ChatManager` | Jeong | 채팅 말풍선, `POST /api/chat`, emotion → Animator, tension → BPM. 용의자별 대화 기록 | `202`·`206` |
 | `ChatBubble` | Jeong | 말풍선 하나(말풍선 프리팹 루트). 글 폭에 맞춰 폭을 정하고 최대 폭에서 줄바꿈, 초상화 동그라미. `Set(text, sprite)`·`SetText(text)` (UNITY-255) | `202` |
 | `NotebookToggle` | Jeong | **Tab 키로 수첩 열기/닫기.** 허용 구역에서만 열리고 구역 전환 때 닫힌다(UNITY-252) | `204` |
+| `GameAudio` | Jeong | 구역별 BGM·환경음. `GameManager` 에 1개, `GameFlowManager.OnZoneChanged`·`RoundState` 단계를 보고 `AudioManager` 를 부른다(UNITY-261) | `202`·`205` |
+| `Sfx` | Jeong | 정적 효과음 도우미. `Play(clip)`·`PlayUI(clip)` — `AudioManager` 로, 없으면 카메라 위치. 문·용의자·증거·가구 소리 칸이 쓴다(UNITY-261) | `202` |
+| `UiClickSound` | Jeong | 캔버스마다 하나. 아래 모든 `Button` 에 클릭 소리(UNITY-261) | `202` |
+| `ServerGameReset` | Jeong | 새 게임 시작(로그인·GUEST) 때 서버 게임 상태를 비우는 도우미 — 씬에 붙이지 않는다. `TryStart`·`IsRunning`·`Started`(UNITY-263) | `202`·`206` |
+| `LoginInputFeedback` | Jeong | 로그인 씬 입력 보조 — 시작 때 커서를 풀고, 포커스된 입력칸 배경을 은은하게 칠한다(UNITY-266) | `202` |
 | `SuspectManager` | Jiho | 용의자 슬롯 채우기, 심문 버튼 → 세션 시작 + `TriggerWalkToChair` | `203`·`206` |
 | `ItemInventoryManager`, `ItemSlot` | Jiho | 심문용 아이템 슬롯 | `203` |
 | `AuthManager` | Jiho | 회원가입·로그인 화면 | `206` |
 | `RoomInventoryManager` | Sleepyeon | 방별 아이템 탭·상세 팝업 | `204` |
 | `NotebookManager` | Sleepyeon | 수첩 탭·메모(PlayerPrefs) | `204` |
-| `AudioManager`, `AudioSystem` | Yeonju | 싱글톤 `Instance`. BGM/앰비언스/SFX | `205` |
+| `AudioManager`, `AudioSystem` | Yeonju | 싱글톤 `Instance`. BGM/앰비언스/SFX. `AudioManager` 는 `GameAudio`·`Sfx`(Jeong)가 부른다(2026-10-16) | `205` |
 | `OpeningSequence`, `PhoneTrigger`, `TypewriterEffect` | Yeonju | 오프닝·전화 연출 | `205` |
 
 ---

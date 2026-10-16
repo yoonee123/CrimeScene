@@ -114,20 +114,20 @@ round 1 · interrogating ─(다섯 명 질문 0)→ round 1 · break ─(POST /
 
 - **1라운드가 끝난 뒤 언제든**(쉬는 시간·2라운드 도중·2라운드 뒤, R7). 그 전이면 409 `ROUND_NOT_FINISHED` 와 질문이 남은 용의자 목록. 클라이언트는 쉬는 시간 화면의 최소 지목(`RoundBreakPanel`)이 부른다(2026-09-18, 한지호 UNITY-71 이 오면 교체)
 - 이미 지목했으면 409 `ALREADY_ACCUSED`
-- **지목은 상태 파일에 영구 기록된다.** 서버를 재시작해도 남는다. 두 번째 플레이를 하려면 초기화가 필요하다 (`POST /api/reset-tension`, 계획 항목 N "다시 하기")
+- **지목은 상태 파일에 영구 기록된다.** 서버를 재시작해도 남는다. 두 번째 플레이 전에는 초기화가 필요한데(`POST /api/reset-tension`), **로그인·GUEST 로 새 게임을 시작하면 자동으로 비워진다**(`ServerGameReset`, 2026-10-16 UNITY-263 — 에디터에서 `Main_Scene` 을 바로 Play 하면 안 비워진다). 게임 안에서는 다시 하기(`GameRestart`, 계획 항목 N)가 비운다
 
 ### 2-4. 나머지
 
 | 메서드·경로 | 요청 | 응답 | 호출자 |
 |---|---|---|---|
-| `POST /api/reset-tension` | `{suspect_id}` **필수** | 그 용의자 상태 초기화 **+ 지목 기록 삭제 + 감정 상태 비움**(2026-10-07). 빈 값은 400 `SUSPECT_ID_REQUIRED` | `ChatManager.ResetTension` (디버그) |
+| `POST /api/reset-tension` | `{suspect_id}` **필수** | 그 용의자 상태 초기화 **+ 지목 기록 삭제 + 감정 상태 비움**(2026-10-07). 빈 값은 400 `SUSPECT_ID_REQUIRED` | `ChatManager.ResetTension` (디버그), `GameRestart` (다시 하기 — 다섯 명), `ServerGameReset` (새 게임 시작 — 로그인·GUEST, 다섯 명, 2026-10-16 UNITY-263) |
 | `GET /api/suspects` | — | `{success, total_suspects, suspects:[...]}` (`ORDER BY suspect_id`) | `SuspectManager` |
 | `GET /api/suspects/interrogate-count` | — | `{interrogations:[{suspect_id, chat_count}]}` | `SuspectManager` |
 | `GET /api/interrogation-log/:suspectId` | — | 인메모리 통계 로그 (대사 원문 없음) | 없음 |
 | `GET /api/inventory` | — | `{success, total_items, acquired_count, inventory:[...]}` — 항목마다 `item_id, room_id, item_name, desc_after, is_takeable, is_used_in_int` + **`is_acquired`(0/1, 2026-09-18)** + **`is_forensics_done`(0/1, 2026-10-07)**. `desc_after` 는 DB `desc_round1` 의 별칭이고, **감정 완료 행만 `desc_round2` 로 바꿔 준다**(2라운드 값이 NULL·빈 문자열이면 원래 값). `item_name` 은 바꾸지 않는다. 2라운드 열 자체(`desc_round2`)는 응답에 싣지 않는다 — 감정 전 아이템의 답이 새면 안 된다. 행 수·순서는 감정과 무관하게 그대로(`ORDER BY` 없음) | `ItemInventoryManager`, `RoomInventoryManager`, `EvidenceState` |
 | `POST /api/inventory/use` | `{item_id}` | `is_used_in_int = TRUE` | 없음(호출처 없음). **되돌리는 엔드포인트가 없다** — `POST /api/inventory/reset` 은 획득 목록(과 2026-10-07 부터 감정 상태)만 비운다(2026-09-23 확인) |
 | **`POST /api/inventory/acquire`** | `{item_id}` | `{success, item_id(DB 표기), already, acquired_item_ids}`. 빈 값 400 `ITEM_ID_REQUIRED`, DB 에 없음 404 `ITEM_NOT_FOUND`, `is_takeable=0` 409 `NOT_TAKEABLE`, 이미 있으면 200 `already:true`(멱등). 대소문자 무시 | `EvidenceState.Acquire` (현장 획득) |
-| **`POST /api/inventory/reset`** | — | `{success, acquired_item_ids: []}` — 획득 목록과 **감정 상태**(2026-10-07)를 비운다. 용의자 상태·지목 기록은 그대로(DB `is_used_in_int` 도 그대로, ⚠ "다시 하기" 때 별도) | `EvidenceState.ResetAll` (다시 하기, 미연결) |
+| **`POST /api/inventory/reset`** | — | `{success, acquired_item_ids: []}` — 획득 목록과 **감정 상태**(2026-10-07)를 비운다. 용의자 상태·지목 기록은 그대로(DB `is_used_in_int` 도 그대로, ⚠ "다시 하기" 때 별도) | `GameRestart` (다시 하기), `ServerGameReset` (새 게임 시작 — 로그인·GUEST, 2026-10-16 UNITY-263). `EvidenceState.ResetAll` 은 부르는 곳이 없다 |
 | `GET /api/test-db` | — | `{db_time}` | 없음 |
 | `POST /api/auth/register` · `/login` · `/find-id` · `/reset-password` | — | `routes/auth.js` (bcrypt + JWT). **`/login` 성공 응답은 `{success, token, save_id, user:{user_id, username, nickname, real_name, phone_number}}`** — `save_id` 는 2026-10-16(PR #485)에 더해졌다. 로그인 절차와 토큰 내용은 2-7 | `AuthManager` (Jiho) |
 | `GET /` | — | 상태 문자열 | |
@@ -177,7 +177,7 @@ round 1 · interrogating ─(다섯 명 질문 0)→ round 1 · break ─(POST /
 4. `users.last_login_at = NOW()`
 5. 응답 `{success, token, save_id, user}`(2-4)
 
-- **`savelogs` 조회·생성이 실패하면(테이블이 없는 DB 등) 로그인이 500 이다**(전역 에러 핸들러 `INTERNAL_ERROR`). 운영 RDS 에는 테이블이 있다(2026-10-16 사용자가 정의를 받아 옴, 4장). 게스트 시작(`GuestLogin`)은 서버를 부르지 않으므로 무관하다
+- **`savelogs` 조회·생성이 실패하면(테이블이 없는 DB 등) 로그인이 500 이다**(전역 에러 핸들러 `INTERNAL_ERROR`). 운영 RDS 에는 테이블이 있다(2026-10-16 사용자가 정의를 받아 옴, 4장). 게스트 시작(`GuestLogin`)은 로그인 API 를 부르지 않으므로 무관하다(초기화 두 API 만 부른다 — `reset-tension` 다섯 번 + `inventory/reset`, 2026-10-16 UNITY-263)
 - 테스트 `test/auth.test.js` 는 로그 마스킹만 본다(빈 `users` → 401, 값 누락 → 400). **로그인 성공 경로(`savelogs` 조회·생성)를 도는 테스트는 없다** — 배포 뒤 실측으로 확인한다(7장 J)
 
 **새 엔드포인트 둘** (`routes/interrogation.js`). `index.js` 가 다른 게임 라우트보다 먼저 `app.use('/api/interrogation', …)` 로 붙인다.
@@ -220,10 +220,11 @@ round 1 · interrogating ─(다섯 명 질문 0)→ round 1 · break ─(POST /
 
 - **재시작해도 유지된다.** v1 처럼 인메모리가 아니다
 - 모든 클라이언트가 같은 파일을 공유한다. 여러 명이 동시에 테스트하면 서로 영향을 준다 — **유저 세션(PR #485, 2-7) 뒤에도 같다**(게임 엔진은 `save_id` 를 보지 않는다)
+- **새 게임을 시작할 때마다(로그인·GUEST) 서버 게임 상태 전체가 비워진다**(2026-10-16 UNITY-263, `ServerGameReset` — 다섯 명 `reset-tension` + `inventory/reset`). 같은 서버에서 동시에 하던 다른 사람의 게임도 지워진다
 
 **초기화 (다시 하기의 근거).** `POST /api/reset-tension` 은 `suspect_id` 가 **필수**다. 전체를 한 번에 지우는 API 는 없으므로 **용의자 5명(`beautiful`, `director`, `reporter`, `screening`, `swan`)을 각각 호출**한다.
 
-`reset(id)` 는 그 용의자 상태를 초기화하면서 **루트의 지목 기록(`accusation`)과 감정 상태도 함께 지우고 라운드를 `1 · interrogating`·잠금 해제로 돌린다.** 그래서 5회 호출이면 두 번째 플레이가 가능해진다. 계획 항목 N(다시 하기, UNITY-207)은 서버 변경 없이 클라이언트가 5회 호출하는 것으로 끝난다.
+`reset(id)` 는 그 용의자 상태를 초기화하면서 **루트의 지목 기록(`accusation`)과 감정 상태도 함께 지우고 라운드를 `1 · interrogating`·잠금 해제로 돌린다.** 그래서 5회 호출이면 두 번째 플레이가 가능해진다. 계획 항목 N(다시 하기, UNITY-207)은 서버 변경 없이 클라이언트가 5회 호출하는 것으로 끝난다. 새 게임 시작(로그인·GUEST)의 `ServerGameReset` 도 같은 두 API 를 같은 순서로 부른다(2026-10-16 UNITY-263).
 
 ## 4. DB (MySQL)
 
