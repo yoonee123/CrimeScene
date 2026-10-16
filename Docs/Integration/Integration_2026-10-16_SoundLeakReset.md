@@ -164,3 +164,13 @@ Jira 반영용: **UNITY-261·262·263** — 완료 전이는 브레인.
 | 흐름 플레이 워크트리 `mystifying-gould-6608d9`(브랜치 `docs/flow-playthrough-report` — #519 머지됨) | 그 세션이 보관됐고 그 폴더를 cwd 로 쓰는 열린 세션이 없을 때 |
 
 **지우지 않는 것**: 이 세션의 cwd, 브레인 워크트리 `brain-presentation-1015`(옛 브레인 — 아직 보관 전)·`brain-presentation-1016`(지금 브레인), 아직 열린 다른 세션의 cwd — 앱이 보관된 폴더를 새 세션에 다시 배정한다. 이름이 아니라 그때의 `list_sessions` cwd 로 판단한다.
+
+## 8. 덧붙임 — 감정서 아이콘 (UNITY-264, 2026-10-16 추가)
+
+명세 `Specs/Forensics_Report_Icons.md` 4장. **착수 때 UNITY-264 가 VERIFIED 면 이 통합에 함께 넣는다**(아니면 빼고 진행 — 같은 `integration_group` 이 아니라 기다리지 않는다). 브레인이 착수 알림 때 PR 번호·검증 head 를 알린다.
+
+- 그림 PR(`feat/forensics-report-icons`)은 `Assets/Resources/` 라 **사용자 직접 머지**. 착수 때 `task_guard.py set UNITY-264 INTEGRATION_READY --role integration`
+- 머지 뒤 `Assets/Resources/ItemIcons/autopsy_report.png`·`phone_forensics.png` Import Settings → **Sprite (2D and UI), Single**(에디터로만, `loan_contract.png` 와 같게) — 이 `.meta` 둘은 씬 PR 에 함께 담는다(편집 허용 파일에 더한다)
+- 2층: 3장 #15 콘솔에서 `[autopsy_report]`·`[phone_forensics] 아이콘을 찾을 수 없어` 경고 0, 복도 입구 탁자에서 감정서를 주운 뒤 아이템 칸에 아이콘(3장 #4 와 함께)
+- 3층: 4장 2번(효과음)과 함께 아이템 칸 모습 한 번
+- 씬 PR 머지 뒤 `task_guard.py set UNITY-264 INTEGRATED --role integration`. 보고서 `## 문서 영향` 에 `Planning/남은작업_2026-10-27.md` B 표·C 의 F3
