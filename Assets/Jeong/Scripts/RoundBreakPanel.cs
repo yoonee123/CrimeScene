@@ -12,8 +12,11 @@ using UnityEngine.UI;
 /// 쉬는 시간·대화 기록 화면 + 최소 지목 화면 (Docs/Specs/Interrogation_Rounds.md 4-3·4-4)
 /// + "처음부터 다시 하기" 버튼과 확인 화면 (Docs/Specs/Game_Restart_Button.md 4장)
 /// + 국과수 감정 알림 한 줄과 새로 열린 단서 목록 (Docs/Specs/Forensics_Round2.md 5-2). 플레이어가 고르는 것은 없다 — 버튼은 늘지 않는다.
+/// + 위 [기록] 아이콘으로 열기(심문실에서는 언제든 — 심문 중에는 보기 전용)·부제·용의자 초상화와 쓴 질문·대화 말풍선·지목 카드
+///   (Docs/Specs/Interrogation_Guide_Record.md 4장).
+///   새 필드는 모두 선택이다 — 비어 있으면 그 부분은 지금 동작 그대로다 (말풍선 셋 중 하나라도 비면 logText).
 /// 오브젝트는 통합이 만들고 이 스크립트는 참조만 받는다. 버튼 OnClick 은 이 스크립트가 Awake 에서 붙인다 (인스펙터 OnClick 에 따로 넣지 않는다).
-/// 이 컴포넌트는 항상 켜져 있는 오브젝트(심문실 구역 Canvas 아래)에 붙이고, panel 은 그 자식으로 둔다 — panel 에 붙이면 닫힌 동안 L 키·상시 표시가 돌지 않는다.
+/// 이 컴포넌트는 항상 켜져 있는 오브젝트(심문실 구역 Canvas 아래)에 붙이고, panel 은 그 자식으로 둔다 — panel 에 붙이면 닫힌 동안 자동 열림·상시 표시가 돌지 않는다.
 /// 긴장도·심박수·누설 여부는 표시하지 않는다. 진범 ID 는 클라이언트에 두지 않는다 (정답은 /api/accuse 응답으로만 안다).
 /// </summary>
 public class RoundBreakPanel : MonoBehaviour
@@ -43,12 +46,64 @@ public class RoundBreakPanel : MonoBehaviour
     [SerializeField] private TMP_Text statusText;
 
     [Header("상시 표시 (필수)")]
-    [Tooltip("화면 밖 상시 표시. 심문 중 '1라운드 · 남은 질문 32', 쉬는 시간 '쉬는 시간 · L 기록', 종료 '심문 종료 · L 지목'")]
+    [Tooltip("화면 밖 상시 표시. 심문 중 '1라운드 · 남은 질문 32', 쉬는 시간·종료는 아래 두 문구")]
     [SerializeField] private TMP_Text hudText;
+    [Tooltip("⚠ 확인 필요: 쉬는 시간 상시 표시")]
+    [SerializeField] private string hudBreakText = "쉬는 시간 · 위 [기록]에서 2라운드 시작";
+    [Tooltip("⚠ 확인 필요: 심문 종료 상시 표시")]
+    [SerializeField] private string hudFinalText = "심문 종료 · 위 [기록]에서 범인 지목";
 
-    [Header("입력")]
-    [Tooltip("⚠ 확인 필요(제안 L): 기록 화면을 여닫는 키")]
-    [SerializeField] private KeyCode openKey = KeyCode.L;
+    [Header("제목·부제 (Interrogation_Guide_Record.md 4-3)")]
+    [Tooltip("⚠ 확인 필요: 심문 종료 제목")]
+    [SerializeField] private string finalTitle = "심문 종료 — 범인을 지목하세요";
+    [Tooltip("제목 아래 한 줄 (선택)")]
+    [SerializeField] private TMP_Text subtitleText;
+    [Tooltip("⚠ 확인 필요: 쉬는 시간 부제")]
+    [SerializeField] private string breakSubtitle = "기록을 읽고 국과수 감정 결과를 확인하세요";
+    [Tooltip("⚠ 확인 필요: 심문 종료 부제")]
+    [SerializeField] private string finalSubtitle = "더 질문할 수 없습니다. 기록을 보고 범인을 지목하세요";
+    [Tooltip("⚠ 확인 필요: 그 밖(라운드 진행 중·라운드 정보 없음)의 부제")]
+    [SerializeField] private string defaultSubtitle = "용의자와 나눈 대화";
+    [Tooltip("⚠ 확인 필요: 심문 중(보기 전용)의 부제. 다른 부제보다 먼저")]
+    [SerializeField] private string viewOnlySubtitle = "심문 중에는 기록만 볼 수 있습니다";
+
+    // 기록 화면을 여닫는 키(옛 openKey = L)는 없앴다 (Interrogation_Guide_Record.md 4-1, 2026-10-15 사용자 "L 버튼은 빼기로 했다").
+    // 필드째 지웠으므로 씬에 남은 직렬화 값(openKey: 108)은 읽히지 않는다 — 기록 화면은 [기록] 아이콘과 자동 열림으로만 열린다
+
+    [Header("[기록] 아이콘으로 열기 (4-1) — 심문실에서는 언제든, 심문 중에는 보기 전용")]
+    [Tooltip("그래도 열고 닫을 수 없을 때 잠깐 보이는 안내 (선택). panel 밖(늘 보이는 곳)에 둔다. 비어 있으면 로그만")]
+    [SerializeField] private TMP_Text blockedNoticeText;
+    [SerializeField] private float blockedNoticeSeconds = 2f;
+    [Tooltip("⚠ 확인 필요: 심문실 밖에서 눌렀을 때")]
+    [SerializeField] private string blockedByZoneMessage = "심문실에서만 열 수 있습니다";
+    [Tooltip("⚠ 확인 필요: 지목·2라운드 시작·처음부터 다시 요청이 진행 중이라 닫을 수 없을 때")]
+    [SerializeField] private string blockedByRequestMessage = "요청을 처리하는 중입니다. 잠시 뒤에 다시 눌러 주세요";
+
+    [Header("용의자 목록 (4-4) — 모두 선택")]
+    [Tooltip("탭 초상화 5개. suspectIds 와 같은 순서. Resources/SuspectPortraits/<id> 가 없으면 그 Image 를 숨긴다")]
+    [SerializeField] private Image[] suspectPortraits = new Image[SuspectCount];
+    [Tooltip("탭의 쓴 질문 5개. 이번 라운드 남은 질문을 모르면 숨긴다")]
+    [SerializeField] private TMP_Text[] suspectCountTexts = new TMP_Text[SuspectCount];
+    [Tooltip("⚠ 확인 필요: 쓴 질문. {0} 이번 라운드에 쓴 수, {1} 라운드당 질문 수")]
+    [SerializeField] private string questionCountFormat = "질문 {0}/{1}";
+    [Tooltip("켜면 탭 버튼 Image 색을 아래 두 색으로 바꾼다. 꺼 두면 지금처럼 (연결 전 씬의 모습을 바꾸지 않게)")]
+    [SerializeField] private bool applyRowColors = false;
+    [SerializeField] private Color selectedRowColor = new Color32(0x1B, 0x3A, 0x54, 0xFF);
+    [SerializeField] private Color normalRowColor = new Color32(0x1B, 0x3A, 0x54, 0x00);
+
+    [Header("대화 말풍선 (4-5) — 셋 다 연결되면 말풍선, 하나라도 비면 위 logText")]
+    [Tooltip("말풍선을 담을 부모 (VerticalLayoutGroup, 보통 logScrollRect 의 content)")]
+    [SerializeField] private Transform logContent;
+    [Tooltip("대화창(UNITY-255)의 ChatBubble_Player")]
+    [SerializeField] private GameObject playerBubblePrefab;
+    [Tooltip("대화창(UNITY-255)의 ChatBubble_Suspect. 그 용의자 초상화를 붙인다")]
+    [SerializeField] private GameObject suspectBubblePrefab;
+    [Tooltip("라운드 구분 줄·안내 한 줄 (선택, ChatBubble_System). 비어 있으면 용의자 말풍선을 초상화 없이 쓴다")]
+    [SerializeField] private GameObject systemBubblePrefab;
+    [Tooltip("대화 머리글 (선택). 탭을 바꿀 때 '한미녀와의 대화' 처럼 바뀐다")]
+    [SerializeField] private TMP_Text logHeaderText;
+    [Tooltip("⚠ 확인 필요: 대화 머리글. {0} 이름, {1} 받침에 맞춘 '와'/'과'")]
+    [SerializeField] private string logHeaderFormat = "{0}{1}의 대화";
 
     [Header("연동 (비어 있으면 FindObjectOfType 으로 보완)")]
     [SerializeField] private Inter_Manager interManager;
@@ -69,6 +124,16 @@ public class RoundBreakPanel : MonoBehaviour
     [Tooltip("한지호 지목 UI(UNITY-71)로 바꿔 끼울 때 켠다. 켜면 '지목하기' 가 최소 지목 화면 대신 onAccuseRequested 를 부른다")]
     [SerializeField] private bool useExternalAccuseUI = false;
     [SerializeField] private UnityEvent onAccuseRequested = new UnityEvent();
+
+    [Header("지목 카드 (4-6) — 모두 선택")]
+    [Tooltip("지목 카드 초상화 5개. suspectIds 와 같은 순서. 초상화가 없으면 그 Image 를 숨긴다")]
+    [SerializeField] private Image[] accusePortraits = new Image[SuspectCount];
+    [Tooltip("지목 카드 이름 5개. 이름 출처는 대화 기록과 같다 (suspectNames → 탭 버튼 글자 → suspect_id)")]
+    [SerializeField] private TMP_Text[] accuseNameTexts = new TMP_Text[SuspectCount];
+    [Tooltip("켜면 지목 카드 버튼 Image 색으로 고른 용의자를 강조한다. 꺼 두면 지금처럼")]
+    [SerializeField] private bool applyAccuseColors = false;
+    [SerializeField] private Color accuseSelectedColor = new Color32(0xC8, 0x89, 0x3A, 0xFF);
+    [SerializeField] private Color accuseNormalColor = new Color32(0x2E, 0x58, 0x77, 0xFF);
 
     [Header("처음부터 다시 하기 (Game_Restart_Button.md 4장)")]
     [Tooltip("\"처음부터 다시\". 라운드·단계와 무관하게 항상 보인다")]
@@ -115,6 +180,9 @@ public class RoundBreakPanel : MonoBehaviour
     private const string ForensicsSentMessage = "수상한 아이템들을 국과수 검증에 맡겼습니다.";
     private const string ForensicsNothingMessage = "국과수에 보낼 만한 증거를 확보하지 못했습니다.";
 
+    // Resources 아래 초상화 폴더. <폴더>/<suspect_id> 로 찾는다 (수첩·대화창과 같은 경로)
+    private const string PortraitResourceFolder = "SuspectPortraits";
+
     /// <summary>화면이 열려 있는지</summary>
     public bool IsOpen => panel != null && panel.activeSelf;
 
@@ -133,6 +201,26 @@ public class RoundBreakPanel : MonoBehaviour
     private bool warnedMissingHud;
     private EvidenceState subscribedEvidence;
     private readonly List<GameObject> forensicsEntries = new List<GameObject>();
+    // 막힘 안내를 숨길 시각 (Time.unscaledTime). 보이지 않으면 -1
+    private float blockedNoticeUntil = -1f;
+    // 이 스크립트가 logContent 아래에 만든 말풍선. logContent 의 다른 자식은 건드리지 않는다
+    private readonly List<GameObject> logBubbles = new List<GameObject>();
+    // suspect_id → 초상화. 없는 것도 null 로 넣어 두어 Resources.Load 를 반복하지 않는다
+    private readonly Dictionary<string, Sprite> portraitCache = new Dictionary<string, Sprite>();
+
+    // 마지막으로 그린 화면이 보기 전용이었는지. 열린 동안 바뀌면 다시 그린다
+    private bool shownViewOnly;
+    // 보기 전용이라 "처음부터 다시" 를 이 스크립트가 숨겼는지
+    private bool restartHiddenForViewOnly;
+    // 지금 탭의 기록(또는 실패 문구)을 한 번이라도 그렸는지. 아직 "불러오는 중" 이면 false
+    private bool historyDrawn;
+
+    // 말풍선 셋이 다 연결됐는지 (4-5). 하나라도 비면 logText 경로 그대로
+    private bool UseBubbles => logContent != null && playerBubblePrefab != null && suspectBubblePrefab != null;
+
+    // 보기 전용 (4-1): 심문 중인데 좌석 대기가 아니다 = 용의자가 앉아 있거나 드나드는 중, 또는 앉고 일어나는 연출 중.
+    // 자동 열림(CanAutoOpen)은 이때 열지 않으므로, 이 상태의 화면은 [기록] 아이콘으로 연 것뿐이다
+    private bool IsViewOnly => interManager != null && interManager.IsInterrogating && !interManager.IsSeatWaiting;
 
     // ---------------------------------------------------------------
     // 서버 DTO
@@ -179,7 +267,7 @@ public class RoundBreakPanel : MonoBehaviour
     {
         if (panel == gameObject)
         {
-            Debug.LogWarning("[RoundBreakPanel] panel 이 이 컴포넌트와 같은 오브젝트입니다. 닫힌 동안 L 키·상시 표시가 동작하지 않으니 컴포넌트를 항상 켜진 부모로 옮기세요.", this);
+            Debug.LogWarning("[RoundBreakPanel] panel 이 이 컴포넌트와 같은 오브젝트입니다. 닫힌 동안 자동 열림·상시 표시가 동작하지 않으니 컴포넌트를 항상 켜진 부모로 옮기세요.", this);
         }
 
         for (int i = 0; i < suspectButtons.Length; i++)
@@ -205,6 +293,10 @@ public class RoundBreakPanel : MonoBehaviour
         if (accusePanel != null) accusePanel.SetActive(false);
         if (restartConfirmPanel != null) restartConfirmPanel.SetActive(false);
         if (forensicsEntryTemplate != null) forensicsEntryTemplate.gameObject.SetActive(false);
+        if (blockedNoticeText != null) blockedNoticeText.gameObject.SetActive(false);
+
+        // 말풍선으로 그릴 때는 텍스트 기록을 쓰지 않는다. 씬에 남은 글이 보이지 않게 숨긴다 (말풍선 부모를 품은 오브젝트면 그대로 둔다)
+        if (UseBubbles && logText != null && !logContent.IsChildOf(logText.transform)) logText.gameObject.SetActive(false);
     }
 
     private void Start()
@@ -225,6 +317,7 @@ public class RoundBreakPanel : MonoBehaviour
         if (accusePanel != null) accusePanel.SetActive(false);
         if (restartConfirmPanel != null) restartConfirmPanel.SetActive(false);
         if (forensicsReportPanel != null && forensicsReportPanel.IsOpen) forensicsReportPanel.Close();
+        HideBlockedNotice();
         UIFocus.Release(this);
     }
 
@@ -250,17 +343,10 @@ public class RoundBreakPanel : MonoBehaviour
     {
         EnsureSubscribed();
 
-        if (Input.GetKeyDown(openKey) && !IsTypingInInputField())
-        {
-            if (IsOpen)
-            {
-                if (!accuseInFlight && !nextRoundInFlight && !restartInFlight) Close();
-            }
-            else if (CanOpenByKey())
-            {
-                Open();
-            }
-        }
+        // 심문 중(보기 전용)에 연 화면은 용의자가 나가면 [지목하기]·[2라운드 시작] 등이 다시 보여야 한다
+        if (IsOpen && IsViewOnly != shownViewOnly) RefreshView();
+
+        if (IsOpen) KeepChatInputReleased();
 
         // 자동 열림: 쉬는 시간·종료가 되면, 앉아 있던 용의자가 퇴장한 뒤 연다 (좌석 대기라면 Inter_Manager 가 먼저 연다)
         if (pendingAutoOpen)
@@ -273,7 +359,15 @@ public class RoundBreakPanel : MonoBehaviour
             }
         }
 
+        UpdateBlockedNotice();
         UpdateHud();
+    }
+
+    // TMP 입력창은 ActivateInputField 뒤 자기 LateUpdate 에서 선택·포커스를 잡는다. 실행 순서가 그 뒤면 같은 프레임에 바로 뺀다
+    // (앞이면 다음 프레임 Update 가 뺀다) — 입력이 새어 들어갈 틈을 한 프레임 안으로 줄인다
+    private void LateUpdate()
+    {
+        if (IsOpen) KeepChatInputReleased();
     }
 
     private void EnsureSubscribed()
@@ -327,12 +421,16 @@ public class RoundBreakPanel : MonoBehaviour
         if (restartConfirmPanel != null) restartConfirmPanel.SetActive(false);
         SetStatus("");
         SetRestartStatus("");
+        HideBlockedNotice();
+        ReleaseInputFocus();
         UIFocus.Acquire(this);
 
         RoundState.Instance?.Refresh();
         RefreshView();
 
-        int first = IndexOf(lastInterrogatedId);
+        // 심문 중에 열면 앉아 있는 용의자 탭부터 (ShowTab 이 기록을 새로 받으므로 지금 대화까지 보인다)
+        int first = IsViewOnly && interManager.IsSuspectPresent && chatManager != null ? IndexOf(chatManager.currentSuspectId) : -1;
+        if (first < 0) first = IndexOf(lastInterrogatedId);
         ShowTab(first >= 0 ? first : 0);
 
         if (interManager != null) interManager.NotifyBreakPanelOpened();
@@ -351,6 +449,7 @@ public class RoundBreakPanel : MonoBehaviour
         UIFocus.Release(this);
 
         if (interManager != null) interManager.NotifyBreakPanelClosed();
+        RestoreChatInputFocus();
     }
 
     // 닫기 버튼. "2라운드 시작"·초기화 요청 중에는 닫지 않는다 — 응답 전에 닫으면 phase 가 아직 Break 라 선택 UI 로 돌아가지 못한다 (S3 F2)
@@ -360,14 +459,98 @@ public class RoundBreakPanel : MonoBehaviour
         Close();
     }
 
-    // L 키: 용의자가 앉아 있거나 입장·퇴장 중, 착석·기립 연출 중, 수첩이 열려 있으면 무시한다.
-    // Inter_Manager 는 심문 내내 UIFocus 를 쥐고 있으므로 IsAnyOpen 이 아니라 Inter_Manager 상태로 판단한다.
-    private bool CanOpenByKey()
+    /// <summary>
+    /// 위 [기록] 아이콘 OnClick (4-1). 심문실 구역이면 언제든 연다 — 용의자가 앉아 있거나 드나드는 중에도(그때는 보기 전용).
+    /// 진행 중 요청이 있으면 닫지 않는다. 열거나 닫을 수 없으면 짧은 안내를 띄운다. 기록 화면을 여는 키는 없다 (L 키는 2026-10-15 에 없앴다)
+    /// </summary>
+    public void ToggleFromButton()
     {
-        if (!IsInInterrogationZone()) return false;
-        if (notebookToggle != null && notebookToggle.IsOpen) return false;
-        if (interManager != null && interManager.IsInterrogating && !interManager.IsSeatWaiting) return false;
-        return true;
+        if (IsOpen)
+        {
+            if (accuseInFlight || nextRoundInFlight || restartInFlight)
+            {
+                ShowBlockedNotice(blockedByRequestMessage);
+                return;
+            }
+            Close();
+            return;
+        }
+
+        if (!IsInInterrogationZone())
+        {
+            ShowBlockedNotice(blockedByZoneMessage);
+            return;
+        }
+
+        // 수첩이 열려 있으면 닫고 연다 — 조작 차단을 쥔 화면 둘이 겹치지 않게
+        if (notebookToggle != null && notebookToggle.IsOpen) notebookToggle.Close();
+        Open();
+    }
+
+    // 대화 입력창(또는 다른 입력칸)에 키보드 포커스가 남아 있으면 뺀다 — 기록을 보는 동안 타이핑이 입력창으로 가지 않게 (4-1)
+    private static void ReleaseInputFocus()
+    {
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem == null || eventSystem.currentSelectedGameObject == null) return;
+
+        GameObject selected = eventSystem.currentSelectedGameObject;
+        if (selected.GetComponent<TMP_InputField>() != null || selected.GetComponent<InputField>() != null)
+        {
+            eventSystem.SetSelectedGameObject(null);
+        }
+    }
+
+    // 열린 동안 대화 입력창이 다시 선택·활성되면 뺀다 (S3 F2). 용의자 입장 중에 열면 착석 순간 Inter_UI.SetupInterrogationUI·SetInputLocked(false) 가
+    // ActivateInputField 를 불러, 기록 화면이 열린 채 타이핑·Enter(InputFieldEnterSubmit)가 뒤의 대화창으로 나간다.
+    // 대화 입력창만 본다 — ReleaseInputFocus 처럼 모든 입력칸을 비우면 기록 화면 위에 연 수첩의 메모 입력칸까지 빼앗는다
+    private void KeepChatInputReleased()
+    {
+        TMP_InputField input = chatManager != null ? chatManager.inputField : null;
+        if (input == null) return;
+
+        EventSystem eventSystem = EventSystem.current;
+        bool selected = eventSystem != null && eventSystem.currentSelectedGameObject == input.gameObject;
+        if (!selected && !input.isFocused) return;
+
+        input.DeactivateInputField();
+        if (selected) eventSystem.SetSelectedGameObject(null);
+    }
+
+    // 닫은 뒤 아래에 대화창이 보이면(용의자가 앉아 있음) 입력창에 포커스를 돌려준다 — 바로 이어서 물을 수 있게.
+    // 잠긴 입력창(interactable 꺼짐)·숨은 대화창이면 건드리지 않는다. ChatManager 는 공개 필드 inputField 만 읽는다
+    private void RestoreChatInputFocus()
+    {
+        if (interManager == null || !interManager.IsSuspectPresent || chatManager == null) return;
+
+        TMP_InputField input = chatManager.inputField;
+        if (input == null || !input.isActiveAndEnabled || !input.interactable) return;
+
+        input.Select();
+        input.ActivateInputField();
+    }
+
+    private void ShowBlockedNotice(string message)
+    {
+        if (blockedNoticeText == null)
+        {
+            Debug.Log($"[RoundBreakPanel] 기록 화면을 열 수 없습니다: {message}");
+            return;
+        }
+
+        blockedNoticeText.text = message ?? "";
+        blockedNoticeText.gameObject.SetActive(true);
+        blockedNoticeUntil = Time.unscaledTime + Mathf.Max(0f, blockedNoticeSeconds);
+    }
+
+    private void UpdateBlockedNotice()
+    {
+        if (blockedNoticeUntil >= 0f && Time.unscaledTime >= blockedNoticeUntil) HideBlockedNotice();
+    }
+
+    private void HideBlockedNotice()
+    {
+        blockedNoticeUntil = -1f;
+        if (blockedNoticeText != null && blockedNoticeText.gameObject.activeSelf) blockedNoticeText.gameObject.SetActive(false);
     }
 
     private bool CanAutoOpen()
@@ -407,6 +590,11 @@ public class RoundBreakPanel : MonoBehaviour
     private void HandleChatResponse(string suspectId, ChatManager.ServerResponse data)
     {
         if (data != null && !data.evidenceRejected && !string.IsNullOrEmpty(suspectId)) lastInterrogatedId = suspectId;
+
+        // 질문을 보낸 직후 기록을 열었으면 답이 온 뒤 그 탭을 조용히 다시 받는다 (4-1, 맨 아래로 — 새 답이 보이게)
+        if (data == null || data.evidenceRejected || !IsOpen || !isActiveAndEnabled) return;
+        if (currentTab < 0 || currentTab >= suspectIds.Length || suspectIds[currentTab] != suspectId) return;
+        StartCoroutine(FetchHistoryRoutine(suspectId, ++historyRequestToken, true));
     }
 
     private void RefreshView()
@@ -418,19 +606,49 @@ public class RoundBreakPanel : MonoBehaviour
         {
             if (!ready) titleText.text = "대화 기록";
             else if (round.Phase == RoundPhase.Break) titleText.text = $"{round.Round}라운드 종료 — 쉬는 시간";
-            else if (round.Phase == RoundPhase.Final) titleText.text = "심문 종료";
+            else if (round.Phase == RoundPhase.Final) titleText.text = finalTitle;
             else titleText.text = $"{round.Round}라운드 진행 중";
         }
 
+        // 심문 중(보기 전용)에는 서버 상태를 바꾸는 버튼을 숨긴다 (Interrogation_Guide_Record.md 4-1)
+        bool viewOnly = IsViewOnly;
+        shownViewOnly = viewOnly;
+
+        if (subtitleText != null)
+        {
+            if (viewOnly) subtitleText.text = viewOnlySubtitle;
+            else if (!ready) subtitleText.text = defaultSubtitle;
+            else if (round.Phase == RoundPhase.Break) subtitleText.text = breakSubtitle;
+            else if (round.Phase == RoundPhase.Final) subtitleText.text = finalSubtitle;
+            else subtitleText.text = defaultSubtitle;
+        }
+
+        RefreshSuspectRows();
+
         if (nextRoundButton != null)
         {
-            nextRoundButton.gameObject.SetActive(ready && round.Phase == RoundPhase.Break);
+            nextRoundButton.gameObject.SetActive(ready && round.Phase == RoundPhase.Break && !viewOnly);
             nextRoundButton.interactable = !nextRoundInFlight;
         }
-        if (accuseButton != null) accuseButton.gameObject.SetActive(ready && round.CanAccuse);
+        if (accuseButton != null) accuseButton.gameObject.SetActive(ready && round.CanAccuse && !viewOnly);
 
-        // "처음부터 다시" 는 라운드·단계와 무관하게 늘 보인다 (4-6). 초기화 중에만 눌리지 않는다
-        if (restartButton != null) restartButton.interactable = !restartInFlight;
+        // "처음부터 다시" 는 라운드·단계와 무관하게 늘 보인다 (4-6). 초기화 중에만 눌리지 않는다.
+        // 심문 중(보기 전용)에는 숨긴다 — 답을 기다리는 채팅 요청이 초기화 뒤에 서버 상태를 다시 쓸 수 있다 (GameRestart 는 채팅을 기다리지 않는다)
+        if (restartButton != null)
+        {
+            // 이 스크립트가 숨긴 것만 다시 보인다 (씬에서 꺼 둔 버튼은 건드리지 않는다)
+            if (viewOnly && restartButton.gameObject.activeSelf)
+            {
+                restartButton.gameObject.SetActive(false);
+                restartHiddenForViewOnly = true;
+            }
+            else if (!viewOnly && restartHiddenForViewOnly)
+            {
+                restartButton.gameObject.SetActive(true);
+                restartHiddenForViewOnly = false;
+            }
+            restartButton.interactable = !restartInFlight;
+        }
 
         RefreshForensicsView();
     }
@@ -562,14 +780,13 @@ public class RoundBreakPanel : MonoBehaviour
         if (!visible) return;
 
         string text;
-        string key = openKey.ToString();
         if (round.Phase == RoundPhase.Break)
         {
-            text = $"쉬는 시간 · {key} 기록";
+            text = hudBreakText ?? "";
         }
         else if (round.Phase == RoundPhase.Final)
         {
-            text = $"심문 종료 · {key} 지목";
+            text = hudFinalText ?? "";
         }
         else if (!string.IsNullOrEmpty(round.LockedSuspectId))
         {
@@ -602,12 +819,17 @@ public class RoundBreakPanel : MonoBehaviour
         {
             if (suspectButtons[i] != null) suspectButtons[i].interactable = i != index;
         }
+        ApplyRowColors();
+        SetLogHeader(suspectIds[index]);
 
-        if (logText != null) logText.text = LoadingMessage;
+        historyDrawn = false;
+        if (UseBubbles) ShowLogNotice(LoadingMessage);
+        else if (logText != null) logText.text = LoadingMessage;
         if (isActiveAndEnabled) StartCoroutine(FetchHistoryRoutine(suspectIds[index], ++historyRequestToken));
     }
 
-    private IEnumerator FetchHistoryRoutine(string suspectId, int token)
+    // scrollToEnd: 답이 와서 조용히 다시 받을 때는 맨 아래(새 답)로, 탭을 바꿀 때는 지금처럼 맨 위로
+    private IEnumerator FetchHistoryRoutine(string suspectId, int token, bool scrollToEnd = false)
     {
         string url = serverBaseUrl.TrimEnd('/') + HistoryEndpoint + UnityWebRequest.EscapeURL(suspectId);
         using (UnityWebRequest request = UnityWebRequest.Get(url))
@@ -628,12 +850,24 @@ public class RoundBreakPanel : MonoBehaviour
                 Debug.LogWarning($"[RoundBreakPanel] 기록 조회 실패 ({suspectId}): {request.error}");
             }
 
+            // 조용히 다시 받다가 실패하면 보이던 기록을 그대로 둔다 (첫 조회를 밀어내 아직 "불러오는 중" 이면 실패 문구를 보인다)
+            if (scrollToEnd && historyDrawn && (data == null || !data.success)) yield break;
+            historyDrawn = true;
+
+            if (UseBubbles)
+            {
+                if (data != null && data.success) DrawHistoryBubbles(suspectId, data.turns);
+                else ShowLogNotice(LoadFailedMessage);
+                ScrollLog(scrollToEnd);
+                yield break;
+            }
+
             if (logText == null) yield break;
             logText.text = data != null && data.success ? FormatHistory(suspectId, data.turns) : LoadFailedMessage;
             if (logScrollRect != null)
             {
                 Canvas.ForceUpdateCanvases();
-                logScrollRect.verticalNormalizedPosition = 1f;
+                logScrollRect.verticalNormalizedPosition = scrollToEnd ? 0f : 1f;
             }
         }
     }
@@ -653,7 +887,7 @@ public class RoundBreakPanel : MonoBehaviour
             if (turn.round != header)
             {
                 if (sb.Length > 0) sb.Append('\n');
-                sb.Append(turn.round > 0 ? $"— {turn.round}라운드 —" : "— 이전 기록 —").Append('\n');
+                sb.Append(RoundDivider(turn.round)).Append('\n');
                 header = turn.round;
             }
 
@@ -686,6 +920,210 @@ public class RoundBreakPanel : MonoBehaviour
         return newline >= 0 ? text.Substring(newline + 1).Trim() : "";
     }
 
+    // 라운드 머리글. 옛 기록(round 없음 -> 0)은 "이전 기록"
+    private static string RoundDivider(int round)
+    {
+        return round > 0 ? $"— {round}라운드 —" : "— 이전 기록 —";
+    }
+
+    // ---------------------------------------------------------------
+    // 대화 말풍선 (4-5) — UseBubbles 일 때만
+    // ---------------------------------------------------------------
+
+    // 라운드가 바뀌는 곳에 구분 줄, 플레이어 줄은 플레이어 말풍선, 용의자 줄은 용의자 말풍선 + 그 용의자 초상화
+    private void DrawHistoryBubbles(string suspectId, List<HistoryTurn> turns)
+    {
+        ClearLogBubbles();
+
+        Sprite portrait = LoadPortrait(suspectId);
+        int header = int.MinValue;
+        foreach (HistoryTurn turn in turns ?? new List<HistoryTurn>())
+        {
+            if (turn == null) continue;
+            if (turn.round != header)
+            {
+                AddLogBubble(SystemBubblePrefab, RoundDivider(turn.round), null);
+                header = turn.round;
+            }
+
+            if (turn.role == "player") AddLogBubble(playerBubblePrefab, PlayerBubbleText(turn), null);
+            else AddLogBubble(suspectBubblePrefab, turn.text, portrait);
+        }
+
+        if (logBubbles.Count == 0) ShowLogNotice(EmptyLogMessage);
+    }
+
+    // 증거 줄은 대화창에서 보낸 모양 그대로 "[증거 제시: 이름]" + 다음 줄에 질문 (ChatManager.OnClickSend 의 displayMessage)
+    private static string PlayerBubbleText(HistoryTurn turn)
+    {
+        if (string.IsNullOrEmpty(turn.item_id)) return turn.text;
+
+        string evidence = $"[증거 제시: {ItemNameOf(turn.item_id)}]";
+        string spoken = SpokenPartOfEvidenceTurn(turn.text);
+        return string.IsNullOrEmpty(spoken) ? evidence : $"{evidence}\n\"{spoken}\"";
+    }
+
+    // 불러오는 중·기록 없음·실패 안내 한 줄
+    private void ShowLogNotice(string message)
+    {
+        ClearLogBubbles();
+        AddLogBubble(SystemBubblePrefab, message, null);
+    }
+
+    private GameObject SystemBubblePrefab => systemBubblePrefab != null ? systemBubblePrefab : suspectBubblePrefab;
+
+    // 프리팹 루트에 ChatBubble 이 있으면 그것으로 글·초상화를 넣고, 없으면 첫 글자칸에 넣는다 (ChatManager.CreateMessage 와 같은 방식)
+    private void AddLogBubble(GameObject prefab, string text, Sprite avatar)
+    {
+        if (prefab == null || logContent == null) return;
+
+        GameObject bubble = Instantiate(prefab, logContent);
+        ChatBubble chatBubble = bubble.GetComponent<ChatBubble>();
+        if (chatBubble != null)
+        {
+            chatBubble.Set(text, avatar);
+        }
+        else
+        {
+            TMP_Text label = bubble.GetComponentInChildren<TMP_Text>();
+            if (label != null) label.text = text;
+        }
+        logBubbles.Add(bubble);
+    }
+
+    // 이 스크립트가 만든 말풍선만 지운다. Destroy 는 프레임 끝이라 같은 프레임에 다시 그린 것과 겹치지 않게 먼저 끈다
+    private void ClearLogBubbles()
+    {
+        foreach (GameObject bubble in logBubbles)
+        {
+            if (bubble == null) continue;
+            bubble.SetActive(false);
+            Destroy(bubble);
+        }
+        logBubbles.Clear();
+    }
+
+    // 맨 위(탭을 바꿀 때) 또는 맨 아래(답이 와서 다시 받을 때)
+    private void ScrollLog(bool toEnd)
+    {
+        if (logScrollRect == null) return;
+        Canvas.ForceUpdateCanvases();
+        logScrollRect.verticalNormalizedPosition = toEnd ? 0f : 1f;
+    }
+
+    // "한미녀와의 대화". 이름 끝 글자 받침에 따라 와/과
+    private void SetLogHeader(string suspectId)
+    {
+        if (logHeaderText == null) return;
+        string name = NameOf(suspectId);
+        logHeaderText.text = SafeFormat(logHeaderFormat, name, HasFinalConsonant(name) ? "과" : "와");
+    }
+
+    private static bool HasFinalConsonant(string word)
+    {
+        if (string.IsNullOrEmpty(word)) return false;
+        char last = word[word.Length - 1];
+        return last >= '가' && last <= '힣' && (last - '가') % 28 != 0;
+    }
+
+    // ---------------------------------------------------------------
+    // 용의자 목록·지목 카드 (4-4·4-6)
+    // ---------------------------------------------------------------
+
+    // 탭 초상화와 쓴 질문. 쓴 질문 = 라운드당 질문 - 이번 라운드 남은 질문 (RoundState: GET /api/round 의 suspects[].questions_left, 채팅 응답마다 갱신)
+    private void RefreshSuspectRows()
+    {
+        RoundState round = RoundState.Instance;
+        for (int i = 0; i < suspectIds.Length; i++)
+        {
+            Image portrait = ElementAt(suspectPortraits, i);
+            if (portrait != null) ApplyPortrait(portrait, suspectIds[i]);
+
+            TMP_Text count = ElementAt(suspectCountTexts, i);
+            if (count == null) continue;
+
+            int left = round != null ? round.QuestionsLeft(suspectIds[i]) : -1;
+            bool known = left >= 0;
+            if (count.gameObject.activeSelf != known) count.gameObject.SetActive(known);
+            if (known) count.text = SafeFormat(questionCountFormat, Mathf.Max(0, round.QuestionsPerRound - left), round.QuestionsPerRound);
+        }
+        ApplyRowColors();
+    }
+
+    // 고른 탭은 selectedRowColor, 나머지는 normalRowColor (탭 버튼 Image 색). applyRowColors 가 꺼져 있으면 건드리지 않는다
+    private void ApplyRowColors()
+    {
+        if (!applyRowColors) return;
+        for (int i = 0; i < suspectButtons.Length; i++)
+        {
+            Button button = suspectButtons[i];
+            if (button != null && button.image != null) button.image.color = i == currentTab ? selectedRowColor : normalRowColor;
+        }
+    }
+
+    // 지목 카드 초상화·이름. 지목 화면을 열 때마다 채운다
+    private void RefreshAccuseCards()
+    {
+        for (int i = 0; i < suspectIds.Length; i++)
+        {
+            Image portrait = ElementAt(accusePortraits, i);
+            if (portrait != null) ApplyPortrait(portrait, suspectIds[i]);
+
+            TMP_Text nameText = ElementAt(accuseNameTexts, i);
+            if (nameText != null) nameText.text = NameOf(suspectIds[i]);
+        }
+        ApplyAccuseColors();
+    }
+
+    private void ApplyAccuseColors()
+    {
+        if (!applyAccuseColors) return;
+        for (int i = 0; i < accuseSuspectButtons.Length; i++)
+        {
+            Button button = accuseSuspectButtons[i];
+            if (button != null && button.image != null) button.image.color = i == selectedAccuseIndex ? accuseSelectedColor : accuseNormalColor;
+        }
+    }
+
+    // 초상화가 없으면 그 Image 를 숨긴다
+    private void ApplyPortrait(Image image, string suspectId)
+    {
+        Sprite sprite = LoadPortrait(suspectId);
+        if (sprite != null) image.sprite = sprite;
+        bool show = sprite != null;
+        if (image.gameObject.activeSelf != show) image.gameObject.SetActive(show);
+    }
+
+    // 용의자 초상화. 용의자별로 한 번만 읽는다 (수첩·대화창과 같은 경로·같은 방식)
+    private Sprite LoadPortrait(string suspectId)
+    {
+        if (string.IsNullOrEmpty(suspectId)) return null;
+        if (portraitCache.TryGetValue(suspectId, out Sprite cached)) return cached;
+
+        Sprite sprite = Resources.Load<Sprite>($"{PortraitResourceFolder}/{suspectId}");
+        if (sprite == null) Debug.Log($"[RoundBreakPanel] 초상화 없음: Resources/{PortraitResourceFolder}/{suspectId}");
+        portraitCache[suspectId] = sprite;
+        return sprite;
+    }
+
+    private static T ElementAt<T>(T[] items, int index) where T : Object
+    {
+        return items != null && index >= 0 && index < items.Length ? items[index] : null;
+    }
+
+    // 인스펙터 서식이 잘못돼도 매 갱신마다 예외가 나지 않게 한다
+    private static string SafeFormat(string format, params object[] args)
+    {
+        try
+        {
+            return string.Format(format ?? "", args);
+        }
+        catch (System.FormatException)
+        {
+            return string.Join(" ", args);
+        }
+    }
+
     private static string ItemNameOf(string itemId)
     {
         EvidenceState evidence = EvidenceState.Instance;
@@ -713,10 +1151,23 @@ public class RoundBreakPanel : MonoBehaviour
         if (suspectNames != null && index < suspectNames.Length && !string.IsNullOrEmpty(suspectNames[index])) return suspectNames[index];
         if (index < suspectButtons.Length && suspectButtons[index] != null)
         {
-            TMP_Text label = suspectButtons[index].GetComponentInChildren<TMP_Text>(true);
+            TMP_Text label = TabNameLabel(index);
             if (label != null && !string.IsNullOrEmpty(label.text)) return label.text;
         }
         return suspectId;
+    }
+
+    // 탭 버튼의 첫 글자칸. 탭 안에 쓴 질문 칸(suspectCountTexts)이 있으면 그것은 이름이 아니므로 건너뛴다
+    private TMP_Text TabNameLabel(int index)
+    {
+        TMP_Text countText = ElementAt(suspectCountTexts, index);
+        if (countText == null) return suspectButtons[index].GetComponentInChildren<TMP_Text>(true);
+
+        foreach (TMP_Text label in suspectButtons[index].GetComponentsInChildren<TMP_Text>(true))
+        {
+            if (label != countText) return label;
+        }
+        return null;
     }
 
     // ---------------------------------------------------------------
@@ -775,6 +1226,7 @@ public class RoundBreakPanel : MonoBehaviour
         selectedAccuseIndex = -1;
         accuseFinished = false;
         accusePanel.SetActive(true);
+        RefreshAccuseCards();
         if (accuseConfirmText != null) accuseConfirmText.text = AccusePromptMessage;
         if (accuseResultText != null) accuseResultText.text = "";
         if (accuseConfirmButton != null) accuseConfirmButton.gameObject.SetActive(false);
@@ -787,6 +1239,7 @@ public class RoundBreakPanel : MonoBehaviour
         if (index < 0 || index >= suspectIds.Length) return;
 
         selectedAccuseIndex = index;
+        ApplyAccuseColors();
         if (accuseConfirmText != null) accuseConfirmText.text = $"{NameOf(suspectIds[index])}을(를) 진범으로 지목합니까? 되돌릴 수 없습니다.";
         if (accuseResultText != null) accuseResultText.text = "";
         if (accuseConfirmButton != null) accuseConfirmButton.gameObject.SetActive(true);
@@ -932,7 +1385,7 @@ public class RoundBreakPanel : MonoBehaviour
         restartConfirmPanel.SetActive(true);
     }
 
-    // "다시 시작": 실제 초기화. 끝날 때까지 두 버튼·닫기·L 키를 막는다
+    // "다시 시작": 실제 초기화. 끝날 때까지 두 버튼·닫기를 막는다
     private void OnClickRestartConfirm()
     {
         // nextRoundInFlight: "2라운드 시작" 응답을 기다리는 중에는 시작하지 않는다.
@@ -1024,22 +1477,6 @@ public class RoundBreakPanel : MonoBehaviour
         if (warnedMissingHud) return;
         warnedMissingHud = true;
         Debug.LogWarning("[RoundBreakPanel] hudText 가 연결되지 않아 라운드 상시 표시를 하지 않습니다.", this);
-    }
-
-    // 채팅·메모 입력 중에는 L 키를 무시한다 (NotebookToggle 과 같은 판정)
-    private static bool IsTypingInInputField()
-    {
-        EventSystem eventSystem = EventSystem.current;
-        if (eventSystem == null) return false;
-
-        GameObject selected = eventSystem.currentSelectedGameObject;
-        if (selected == null) return false;
-
-        TMP_InputField tmpInput = selected.GetComponent<TMP_InputField>();
-        if (tmpInput != null && tmpInput.isFocused) return true;
-
-        InputField legacyInput = selected.GetComponent<InputField>();
-        return legacyInput != null && legacyInput.isFocused;
     }
 
     private static T ParseJson<T>(string json) where T : class
