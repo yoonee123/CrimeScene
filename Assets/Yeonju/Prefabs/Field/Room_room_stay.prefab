@@ -9863,14 +9863,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 478e66c74910e2048a6c39618397a5ab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  promptText: "\uC0C1\uC790 \uAEBC\uB0B4\uAE30"
+  promptText: "\uC0C1\uC790 \uCE58\uC6B0\uAE30"
   promptAfterOpen: 
   revealTargets: []
   motion: 1
   movingPart: {fileID: 0}
-  targetLocalPosition: {x: -8.761623, y: -1.2948203, z: -0.6901617}
+  targetLocalPosition: {x: -9.111624, y: -21.29482, z: -0.3901615}
   targetLocalEuler: {x: 0, y: 0, z: 0}
-  duration: 0.35
+  duration: 0
   openOnce: 1
   sfx: {fileID: 0}
   highlight: 0
@@ -19312,14 +19312,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 478e66c74910e2048a6c39618397a5ab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  promptText: "\uC218\uB0A9\uD568 \uAEBC\uB0B4\uAE30"
+  promptText: "\uC218\uB0A9\uD568 \uCE58\uC6B0\uAE30"
   promptAfterOpen: 
   revealTargets: []
   motion: 1
   movingPart: {fileID: 0}
-  targetLocalPosition: {x: 0.21666718, y: 0.592, z: 0.055464745}
+  targetLocalPosition: {x: -0.016666412, y: -12.741333, z: 0.055464745}
   targetLocalEuler: {x: 0, y: 0, z: 0}
-  duration: 0.35
+  duration: 0
   openOnce: 1
   sfx: {fileID: 0}
   highlight: 0
@@ -22937,15 +22937,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 478e66c74910e2048a6c39618397a5ab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  promptText: "\uC0C1\uC790 \uAEBC\uB0B4\uAE30"
+  promptText: "\uC0C1\uC790 \uCE58\uC6B0\uAE30"
   promptAfterOpen: 
   revealTargets:
   - {fileID: 8841982608411081076}
   motion: 1
   movingPart: {fileID: 0}
-  targetLocalPosition: {x: -8.761623, y: -1.2948203, z: 1.0798388}
+  targetLocalPosition: {x: -9.111624, y: -21.29482, z: 0.77983856}
   targetLocalEuler: {x: 0, y: 0, z: 0}
-  duration: 0.35
+  duration: 0
   openOnce: 1
   sfx: {fileID: 0}
   highlight: 0
