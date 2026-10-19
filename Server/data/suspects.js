@@ -231,9 +231,26 @@ export const EVIDENCE_TIERS = Object.freeze({
 });
 
 // item_id 는 정확 일치(소문자·공백 정리). 미등록 조합은 irrelevant.
-export function getEvidenceTier(suspectId, itemId) {
-    const table = EVIDENCE_TIERS[suspectId];
-    if (!table) return "irrelevant";
+// 비동기 DB 연동 버전 (evidence_relevance 테이블 조회)
+export async function getEvidenceTier(pool, suspectId, itemId) {
+    if (!pool) {
+        // Fallback for tests without pool
+        const table = EVIDENCE_TIERS[suspectId];
+        if (!table) return "irrelevant";
+        const key = String(itemId || "").trim().toLowerCase();
+        return table[key] || "irrelevant";
+    }
     const key = String(itemId || "").trim().toLowerCase();
-    return table[key] || "irrelevant";
+    try {
+        const [rows] = await pool.query(
+            "SELECT tier FROM evidence_relevance WHERE suspect_id = ? AND LOWER(item_id) = ?",
+            [suspectId, key]
+        );
+        if (rows.length > 0 && rows[0].tier) {
+            return rows[0].tier;
+        }
+    } catch (err) {
+        console.error("[getEvidenceTier Error]", err.message);
+    }
+    return "irrelevant";
 }

@@ -17,10 +17,11 @@ const authenticateToken = (req, res, next) => {
       return res.status(403).json({ success: false, message: '유효하지 않은 토큰입니다.' });
     }
 
-    req.user = decoded; // { userId, username, saveId }
+    req.user = decoded; // { userId, username, saveId, isGuest }
     
     // 🔑 세션 확인용 콘솔 로그
-    console.log(`🔑 [세션 확인] 유저 ID: ${req.user.userId} (${req.user.username}) | Save ID: ${req.user.saveId}`);
+    const saveIdDisplay = req.user.saveId ?? (req.user.isGuest ? '게스트(None)' : 'None');
+    console.log(`🔑 [세션 확인] 유저 ID: ${req.user.userId} (${req.user.username}) | Save ID: ${saveIdDisplay}`);
     
     next();
   });
