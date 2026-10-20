@@ -151,7 +151,7 @@ role: S2
 - 신규 2행 `autopsy_report`·`phone_forensics`, **`is_takeable = 1`, `is_appraisable` 거짓**, `room_id` 는 놓을 방(⚠3)
 - **2026-10-06 미확인 둘**: ① 신규 2행이 실제로 들어갔는지(같은 날 오전 실측 23행). 서버 쪽 전용 처리가 없으니 행이 생기면 그대로 동작한다 — 통합이 배포 뒤 확인한다 ② `fire_extinguisher` 의 ~~`desc_r2`~~ `desc_round2` 에 옛 이름 **'오원장'** 이 들어 있다 → '채원장' 으로 고쳐 달라고 한지호에 요청(DB 정본이라 우리가 고치지 않는다)
   - **2026-10-07 통합 확인**: ① 들어갔다 — 감정서 2행 있음, `/api/inventory` 25행. 감정 대상(`is_appraisable = 1`)은 7행(3장 표와 같다, `victim_sp` 없음) ② 아직 '오원장' 이다(한지호 대기). `autopsy_report` 본문은 한 줄짜리다(`Reviews/2026-10-07_Integration_Forensics.md` 4장)
-- 아이템 23 → 25. **한지호 씬의 `prePlacedSlots` 도 25개로** 늘려야 한다(23개 고정이라 뒤 2개가 안 나온다). 아이콘 2개 필요
+- **2026-10-20 반영**(관통 QA F1, 씬 PR #574 — `Content` 에 `ItemSlotPrefab` 2개 추가, `prePlacedSlots` 는 비운 채 자동 수집. 23·24번 = `victim_sp`·`yearbook`): 아이템 23 → 25. **한지호 씬의 `prePlacedSlots` 도 25개로** 늘려야 한다(23개 고정이라 뒤 2개가 안 나온다). 아이콘 2개 필요
 
 ## 7. 통합 메모
 
