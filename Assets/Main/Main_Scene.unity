@@ -18012,10 +18012,10 @@ MonoBehaviour:
   failClip: {fileID: 32900000, guid: 5bca02c114e028c43b6f114176e9edbe, type: 3}
   startTimeSuccess: 0
   startTimeFail: 0
-  skipFromSuccess: 3.8
-  skipToSuccess: 6.2
-  skipFromFail: 3.8
-  skipToFail: 6.2
+  skipFromSuccess: 3.45
+  skipToSuccess: 6.35
+  skipFromFail: 3.45
+  skipToFail: 6.35
   loginSceneName: Login
   afterPanel: {fileID: 948591057}
   restartButton: {fileID: 1900627558}
