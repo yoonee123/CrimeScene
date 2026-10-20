@@ -29,7 +29,7 @@ role: S2
 
 ## 4. 통합 몫
 
-- 관통 QA(2026-10-21) 뒤 버그 수정 통합에 함께: `Inter_Manager.playerSitClip`, `SuspectEntrance` 다섯 `sitClip`(·`standClip`) ← 새 음원(`Main_Scene` 의 `InterragationRoom` 인스턴스 덮어쓰기). ~~현장 캐리어·상자 밀기의 의자 끄는 소리는 그대로(사용자)~~ → 2026-10-20 관통 QA F4 로 `Sfx_Door_Short` 로 바뀌었다(#574, 브레인 판단·사용자 요청)
+- 관통 QA(2026-10-21) 뒤 버그 수정 통합에 함께: `Inter_Manager.playerSitClip`, `SuspectEntrance` 다섯 `sitClip`(·`standClip`) ← 새 음원(`Main_Scene` 의 `InterragationRoom` 인스턴스 덮어쓰기). ~~현장 캐리어·상자 밀기의 의자 끄는 소리는 그대로(사용자)~~ → 2026-10-20 관통 QA F4 로 `Sfx_Door_Short` 로 바뀌었다(#574, 브레인 판단·사용자 요청) → UNITY-272(씬 PR #591)부터 `Sfx_Furniture_Short`. 착석·일어남 11칸은 #591 에서 `Sfx_Sit_Soft` 로 채웠다
 - 3층: 사용자가 심문실에서 앉기·일어나기를 다시 들어 본다
 
 ## 5. 테스트 (S2)

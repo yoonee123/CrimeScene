@@ -9,7 +9,7 @@
 |---|---|---|
 | `SuspectManager` | `OnEnable` 시 `GET /api/suspects` + `GET /api/suspects/interrogate-count` 를 순서대로 호출해 미리 배치된 슬롯(`prePlacedSlots`)에 이름·"N번 심문한 용의자" 바인딩. 심문 버튼 → `ChatManager.SetCurrentSuspect`, `POST /api/suspects/interrogate`, 선택 캔버스 off, `SuspectEntrance.TriggerWalkToChair()` | 인스펙터 필드(`suspectSelectionPanel`, `prePlacedSlots`, `suspectEntrances`, `suspectSelectionCanvas`, `interManager`, `chatManager`) |
 | `ItemInventoryManager` | `OnEnable` 시 `GET /api/inventory` → `ItemSlot.Setup` 으로 슬롯 바인딩. 안내 박스(`ShowNotice/HideNotice`), 경고 토스트 5초. `PostUseItem(itemId)` → `POST /api/inventory/use` | `PostUseItem`, `ShowNotice`, `HideNotice`, `ShowWarningToast`, 필드 `chatManager` |
-| `ItemSlot` | 슬롯 1개. 클릭 토글 → `ChatManager.SelectItemForAttack / ClearSelectedItem`. 사용된 아이템(`is_used_in_int==1`)은 비활성. 한 번에 하나만 선택(static `currentSelectedSlot`) | `Setup(id, name, icon, used, manager)`, `OnSlotClicked()`, 중첩 DTO `ItemData` |
+| `ItemSlot` | 슬롯 1개. 클릭 토글 → `ChatManager.SelectItemForAttack / ClearSelectedItem`. **2026-10-20(UNITY-270 F16, #579)**: 공개 정적 `ItemSlot.ClearSelection()` — `ChatManager.ClearSelectedItem` 끝에서 불러 남은 슬롯 선택을 푼다(돌려보낸 뒤 다른 아이템 선택 때 "중복 선택" 안 뜸). 사용된 아이템(`is_used_in_int==1`)은 비활성. 한 번에 하나만 선택(static `currentSelectedSlot`) | `Setup(id, name, icon, used, manager)`, `OnSlotClicked()`, 중첩 DTO `ItemData` |
 | `InputFieldEnterSubmit` | TMP 입력창에서 Enter 로 전송 버튼 클릭 | — |
 | (`Assets/Jeong`) `LoginSceneLoader` | **`Login.unity` 의 `AuthManager` 오브젝트에 붙어 있다 (PR #182, 2026-09-18).** `loginButton` 이 `AuthManager` 의 로그인 버튼(`loginButton` — 지금 경로 `Canvas/Login Panel/LoginCard/loginButton`, 2026-10-15 UNITY-257 에서 부모만 `LoginCard` 로 바뀜)을 가리키며, 클릭마다 `PlayerPrefs` 의 `AuthToken` 키를 지운 뒤 키가 새로 생기면 `Main_Scene` 을 로드한다. **로그인 버튼 오브젝트를 바꾸면 이 로더의 `loginButton` 도 같이 바꿔야 한다.** `AuthManager` 는 고치지 않는다(`202_interrogation.md` 1장) | — |
 
@@ -35,7 +35,7 @@ ItemSlot 클릭 → ChatManager.SelectItemForAttack(name, id)  (해제: ClearSel
 | # | 내용 | 권고 |
 |---|---|---|
 | H5 | DB 행 순서와 `suspectEntrances[i]` 를 **인덱스로** 짝지음. 서버 쿼리에 `ORDER BY` 가 없어 순서가 바뀌면 엉뚱한 모델이 걸어옴 | `suspect_id` 로 매칭 (씬 용의자 오브젝트 이름이 이미 `swan/reporter/screening/director/beautiful`). 서버에 `ORDER BY suspect_id` 요청 |
-| M3 | 전송 후 `ChatManager` 는 첨부를 해제하지만 `ItemSlot` 은 선택 상태로 남아 다음 아이템 선택 시 "중복 선택 불가" 토스트. `PostUseItem` 호출부가 없어 `is_used_in_int` 가 갱신되지 않음 | main 에 있는 `ChatManager.OnEvidenceJudged(suspect_id, item_id, evidenceValid)` 이벤트(PR #55)를 구독 → 슬롯 리셋 + `PostUseItem`. `evidenceValid=false` 도 사용 처리할지 ⚠ 확인 필요 |
+| ~~M3~~ **해결(2026-10-20 #579 — `ItemSlot.ClearSelection`)** | 전송 후 `ChatManager` 는 첨부를 해제하지만 `ItemSlot` 은 선택 상태로 남아 다음 아이템 선택 시 "중복 선택 불가" 토스트. `PostUseItem` 호출부가 없어 `is_used_in_int` 가 갱신되지 않음 | main 에 있는 `ChatManager.OnEvidenceJudged(suspect_id, item_id, evidenceValid)` 이벤트(PR #55)를 구독 → 슬롯 리셋 + `PostUseItem`. `evidenceValid=false` 도 사용 처리할지 ⚠ 확인 필요 |
 | M6 | `ItemSlot.ItemData` 가 Sleepyeon 의 최상위 `ItemData` 와 이름이 같음 | 공용 DTO 로 통합 (`201_common.md` 4.1) |
 | M7 | 서버 주소 하드코딩 2곳 | `ServerConfig` 도입 시 교체 |
 | L4 | `SuspectManager` 가 상시 활성이라 `chat_count` 를 씬 로드 시 1회만 조회 | 선택 UI 열릴 때 재조회 |
