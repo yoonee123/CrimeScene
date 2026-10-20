@@ -1,7 +1,7 @@
 // 5-A: 프롬프트 조립·스키마·응답 파싱
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RESPONSE_SCHEMA, NO_NEW_FACTS_RULE, buildSystemPrompt, buildUserPrompt, playerTurnText, parseModelResponse, tensionBand, EMOTIONS } from "../lib/prompt.js";
+import { RESPONSE_SCHEMA, NO_NEW_FACTS_RULE, CASE_BRIEF, buildSystemPrompt, buildUserPrompt, playerTurnText, parseModelResponse, tensionBand, EMOTIONS } from "../lib/prompt.js";
 import { SUSPECTS, SUSPECT_IDS, getSecretLadder } from "../data/suspects.js";
 import { createInitialSuspectState } from "../lib/state.js";
 
@@ -166,5 +166,28 @@ test("시스템 프롬프트: ④ 이번 턴 지시에 '겉 이야기 밖 사실
         assert.equal(text.split(rule).length - 1, 1, "지시 줄은 한 번만");
         const iEvidence = text.indexOf("- 제시된 증거");
         if (iEvidence >= 0) assert.ok(iRule < iEvidence, "지시 줄이 증거 문구 뒤에 있다");
+    }
+});
+
+test("시스템 프롬프트: 다섯 용의자 모두 공통 사건 블록이 persona 앞에 있고 피해자 박혜리가 명시된다 (UNITY-274)", () => {
+    assert.ok(CASE_BRIEF.includes("박혜리"));
+    assert.ok(CASE_BRIEF.includes("한미녀와는 다른 사람") || CASE_BRIEF.includes("박혜리와 한미녀는 다른 사람"));
+    assert.equal(SUSPECT_IDS.length, 5);
+    for (const id of SUSPECT_IDS) {
+        const suspect = SUSPECTS[id];
+        const state = createInitialSuspectState(suspect);
+        const text = buildSystemPrompt({ suspect, state, leakAllowed: false, nextSecret: null, evidence: null });
+        assert.ok(text.indexOf(CASE_BRIEF) >= 0 && text.indexOf(CASE_BRIEF) < text.indexOf("# Role:"), `${id}: 공통 블록 위치`);
+        assert.ok(suspect.persona.includes("피해자 박혜리와의 관계:"), `${id}: persona 에 피해자 박혜리 없음`);
+        assert.ok(!suspect.persona.includes("- 피해자와의 관계:"), `${id}: 옛 줄이 남음`);
+    }
+});
+
+test("공통 사건 블록에 비밀·killerTell·hint 본문이 없다", () => {
+    for (const id of SUSPECT_IDS) {
+        const suspect = SUSPECTS[id];
+        for (const s of suspect.secrets) assert.ok(!CASE_BRIEF.includes(s.text), `${id} 비밀 [${s.index}]`);
+        if (suspect.killerTell) assert.ok(!CASE_BRIEF.includes(suspect.killerTell), `${id} killerTell`);
+        for (const p of suspect.pressurePoints) assert.ok(!CASE_BRIEF.includes(p.hint), `${id} hint`);
     }
 });
