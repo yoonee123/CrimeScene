@@ -32,6 +32,13 @@ public class ChatManager : MonoBehaviour
     [Tooltip("누설 턴에 답 말풍선 아래 남기는 안내 한 줄 (⚠ 확인 필요). 시스템 말풍선으로 낸다. 비우면 안내 없이 Inter_UI 연출만")]
     public string leakNoticeText = "— 무언가 숨기던 것을 흘린 것 같다 —";
 
+    // 채팅 효과음 (Docs/Specs/Chat_Sfx.md 2). 둘 다 선택. 비면 소리 없음
+    [Header("효과음")]
+    [Tooltip("플레이어 질문 말풍선이 뜰 때 한 번. 비우면 소리 없음. 대화 복원에는 울리지 않는다")]
+    [SerializeField] private AudioClip sendClip;
+    [Tooltip("용의자 답이 말풍선에 채워질 때 한 번(서버 응답). 비우면 소리 없음. 대화 복원·증거 거절·통신 실패·타임아웃에는 울리지 않는다")]
+    [SerializeField] private AudioClip replyClip;
+
     [Header("용의자 연동")]
     // 초기 바인딩 용도로만 쓴다. 비어 있으면 아무것도 하지 않는다 (씬 탐색 폴백 없음).
     // 실제 바인딩은 SuspectEntrance 가 입장할 때 BindSuspect(this) 로 알려 준다.
@@ -460,6 +467,7 @@ public class ChatManager : MonoBehaviour
 
         // 플레이어 말풍선 생성 및 입력창 초기화. 화면에 표시한 문구 그대로 로컬 기록에 남긴다.
         CreateMessage(playerMessagePrefab, displayMessage);
+        Sfx.Play(sendClip);
         AppendHistory(currentSuspectId, true, displayMessage);
         inputField.text = "";
 
@@ -705,6 +713,8 @@ public class ChatManager : MonoBehaviour
         if (requestSuspectId == currentSuspectId)
         {
             ShowOrUpdateAiBubble(bubbleToUpdate, replyText);
+            // 답 소리는 여기서만 — ShowOrUpdateAiBubble 은 실패 문구·안내에도 쓰인다
+            Sfx.Play(replyClip);
             ApplySuspectEmotion(emotionTag);
 
             // 심문 패널이 보일 때만 BPM 을 갱신한다. 심문 종료 후 도착한 응답이 BPM 코루틴을 다시 켜지 않도록 한다.
