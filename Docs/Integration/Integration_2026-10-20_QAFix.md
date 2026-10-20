@@ -16,6 +16,7 @@
 | UNITY-269 부드러운 착석 소리 | #570 | `feat/sit-sfx-soft` | (S3 뒤 브레인이 알림) | IMPLEMENTED | (S3 묶음 보고) | 2단계 |
 | UNITY-270 QA 수정 가(엔딩·지목·R·선택·F9·서버 정렬) | (S2 뒤) | `fix/qa-flow-ending` | (S3 뒤) | READY | (S3 묶음 보고) | 2단계 |
 | UNITY-271 QA 수정 나(페이드 이동·진입 안내·수첩 탭·보고서 아이콘) | (S2 뒤) | `fix/qa-field-notebook-report` | (S3 뒤) | READY | (S3 묶음 보고) | 2단계 |
+| UNITY-272 가구 조작 소리(F4 3층 뒤, 2026-10-20 추가) | (S2 뒤) | `feat/furniture-sfx` | (S3 뒤) | READY | (S3 묶음 보고) | 2단계 |
 
 - 1단계는 코드가 없어 S3 를 거치지 않는다(값만 — 씬·프리팹 배치·연결). 바뀐 값은 보고서에 전·후 표로 남긴다
 
@@ -57,13 +58,14 @@
 
 ## 3. 2단계 — 코드 PR 셋 머지·연결 (브레인이 "2단계 시작" 을 보낼 때)
 
-1. 착수 조건: 269·270·271 **VERIFIED**, 원격 head 가 브레인이 알린 검증 해시 → `python ~/.claude/hooks/task_guard.py set UNITY-269 INTEGRATION_READY --role integration`(270·271 도)
+1. 착수 조건: 269·270·271·272 **VERIFIED**, 원격 head 가 브레인이 알린 검증 해시 → `python ~/.claude/hooks/task_guard.py set UNITY-269 INTEGRATION_READY --role integration`(270·271 도)
 2. 머지: #570 은 `Assets/Jeong` 만이라 채팅 보고 → **사용자 채팅 승인** → `gh pr merge 570 --merge --admin`. 270(`Assets/Jiho` 섞임)·271(`Assets/Sleepyeon` 섞임)은 **사용자 직접 머지**를 부탁한다. 브랜치를 잡은 워크트리가 있으면 `--delete-branch` 없이. 머지 직전 브레인에 그 S2 보관을 요청하고 회신을 받는다(홈 규약 4장 7단계)
 3. `git pull` → `git switch -c feat/qa-fix-hookup` → 에디터 컴파일 에러 0 → 연결:
 
 | 작업 | 연결 |
 |---|---|
 | 269 | `Inter_Manager.playerSitClip`, `SuspectEntrance` 다섯 `sitClip`·`standClip` ← `Assets/Jeong/Audio/Sfx/Sfx_Sit_Soft.wav`(`Main_Scene` 의 `InterragationRoom` 인스턴스 덮어쓰기). `Specs/Sit_Sfx_Soft.md` 4장 |
+| 272 | F4 9칸 `FieldInteractable.sfx`(지금 `Sfx_Door_Short`) ← 새 가구 음원(`Field.prefab`). `Specs/Furniture_Sfx.md` 4장, 칸 배분은 S2 보고서 |
 | 270 F9 | `EndingCanvas` Screen 뒤 검은 전체 화면 Image, `startTimeSuccess`·`startTimeFail`(S2 보고서 값) |
 | 270 F14 | 상단 [기록] 아이콘(`InterragationRoom/InterrogationTopUI`)에 `[R]` 표시 |
 | 270 F1 | **EC2 서버 배포**(`/api/inventory` `ORDER BY item_id`) — `206_server.md` 6장. 배포 뒤 `GET /api/inventory` 순서 확인 |
