@@ -29,10 +29,15 @@ export const FAKE_ITEMS = [
     { item_id: "fixed_vase", room_id: "room_keep", item_name: "고정 꽃병", desc_round1: "꽃병", desc_round2: null, is_takeable: 0, is_used_in_int: 0 }
 ];
 
-// "SELECT a, b AS c FROM items" 의 열 목록대로 행을 깎는다. 없는 열을 고르면 실제 MySQL 처럼 던진다 (ER_BAD_FIELD_ERROR).
+// "SELECT a, b AS c FROM items [ORDER BY col]" 의 열 목록대로 행을 깎는다. 없는 열을 고르면 실제 MySQL 처럼 던진다 (ER_BAD_FIELD_ERROR).
+// ORDER BY 가 있으면 그 열 오름차순으로 정렬한다 (없으면 넣은 순서 그대로 — DB 기본 순서 흉내).
 function projectItems(sql, items) {
-    const m = /^\s*SELECT\s+([\s\S]+?)\s+FROM\s+items\s*$/i.exec(sql);
+    const m = /^\s*SELECT\s+([\s\S]+?)\s+FROM\s+items(?:\s+ORDER\s+BY\s+(\w+))?\s*$/i.exec(sql);
     if (!m) return items.map(i => ({ ...i }));
+    if (m[2]) {
+        const key = m[2];
+        items = [...items].sort((a, b) => (String(a[key]) < String(b[key]) ? -1 : String(a[key]) > String(b[key]) ? 1 : 0));
+    }
     const cols = m[1].split(",").map(part => {
         const [, col, alias] = /^\s*(\w+)(?:\s+AS\s+(\w+))?\s*$/i.exec(part) || [];
         if (!col) throw new Error(`fakePool: SELECT 열을 해석하지 못했다: ${part.trim()}`);

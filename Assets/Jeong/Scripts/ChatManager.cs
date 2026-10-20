@@ -525,6 +525,9 @@ public class ChatManager : MonoBehaviour
             attachedItemText.gameObject.SetActive(false);
         }
         SetAttachedItemChipVisible(false);
+
+        // 인벤토리 슬롯의 선택 표시·안내 상자도 함께 푼다 — 남아 있으면 다음 슬롯이 "중복 선택 불가" 가 된다 (QA_Fix_Flow_Ending.md 5장)
+        ItemSlot.ClearSelection();
     }
 
     // 증거 칩: attachedItemText 자신이나 바로 위 부모에 Button 이 있으면 누를 때 첨부를 푼다 (명세 4-5).

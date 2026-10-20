@@ -109,6 +109,18 @@ public class ItemSlot : MonoBehaviour
         }
     }
 
+    // 선택 표시를 바깥에서 푼다 — ChatManager.ClearSelectedItem 끝에서 부른다 (QA_Fix_Flow_Ending.md 5장, 2026-10-20).
+    // chatManager.ClearSelectedItem 을 다시 부르지 않는다 (되부름 금지)
+    public static void ClearSelection()
+    {
+        ItemSlot slot = currentSelectedSlot;
+        currentSelectedSlot = null;
+        if (slot == null) return;
+
+        slot.isSelected = false;
+        if (slot.inventoryManager != null) slot.inventoryManager.HideNotice();
+    }
+
     private string FormatByFirstOrSecondSpace(string text)
     {
         if (string.IsNullOrEmpty(text) || !text.Contains(" "))
