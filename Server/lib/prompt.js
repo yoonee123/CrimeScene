@@ -67,9 +67,18 @@ const TIER_LABEL = { decisive: "결정적", related: "관련", irrelevant: "무�
 // ④ 이번 턴 지시 공통 줄 (명세 Suspect_Persona_Cover 3-2): persona 는 겉 이야기만 담으므로, 그 밖의 사실을 새로 인정·창작하지 못하게 막는다.
 export const NO_NEW_FACTS_RULE = '- 위에 적힌 "겉으로 내세우는 이야기"와 "이미 흘린 비밀" 밖의 사실을 새로 인정하거나 지어내지 않는다. 모르는 것을 물으면 부인하거나 둘러댄다.';
 
-// 시스템 프롬프트: persona -> 압박 포인트 표(topic·weight 만, hint 는 넣지 않는다) -> 흘린 비밀 -> 이번 턴 지시 -> 밴드 규칙 -> 출력 규칙
+// 공통 사건 블록 (명세 Suspect_Victim_Context 2-1): 다섯 용의자에게 같은 공개 사실만 준다. 비밀·killerTell·hint·사인·흉기·시각 순서는 넣지 않는다.
+export const CASE_BRIEF = `# 사건 (모든 등장인물이 아는 공개 사실)
+- 미인대회 대회장의 짐 보관소에서 참가자 박혜리가 숨진 채 발견됐다. 19:10 에 신고됐다.
+- 수사관이 "피해자"라고 하면 박혜리를 말한다.
+- 등장인물: 한미녀(참가자) · 채원장('일인자 미용실' 원장) · 장심사(심사위원, '뽀얀트리' 리조트 대표) · 정기자('비스패치' 기자) · 김백조(작년 '진' 출신 스태프).
+- 피해자 박혜리와 한미녀는 다른 사람이다.`;
+
+// 시스템 프롬프트: 공통 사건 블록 -> persona -> 압박 포인트 표(topic·weight 만, hint 는 넣지 않는다) -> 흘린 비밀 -> 이번 턴 지시 -> 밴드 규칙 -> 출력 규칙
 export function buildSystemPrompt({ suspect, state, leakAllowed, nextSecret, evidence = null }) {
     const lines = [];
+    lines.push(CASE_BRIEF);
+    lines.push("");
     lines.push(suspect.persona.trim());
     lines.push("");
 

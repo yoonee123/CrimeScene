@@ -175,12 +175,14 @@ function requireSuspectId(raw) {
 }
 
 // ==========================================
-// 실제 Gemini 호출 (429·503 재시도). 테스트에서는 주입한 가짜 generate 를 쓴다.
+// 실제 Gemini 호출 (429·500·503 재시도). 테스트에서는 주입한 가짜 generate 를 쓴다. ai 를 주면 SDK 대신 그것을 쓴다(재시도 테스트용).
 // generate({ systemInstruction, contents, responseSchema }) -> { text, isRetried }
 // ==========================================
-export async function createGeminiGenerate({ apiKey, model = GEMINI_MODEL, retries = 3, delayMs = 1500, logger = console } = {}) {
-    const { GoogleGenAI } = await import("@google/genai");
-    const ai = new GoogleGenAI({ apiKey });
+export async function createGeminiGenerate({ apiKey, model = GEMINI_MODEL, retries = 3, delayMs = 1500, logger = console, ai = null } = {}) {
+    if (!ai) {
+        const { GoogleGenAI } = await import("@google/genai");
+        ai = new GoogleGenAI({ apiKey });
+    }
     return async function generate({ systemInstruction, contents, responseSchema }) {
         let isRetried = false;
         let delay = delayMs;
@@ -193,8 +195,8 @@ export async function createGeminiGenerate({ apiKey, model = GEMINI_MODEL, retri
                 });
                 return { text: res.text || "", isRetried };
             } catch (error) {
-                const status = error.status ?? (String(error.message || "").match(/\b(429|503)\b/) || [])[1];
-                const retryable = String(status) === "503" || String(status) === "429";
+                const status = error.status ?? (String(error.message || "").match(/\b(429|500|503)\b/) || [])[1];
+                const retryable = ["429", "500", "503"].includes(String(status));
                 if (retryable && i < retries - 1) {
                     isRetried = true;
                     logger.warn(`[gemini] ${status} 응답. ${delay}ms 후 재시도 (${i + 1}/${retries})`);

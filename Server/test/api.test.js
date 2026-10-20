@@ -2,7 +2,7 @@
 // 라운드제 이후(Docs/Specs/Interrogation_Rounds.md) 세션 테스트는 라운드 규칙으로 고쳤다. 라운드 전용 테스트는 rounds.test.js.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { summarizeState, NOT_ACQUIRED_MESSAGE } from "../index.js";
+import { summarizeState, NOT_ACQUIRED_MESSAGE, createGeminiGenerate } from "../index.js";
 import { SUSPECTS, SUSPECT_IDS } from "../data/suspects.js";
 import { QUESTIONS_PER_SESSION, EVIDENCE_PER_SESSION, tensionToBpm, LEAK_BPM_SPIKE } from "../lib/tension.js";
 import { fakeGenerate, fakePool, FAKE_ITEMS, startServer, endRoundDirectly } from "./helpers.js";
@@ -736,4 +736,30 @@ test("chat: 거절 우선순위 NOT_ACQUIRED -> ITEM_ALREADY_USED -> NO_EVIDENCE
         assert.equal(generate.calls.length, 1);
         assert.equal(s.store.get("swan").questions_left, QUESTIONS_PER_SESSION - 1);
     } finally { await s.close(); }
+});
+
+test("Gemini 재시도: 처음 500 을 던지고 두 번째 성공하면 /api/chat 이 200 (UNITY-274 2-1)", async () => {
+    const reply = JSON.stringify({ pressure: 3, reply: "박혜리 씨요? 잘 모릅니다.", emotion: "normal", leakedSecretIndex: -1 });
+    let n = 0;
+    const ai = { models: { generateContent: async () => {
+        n += 1;
+        if (n === 1) { const e = new Error("Internal error encountered"); e.status = 500; throw e; }
+        return { text: reply };
+    } } };
+    const generate = await createGeminiGenerate({ ai, delayMs: 1, logger: { warn() {} } });
+    const s = await startServer({ generate });
+    try {
+        await s.call("POST", "/api/interrogation/start", { suspect_id: "swan" });
+        const r = await s.call("POST", "/api/chat", { suspect_id: "swan", message: "피해자와는 무슨 관계죠?" });
+        assert.equal(r.status, 200);
+        assert.equal(n, 2);
+    } finally { await s.close(); }
+});
+
+test("Gemini 재시도: 400 은 재시도하지 않는다", async () => {
+    let n = 0;
+    const ai = { models: { generateContent: async () => { n += 1; const e = new Error("bad request"); e.status = 400; throw e; } } };
+    const generate = await createGeminiGenerate({ ai, delayMs: 1, logger: { warn() {} } });
+    await assert.rejects(generate({ systemInstruction: "", contents: [], responseSchema: {} }));
+    assert.equal(n, 1);
 });
