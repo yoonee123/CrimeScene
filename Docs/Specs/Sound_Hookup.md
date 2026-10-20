@@ -45,7 +45,7 @@ integration_group: sound-leak
 | 용의자 착석·일어남 | `SuspectEntrance`(앉기 시작·일어나기 시작) | `sitClip`·`standClip` | 비움 (3층 — 부드러운 착석 소리 UNITY-269) |
 | 플레이어 착석 | `Inter_Manager`(좌석으로 이동이 끝날 때) | `playerSitClip` | 비움 (3층 — 부드러운 착석 소리 UNITY-269) |
 | 증거 줍기 성공 | `EvidencePickup`(서버 획득 성공 콜백) | `pickupClip` | `Sfx_Camera_Short` |
-| 미끼·조작 가구 열기·닫기 | `FieldInteractable`(움직임 시작) | `openClip`·`closeClip`(가구마다) | 문·서랍·액자 `Sfx_Door_Short`(열기·닫기), 금고 `Sfx_Key_Short` / `Sfx_Door_Short`, 들여다보기·뒤지기 `Sfx_Paper_Short`(열기만), 캐리어·상자·대기실 치우기 `의자 끄는 소리_649068` |
+| 미끼·조작 가구 열기·닫기 | `FieldInteractable`(움직임 시작) | `openClip`·`closeClip`(가구마다) | 문·서랍·액자 `Sfx_Door_Short`(열기·닫기), 금고 `Sfx_Key_Short` / `Sfx_Door_Short`, 들여다보기·뒤지기 `Sfx_Paper_Short`(열기만), 캐리어·상자·대기실 치우기 ~~`의자 끄는 소리_649068`~~ `Sfx_Door_Short`(2026-10-20 관통 QA F4, #574), 대기실 메이크업 상자 `MakeupChest` `Sfx_Door_Short`(열기·닫기) |
 | 버튼 클릭 | **신규** `UiClickSound`(`Assets/Jeong/Scripts/UiClickSound.cs`) — 붙은 오브젝트 아래 모든 `Button`(꺼진 것 포함)에 `Start` 에서 클릭 소리를 붙인다. `exclude` 목록 | `clickClip`, `exclude[]` | `버튼 누르는 소리_677861`(UI 소스 — `PlayUISound`) |
 
 > **2026-10-20 통합 반영 (UNITY-267·268, 씬 PR #566).** `Sfx_*` 는 원본을 첫 한 번만 자른 판(`Assets/Jeong/Audio/Sfx/`, 명세 `Specs/Sfx_Trim.md`). 처음 제안한 원본(끼익·문·카메라·종이·열쇠)은 길고 반복 녹음이라 10-16 에 비웠다가 잘린 판으로 다시 넣었다. 채팅 소리는 `Specs/Chat_Sfx.md`, 누설 삐는 `Specs/Leak_Cue.md`. 보고 `Reviews/2026-10-20_Integration_SfxChat.md`

@@ -74,7 +74,7 @@ ItemSlot 클릭 → ChatManager.SelectItemForAttack(name, id)  (해제: ClearSel
 - 2026-09-18 에 요청했던 "슬롯 필터"를 우리 쪽 덧붙임으로 해결했다: `InterUI/InterPanel/Itemch` 의 `ItemSlotAcquiredFilter`(`Assets/Jeong`). **`ItemInventoryManager`·`ItemSlot`·프리팹 원본은 그대로다.** 한지호가 `is_acquired` 를 직접 보게 되면 이 컴포넌트를 떼면 된다
 - 알아 둘 것 두 가지
   - `ItemInventoryManager` 는 상시 활성인 `GameManager` 에 붙어 있어 `OnEnable` 이 **게임 시작 때 한 번만** 돈다. 창을 여닫을 때마다 도는 것은 `Itemch` 쪽이다
-  - 씬의 `ItemSlot` 23개는 `itemId` 가 옛 값 `fire extinguisher`(공백)로 직렬화돼 있다. 런타임에 `Setup` 이 덮어쓰므로 게임에는 영향이 없지만, **슬롯의 `itemId` 를 믿는 코드는 위험하다**(2026-09-23 실측)
+  - 씬의 `ItemSlot` 23개(2026-10-20 #574 부터 25개 — 늘린 둘도 같은 값)는 `itemId` 가 옛 값 `fire extinguisher`(공백)로 직렬화돼 있다. 런타임에 `Setup` 이 덮어쓰므로 게임에는 영향이 없지만, **슬롯의 `itemId` 를 믿는 코드는 위험하다**(2026-09-23 실측)
 
 ## 로그인 화면 (2026-10-15, UNITY-257)
 

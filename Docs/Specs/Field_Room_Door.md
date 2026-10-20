@@ -110,6 +110,7 @@ role: S2
 3. `증거를 다 찾았으면 문 앞에서 E 를 두 번 눌러 먼저 나올 수 있다.`
 4. `제한 시간 안에 최대한 많은 증거를 찾아라.`
 5. `수사를 마치면 복도 서쪽 끝 문으로 심문실에 간다.`
+   - ⚠ 2026-10-20 관통 QA 수정(#574)으로 출구 문이 복도 **동쪽 끝**으로 옮겨져 이 줄이 실제와 맞지 않는다(게임 안 문구는 아직 이대로). 2단계 통합의 진입 안내 문구(UNITY-271 F12)와 함께 고칠지 브레인 판단
 
 ## 6. 통합 몫 (`Assets/Jeong/Prefabs/Field.prefab` — 에디터로)
 
@@ -144,6 +145,7 @@ role: S2
 - 나머지 `RoomDoor` 값은 코드 기본값(`closeClearance` 0.1, 문구 ⚠2, `confirmWindow` 3, `player` 비움). `moveSeconds` 만 0.4167(8장)
 - `FieldRoomTimer.rooms[0..4].door` 다섯 모두 연결 — **지금 다섯 방 모두 문이 있는 방이다.** `roomEndedDoorFormat`·`roomLeftFormat` 은 코드 기본값
 - 짐 보관소 복도 쪽 폴리스 테이프(`Room_room_keep/Props/PoliceTape_Top`·`TornL`)가 열린 문짝과 겹쳐 위치·크기만 옮겼다(사용자 확정, `Field_Structure.md` 5-0 방별 표)
+- **폴리스 테이프 다시 배치(2026-10-20 관통 QA F5, #574, 3층 사용자 OK)**: 문 개구부 안에 걸려 문이 열리면 허공에 떠 보였다 → 다섯 방 문 모두 개구부 밖 복도 쪽 벽면(z ±1.865)에 같은 셋 — `PoliceTape_Top`(상인방 위 y 2.42, 길이 약 1.4 m)·`PoliceTape_TornL`·`TornR`(문설주 바깥 ±0.72). 짐 보관소는 `Room_room_keep/Props`, 나머지 넷은 `Room_<room_id>/DoorTape`. 원본 `seo/Crime Scene Forensics/Sample Scene/Prefabs/crime_tape_short_01`, 남쪽 두 방은 y 180°
 - 통합 Play 확인(보고서 5장): 다섯 방 모두 들어서면 닫힘·`01:59`, 닫힌 문에 등 대고 뒤로 걷기(선 채·앉은 채) 문이 다시 열리지 않음(몸 z ±2.58 에서 멈춤), 끼임 없음, 일찍 나가기·시간 끝·걸어 나가면 닫힘·재진입 막힘, 마지막 방 → 바로 심문실(문 안 열림), 다시 하기 → 문 다섯 열린 채, 콘솔 에러 0
 
 ## 7. 테스트 (S2)
