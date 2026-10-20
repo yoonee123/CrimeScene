@@ -18,6 +18,9 @@ public class NotebookToggle : MonoBehaviour
     [Tooltip("비어 있으면 Start 에서 FindObjectOfType 로 보완한다")]
     [SerializeField] private NotebookManager notebookManager;
 
+    [Tooltip("방별 인벤토리. 현장 방 안에서 열면 그 방 탭을 고른다. 비어 있으면 Start 에서 FindObjectOfType 로 보완한다")]
+    [SerializeField] private RoomInventoryManager roomInventoryManager;
+
     [Header("동작")]
     [Tooltip("수첩을 열고 닫는 키")]
     [SerializeField] private KeyCode toggleKey = KeyCode.Tab;
@@ -62,6 +65,11 @@ public class NotebookToggle : MonoBehaviour
         if (notebookManager == null)
         {
             notebookManager = FindObjectOfType<NotebookManager>();
+        }
+
+        if (roomInventoryManager == null)
+        {
+            roomInventoryManager = FindObjectOfType<RoomInventoryManager>();
         }
 
         if (!HasValidReference())
@@ -137,7 +145,43 @@ public class NotebookToggle : MonoBehaviour
         }
 
         notebookManager.OpenNotebook();
+        SelectCurrentRoomTab();
         UIFocus.Acquire(this);
+    }
+
+    // 현장 방 안이면 그 방 탭을 연다 (QA_Fix_Field_Notebook_Report.md 3장). 탭 버튼을 누른 것과 같은 두 경로: SwitchTab + OnClickTab.
+    // 복도·심문실·현장 밖이거나 그 방 페이지를 못 찾으면 아무것도 하지 않는다
+    private void SelectCurrentRoomTab()
+    {
+        FieldRoomTimer timer = FieldRoomTimer.Instance;
+        string roomId = timer != null ? timer.CurrentRoomId : null;
+        if (string.IsNullOrEmpty(roomId) || roomInventoryManager == null || roomInventoryManager.roomContentMappings == null) return;
+
+        GameObject[] tabPages = notebookManager.tabPages;
+        if (tabPages == null) return;
+
+        foreach (RoomInventoryManager.RoomContentMapping mapping in roomInventoryManager.roomContentMappings)
+        {
+            if (mapping.roomPageObject == null || !IsSameRoom(mapping.roomId, roomId)) continue;
+
+            // 방 페이지가 탭 페이지 자체이거나 그 안에 있다
+            int index = System.Array.FindIndex(tabPages, page => page != null && mapping.roomPageObject.transform.IsChildOf(page.transform));
+            if (index < 0) return;
+
+            notebookManager.SwitchTab(index);
+            roomInventoryManager.OnClickTab(mapping.roomId);
+            return;
+        }
+    }
+
+    // RoomInventoryManager 의 방 id 비교와 같은 규칙 ("keep" 과 "room_keep" 을 같게 본다)
+    private static bool IsSameRoom(string a, string b)
+    {
+        if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b)) return false;
+
+        string m = a.Trim().ToLower();
+        string t = b.Trim().ToLower();
+        return m == t || m == "room_" + t || t == "room_" + m;
     }
 
     /// <summary>

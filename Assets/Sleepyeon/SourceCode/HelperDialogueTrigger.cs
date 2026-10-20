@@ -50,30 +50,40 @@ public class HelperDialogueTrigger : MonoBehaviour
 
         if (other.CompareTag("Player") || other.name.Contains("Player"))
         {
-            hasTriggered = true;
-
-            if (playerObject == null) 
+            if (playerObject == null)
                 playerObject = other.transform.root.gameObject;
 
-            HideUI(nextUI, nameof(nextUI));
+            TriggerNow();
+        }
+    }
 
-            // 1. 전체 시간 정지
-            Time.timeScale = 0f;
+    /// <summary>
+    /// 트리거 상자에 닿지 않아도 지금 대사를 띄운다 (FieldRoomTimer 가 현장 진입 페이드가 끝나면 부른다, QA_Fix_Field_Notebook_Report.md 2장).
+    /// 이미 뜬 적이 있으면 아무것도 하지 않는다. playerObject 가 비어 있으면 부르는 쪽이 먼저 채운다
+    /// </summary>
+    public void TriggerNow()
+    {
+        if (hasTriggered) return;
+        hasTriggered = true;
 
-            // 2. 플레이어 이동 정지
-            FreezePlayer(true);
+        HideUI(nextUI, nameof(nextUI));
 
-            // 3. 조력자 대화창 출력
-            ShowUI(dialogueText, nameof(dialogueText));
+        // 1. 전체 시간 정지
+        Time.timeScale = 0f;
 
-            if (messages != null && messages.Length > 0 && guideText != null)
-            {
-                StartCoroutine(ShowSequence());
-            }
-            else
-            {
-                StartCoroutine(WaitAndFinish());
-            }
+        // 2. 플레이어 이동 정지
+        FreezePlayer(true);
+
+        // 3. 조력자 대화창 출력
+        ShowUI(dialogueText, nameof(dialogueText));
+
+        if (messages != null && messages.Length > 0 && guideText != null)
+        {
+            StartCoroutine(ShowSequence());
+        }
+        else
+        {
+            StartCoroutine(WaitAndFinish());
         }
     }
 
