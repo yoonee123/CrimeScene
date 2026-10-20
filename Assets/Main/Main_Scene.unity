@@ -10567,8 +10567,8 @@ MonoBehaviour:
   interrogationUI: {fileID: 1817276934}
   suspectId: director
   chatManager: {fileID: 1189414659}
-  sitClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
-  standClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
+  sitClip: {fileID: 0}
+  standClip: {fileID: 0}
 --- !u!1 &359784474
 GameObject:
   m_ObjectHideFlags: 0
@@ -18373,8 +18373,8 @@ MonoBehaviour:
   interrogationUI: {fileID: 1817276934}
   suspectId: reporter
   chatManager: {fileID: 1189414659}
-  sitClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
-  standClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
+  sitClip: {fileID: 0}
+  standClip: {fileID: 0}
 --- !u!1 &652022634
 GameObject:
   m_ObjectHideFlags: 0
@@ -21182,7 +21182,7 @@ MonoBehaviour:
   verticalRot: 20
   approachSpeed: 1.5
   approachMinDuration: 0.8
-  playerSitClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
+  playerSitClip: {fileID: 0}
   interrogationUI: {fileID: 1817276934}
   suspectSelectUI: {fileID: 540049524}
   chatManager: {fileID: 1189414659}
@@ -43117,8 +43117,8 @@ MonoBehaviour:
   interrogationUI: {fileID: 1817276934}
   suspectId: beautiful
   chatManager: {fileID: 1189414659}
-  sitClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
-  standClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
+  sitClip: {fileID: 0}
+  standClip: {fileID: 0}
 --- !u!1 &1477831987 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2345553295956709531, guid: 93ec3f3806cf13d4585411b95eea7abe,
@@ -44116,8 +44116,8 @@ MonoBehaviour:
   interrogationUI: {fileID: 1817276934}
   suspectId: swan
   chatManager: {fileID: 1189414659}
-  sitClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
-  standClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
+  sitClip: {fileID: 0}
+  standClip: {fileID: 0}
 --- !u!1 &1509848511
 GameObject:
   m_ObjectHideFlags: 0
@@ -46216,8 +46216,8 @@ MonoBehaviour:
   interrogationUI: {fileID: 1817276934}
   suspectId: screening
   chatManager: {fileID: 1189414659}
-  sitClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
-  standClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
+  sitClip: {fileID: 0}
+  standClip: {fileID: 0}
 --- !u!1 &1568801746
 GameObject:
   m_ObjectHideFlags: 0
