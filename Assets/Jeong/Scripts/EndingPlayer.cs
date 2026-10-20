@@ -25,6 +25,14 @@ public class EndingPlayer : MonoBehaviour
     [SerializeField] private float startTimeSuccess = 0f;
     [Tooltip("⚠ 확인 필요: 실패 영상을 이 시각(초)부터 재생한다 — 영상 앞부분에 앵커·깜빡임이 있으면 건너뛴다. 0 이면 처음부터")]
     [SerializeField] private float startTimeFail = 0f;
+    [Tooltip("⚠ 확인 필요: 성공 영상 재생 중 이 시각(초)에 이르면 skipToSuccess 로 한 번 건너뛴다 — 영상 가운데 깜빡임 구간. 0 이면 건너뛰지 않음")]
+    [SerializeField] private float skipFromSuccess = 0f;
+    [Tooltip("⚠ 확인 필요: 성공 영상 건너뛰기 도착 시각(초). skipFromSuccess 보다 커야 건너뛴다")]
+    [SerializeField] private float skipToSuccess = 0f;
+    [Tooltip("⚠ 확인 필요: 실패 영상 재생 중 이 시각(초)에 이르면 skipToFail 로 한 번 건너뛴다. 0 이면 건너뛰지 않음")]
+    [SerializeField] private float skipFromFail = 0f;
+    [Tooltip("⚠ 확인 필요: 실패 영상 건너뛰기 도착 시각(초). skipFromFail 보다 커야 건너뛴다")]
+    [SerializeField] private float skipToFail = 0f;
 
     [Header("끝난 뒤")]
     [Tooltip("영상이 끝나거나 건너뛰면 불러올 씬 (Build Settings 0번 Assets/Jiho/Login.unity)")]
@@ -49,6 +57,10 @@ public class EndingPlayer : MonoBehaviour
     private RenderTexture renderTexture;
     private GameRestart gameRestart;
     private double pendingStartTime;
+    // 재생 중 한 번 건너뛸 구간 (QA_Fix_Flow_Ending.md 1-1). skipDone 이면 다시 넘기지 않는다
+    private double skipFrom;
+    private double skipTo;
+    private bool skipDone;
 
     private void Awake()
     {
@@ -98,6 +110,8 @@ public class EndingPlayer : MonoBehaviour
         }
 
         Debug.Log($"[EndingPlayer] 엔딩 영상 재생: {(correct.Value ? "성공" : "실패")} ({clip.name})");
+        if (correct.Value) SetSkipRange(skipFromSuccess, skipToSuccess);
+        else SetSkipRange(skipFromFail, skipToFail);
         PlayClip(clip, correct.Value ? startTimeSuccess : startTimeFail);
     }
 
@@ -123,7 +137,11 @@ public class EndingPlayer : MonoBehaviour
 
     private void Update()
     {
-        if (!IsPlaying || !allowSkip) return;
+        if (!IsPlaying) return;
+
+        SkipMiddleIfNeeded();
+
+        if (!allowSkip) return;
 
         if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(0))
         {
@@ -168,6 +186,30 @@ public class EndingPlayer : MonoBehaviour
 
         IsPlaying = true;
         videoPlayer.Prepare();
+    }
+
+    // 건너뛸 구간을 정한다. from 이 0 이하이거나 to 가 from 이하이면 건너뛰지 않는다
+    private void SetSkipRange(float from, float to)
+    {
+        bool valid = from > 0f && to > from;
+        skipFrom = valid ? from : 0d;
+        skipTo = valid ? to : 0d;
+        skipDone = !valid;
+    }
+
+    // 재생 중 skipFrom 에 이르면 한 번만 skipTo 로 넘긴다. 화면은 끄지 않는다 —
+    // RenderTexture 에 마지막 프레임이 그대로 남아 있다가 새 위치의 프레임이 오면 이어 그려진다
+    private void SkipMiddleIfNeeded()
+    {
+        if (skipDone || !videoPlayer.isPlaying) return;
+        double now = videoPlayer.time;
+        if (now < skipFrom) return;
+
+        skipDone = true;
+        if (now >= skipTo) return;   // 이미 지났으면(startTime 이 구간 뒤 등) 뒤로 돌리지 않는다
+
+        Debug.Log($"[EndingPlayer] 영상 구간 건너뛰기 {skipFrom:0.##}s -> {skipTo:0.##}s");
+        videoPlayer.time = skipTo;
     }
 
     // 소리 트랙이 있으면 첫 트랙을 AudioSource 로 보낸다. Prepare 전에 정해야 한다

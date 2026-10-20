@@ -72,9 +72,22 @@ F16 되부름 확인: 슬롯을 다시 눌러 해제할 때 `ItemSlot.OnSlotClic
 
 `find_worktree_procs.ps1 -Path <이 워크트리>`: **CANDIDATE 0**. 배치 Unity 는 끝나 남지 않았다. 경로와 이어지지 않은 SUSPECT 1개 — PID 7044 `tail.exe -2`(PPID 4032, 고아) — 이 세션 것인지 알 수 없어 끄지 않았다. 나머지 NOTE 는 메인 트리(에디터·MCP)와 다른 워크트리(`reverent-antonelli-27c699` 배치 Unity) 것이다.
 
+## 1-1. 재작업 — 성공 영상 가운데 깜빡임 건너뛰기 (2026-10-20 미리보기 피드백)
+
+- 명세 1-1 절(origin/main #585). 상태는 IMPLEMENTED 그대로(홈 규약 4장 C, S3 전)
+- `Assets/Jeong/Scripts/EndingPlayer.cs:28~35` — 인스펙터 `skipFromSuccess`·`skipToSuccess`·`skipFromFail`·`skipToFail`(초, 기본 0 = 건너뛰지 않음, ⚠)
+- `EndingPlayer.cs:113~114` — `OnEnable` 이 결과에 맞는 구간을 `SetSkipRange`(192줄)로 정한다. `from > 0 && to > from` 일 때만 쓰이고 아니면 건너뛰지 않는다
+- `EndingPlayer.cs:142`·`202~214` — `Update` 에서 재생 중(`IsPlaying` 이고 `videoPlayer.isPlaying`) `videoPlayer.time >= skipFrom` 이면 **한 번만** `videoPlayer.time = skipTo`. `allowSkip`(Space·ESC 건너뛰기)과 무관하게 돈다. 이미 `skipTo` 를 지났으면(예: `startTime` 이 구간 뒤) 뒤로 돌리지 않는다
+- **화면을 끄지 않는다** — 넘기는 동안 RenderTexture 에 마지막 프레임이 그대로 남고 새 위치 프레임이 오면 이어 그려진다. 소리 트랙은 VideoPlayer 가 함께 넘긴다(넘기는 순간 소리가 짧게 끊길 수 있다)
+- 끝 처리(F10)는 그대로 `loopPointReached`
+- **에디터로 보지 못했다** — 넘기는 순간 검게 깜빡이거나 소리가 튀는지는 통합 3층이 본다. Update 는 프레임마다 보므로 실제 넘기는 시각은 `skipFrom` 보다 한 프레임(약 16 ms)까지 늦을 수 있다. 3.4~4.08초 깜빡임이 3.8초 뒤에 시작된다면 영향 없다
+- `skipTo` 를 영상 길이 이상으로 넣으면 `loopPointReached` 가 오지 않을 수 있다 — 값은 영상 길이 안으로
+- 배치모드 컴파일 `error CS` **0**(`Tundra build success`, `Exiting batchmode successfully now!`). 부산물 `.vscode/settings.json`·seo `wallet_01.mat` 은 `git restore`
+- **인스펙터 연결(통합)**: `EndingPlayer.skipFromSuccess = 3.8`, `skipToSuccess = 6.2`(사용자 결정). 실패 영상은 통합 2단계에서 보고 필요하면 `skipFromFail`·`skipToFail`
+
 ## 문서 영향
 
-- `Docs/Specs/Ending_Video.md`: 영상이 끝나거나 건너뛰면 다시 하기 판 대신 로그인 씬(`loginSceneName`)으로 간다, 화면은 첫 프레임 뒤 켠다, `startTimeSuccess`·`startTimeFail` 필드, 지목 결과 문구 없음
+- `Docs/Specs/Ending_Video.md`: 재생 중 구간 건너뛰기(`skipFrom*`·`skipTo*`, 1-1), 영상이 끝나거나 건너뛰면 다시 하기 판 대신 로그인 씬(`loginSceneName`)으로 간다, 화면은 첫 프레임 뒤 켠다, `startTimeSuccess`·`startTimeFail` 필드, 지목 결과 문구 없음
 - `Docs/202_interrogation.md`: [기록] 화면을 R 키로도 여닫는다(입력 중 무시), 지목 뒤 결과 문구 없이 바로 엔딩, `ChatManager.ClearSelectedItem` 이 인벤토리 슬롯 선택도 함께 푼다
 - `Docs/203_suspect_items.md`: `ItemSlot.ClearSelection()`(공개 정적) 추가
 - `Docs/Specs/Demo_Skip.md`: 오프닝에서 F9 → 현장
