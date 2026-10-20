@@ -65,11 +65,11 @@
 | 작업 | 연결 |
 |---|---|
 | 269 | `Inter_Manager.playerSitClip`, `SuspectEntrance` 다섯 `sitClip`·`standClip` ← `Assets/Jeong/Audio/Sfx/Sfx_Sit_Soft.wav`(`Main_Scene` 의 `InterragationRoom` 인스턴스 덮어쓰기). `Specs/Sit_Sfx_Soft.md` 4장 |
-| 272 | F4 9칸 `FieldInteractable.sfx`(지금 `Sfx_Door_Short`) ← 새 가구 음원(`Field.prefab`). `Specs/Furniture_Sfx.md` 4장, 칸 배분은 S2 보고서 |
+| 272 | F4 9칸의 `FieldInteractable.openClip`·`closeClip`(`sfx` 가 아니다 — 1단계 보고서, 지금 `Sfx_Door_Short`) + F15 대기실 `MakeupChest` 의 `openClip`·`closeClip` ← 새 가구 음원(`Field.prefab`·`Room_room_stay.prefab`). `Specs/Furniture_Sfx.md` 4장, 칸 배분은 S2 보고서(브레인 판단 2026-10-20: 상자라 MakeupChest 도 포함) |
 | 270 F9 | `EndingCanvas` Screen 뒤 검은 전체 화면 Image, `startTimeSuccess`·`startTimeFail`(S2 보고서 값) |
 | 270 F14 | 상단 [기록] 아이콘(`InterragationRoom/InterrogationTopUI`)에 `[R]` 표시 |
 | 270 F1 | **EC2 서버 배포**(`/api/inventory` `ORDER BY item_id`) — `206_server.md` 6장. 배포 뒤 `GET /api/inventory` 순서 확인 |
-| 271 F12 | 진입 안내 참조(`FieldEntryGuide` 의 `HelperDialogueTrigger`) 연결, 진입 안내 2번째 줄 문구 ← S2 제안(⚠ 3층에서 사용자 확인) |
+| 271 F12 | 진입 안내 참조(`FieldEntryGuide` 의 `HelperDialogueTrigger`) 연결, 진입 안내 2번째 줄 문구 ← S2 제안(⚠ 3층에서 사용자 확인). **같은 판 `messages[4]` 의 `복도 서쪽 끝 문으로` → `복도 동쪽 끝 문으로`**(F6 로 출구가 옮겨졌다 — 브레인 판단 2026-10-20, 문구 값) |
 | 271 F7 | `RoundUI/BreakPanel/ForensicsReportPanel/Box` 를 심문실 안내판 `GuideUI/GuideRoot/Card` 모양으로(RoundedRect Sliced, 테두리 `#2E5877`·안 `#122536`, Pretendard Medium 굵은 제목) + 아이콘 Image 자리·`iconImage` 연결 |
 
 4. 커밋 `[Design] 관통 QA 수정 연결 — 착석 소리·엔딩·[R]·진입 안내·감정 보고서`, PR `--base main` — **사용자 직접 머지**
