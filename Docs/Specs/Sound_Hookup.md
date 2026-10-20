@@ -38,15 +38,17 @@ integration_group: sound-leak
 
 공통 도우미 `Sfx.Play(AudioClip clip, float volume = 1f)`(신규 정적 클래스, `Assets/Jeong/Scripts/Sfx.cs`): `AudioManager.Instance` 가 있으면 `PlaySFX`, 없으면 카메라 위치에서 `AudioSource.PlayClipAtPoint`. 클립이 null 이면 아무것도 안 한다.
 
-| 지점 | 스크립트(모두 `Assets/Jeong/Scripts`) | 새 필드 | 소리 제안 ⚠ |
+| 지점 | 스크립트(모두 `Assets/Jeong/Scripts`) | 새 필드 | 소리 — 씬 값 (2026-10-20 확정) |
 |---|---|---|---|
-| 현장 방 문 열림·닫힘 | `RoomDoor`(`Open`·`Close`, `instant` 일 때는 소리 없음) | `openClip`·`closeClip` | `문 소리_369622` / `끼익 소리_383815` |
-| 오프닝 사무실 문·현장 출구 문 통과 | `ZoneDoor`(전환을 시작할 때) | `useClip` | `문 소리_369622` |
-| 용의자 착석·일어남 | `SuspectEntrance`(앉기 시작·일어나기 시작) | `sitClip`·`standClip` | `의자 끄는 소리_649068` |
-| 플레이어 착석 | `Inter_Manager`(좌석으로 이동이 끝날 때) | `playerSitClip` | `의자 끄는 소리_649068` |
-| 증거 줍기 성공 | `EvidencePickup`(서버 획득 성공 콜백) | `pickupClip` | `카메라 돌아가는 소리_826896` 또는 `종이 넘기는 소리_248045` |
-| 미끼·조작 가구 열기·닫기 | `FieldInteractable`(움직임 시작) | `openClip`·`closeClip`(가구마다) | 서랍·문 `끼익 소리`, 금고 `열쇠 소리_387714` |
+| 현장 방 문 열림·닫힘 | `RoomDoor`(`Open`·`Close`, `instant` 일 때는 소리 없음) | `openClip`·`closeClip` | `Sfx_Door_Short` / `Sfx_Door_Short` (끼익 안 씀) |
+| 오프닝 사무실 문·현장 출구 문 통과 | `ZoneDoor`(전환을 시작할 때) | `useClip` | `Sfx_Door_Short` |
+| 용의자 착석·일어남 | `SuspectEntrance`(앉기 시작·일어나기 시작) | `sitClip`·`standClip` | 비움 (3층 — 부드러운 착석 소리 UNITY-269) |
+| 플레이어 착석 | `Inter_Manager`(좌석으로 이동이 끝날 때) | `playerSitClip` | 비움 (3층 — 부드러운 착석 소리 UNITY-269) |
+| 증거 줍기 성공 | `EvidencePickup`(서버 획득 성공 콜백) | `pickupClip` | `Sfx_Camera_Short` |
+| 미끼·조작 가구 열기·닫기 | `FieldInteractable`(움직임 시작) | `openClip`·`closeClip`(가구마다) | 문·서랍·액자 `Sfx_Door_Short`(열기·닫기), 금고 `Sfx_Key_Short` / `Sfx_Door_Short`, 들여다보기·뒤지기 `Sfx_Paper_Short`(열기만), 캐리어·상자·대기실 치우기 `의자 끄는 소리_649068` |
 | 버튼 클릭 | **신규** `UiClickSound`(`Assets/Jeong/Scripts/UiClickSound.cs`) — 붙은 오브젝트 아래 모든 `Button`(꺼진 것 포함)에 `Start` 에서 클릭 소리를 붙인다. `exclude` 목록 | `clickClip`, `exclude[]` | `버튼 누르는 소리_677861`(UI 소스 — `PlayUISound`) |
+
+> **2026-10-20 통합 반영 (UNITY-267·268, 씬 PR #566).** `Sfx_*` 는 원본을 첫 한 번만 자른 판(`Assets/Jeong/Audio/Sfx/`, 명세 `Specs/Sfx_Trim.md`). 처음 제안한 원본(끼익·문·카메라·종이·열쇠)은 길고 반복 녹음이라 10-16 에 비웠다가 잘린 판으로 다시 넣었다. 채팅 소리는 `Specs/Chat_Sfx.md`, 누설 삐는 `Specs/Leak_Cue.md`. 보고 `Reviews/2026-10-20_Integration_SfxChat.md`
 
 - 소리 때문에 동작 순서가 바뀌면 안 된다 — 재생은 그 자리에서 부르고 기다리지 않는다
 - 수첩(김서연 `Paper Flip`)·타이머·전화·독백·발소리는 **그대로**(이미 있음)
