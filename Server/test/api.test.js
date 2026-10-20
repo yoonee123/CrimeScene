@@ -595,6 +595,19 @@ test("inventory: 항목마다 is_acquired(0/1), 루트 acquired_count. acquire �
     } finally { await s.close(); }
 });
 
+test("inventory: 응답 순서는 item_id 오름차순으로 고정 (DB 기본 순서와 무관, QA_Fix_Flow_Ending.md 7장)", async () => {
+    // 가짜 DB 는 넣은 순서(dress, yearbook, park_tb, ...)로 돌려준다 — 쿼리가 ORDER BY item_id 여야 정렬된다
+    const pool = fakePool();
+    const s = await startServer({ pool });
+    try {
+        const g = await s.call("GET", "/api/inventory");
+        assert.equal(g.status, 200);
+        const ids = g.body.inventory.map(r => r.item_id);
+        assert.deepEqual(ids, [...FAKE_ITEMS.map(i => i.item_id)].sort());
+        assert.ok(pool.queries.some(q => /FROM items ORDER BY item_id/.test(q.sql)), "쿼리에 ORDER BY item_id");
+    } finally { await s.close(); }
+});
+
 test("inventory/acquire: 400 ITEM_ID_REQUIRED, 404 ITEM_NOT_FOUND, 409 NOT_TAKEABLE, 재획득은 200 already:true (멱등)", async () => {
     const s = await startServer();
     try {

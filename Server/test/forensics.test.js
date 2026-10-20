@@ -135,7 +135,7 @@ test("감정 6: 행 수와 순서가 감정 전후로 같다 (F5)", async () => 
         assert.equal(post.total_items, pre.total_items);
         assert.equal(post.inventory.length, ITEMS.length);
         assert.deepEqual(post.inventory.map(r => r.item_id), pre.inventory.map(r => r.item_id));
-        assert.deepEqual(post.inventory.map(r => r.item_id), ITEMS.map(r => r.item_id));
+        assert.deepEqual(post.inventory.map(r => r.item_id), ITEMS.map(r => r.item_id).sort());   // item_id 오름차순 고정 (QA_Fix_Flow_Ending.md 7장)
         // 기존 필드는 이름도 자리도 그대로 (가짜 풀은 SELECT 가 고른 열만 준다 — DB 열 이름 desc_round1/2 가 새지 않는다)
         assert.deepEqual(Object.keys(post.inventory[0]),
             ["item_id", "room_id", "item_name", "desc_after", "is_takeable", "is_used_in_int", "is_acquired", "is_forensics_done"]);

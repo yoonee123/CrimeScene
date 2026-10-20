@@ -1,11 +1,13 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.Video;
 
 /// <summary>
 /// 엔딩 — 지목 결과에 따라 성공/실패 영상을 재생한다 (Docs/Specs/Ending_Video.md 3장).
 /// Ending 구역 루트에 붙인다. 구역이 켜질 때(OnEnable) GameFlowManager.LastAccuseCorrect 를 읽어 영상을 고르고,
-/// 영상이 끝나거나 건너뛰면 afterPanel(다시 하기 버튼 등)을 보인다. 구역이 꺼지면 멈추고 RenderTexture 를 해제한다.
+/// 영상이 끝나거나 건너뛰면 로그인 씬으로 간다(2026-10-20, QA_Fix_Flow_Ending.md 2장 — 불러올 수 없으면 다시 하기로 대체).
+/// 화면(screen)은 첫 프레임이 실제로 온 뒤에 켠다(같은 문서 1장). 구역이 꺼지면 멈추고 RenderTexture 를 해제한다.
 /// 커서는 만지지 않는다 — 엔딩 구역에는 플레이어가 없어 GameFlowManager 가 커서를 푼다.
 /// </summary>
 public class EndingPlayer : MonoBehaviour
@@ -19,9 +21,23 @@ public class EndingPlayer : MonoBehaviour
     [SerializeField] private VideoClip successClip;
     [Tooltip("못 맞혔을 때 (Ending_Fail)")]
     [SerializeField] private VideoClip failClip;
+    [Tooltip("⚠ 확인 필요: 성공 영상을 이 시각(초)부터 재생한다 — 영상 앞부분에 앵커·깜빡임이 있으면 건너뛴다. 0 이면 처음부터")]
+    [SerializeField] private float startTimeSuccess = 0f;
+    [Tooltip("⚠ 확인 필요: 실패 영상을 이 시각(초)부터 재생한다 — 영상 앞부분에 앵커·깜빡임이 있으면 건너뛴다. 0 이면 처음부터")]
+    [SerializeField] private float startTimeFail = 0f;
+    [Tooltip("⚠ 확인 필요: 성공 영상 재생 중 이 시각(초)에 이르면 skipToSuccess 로 한 번 건너뛴다 — 영상 가운데 깜빡임 구간. 0 이면 건너뛰지 않음")]
+    [SerializeField] private float skipFromSuccess = 0f;
+    [Tooltip("⚠ 확인 필요: 성공 영상 건너뛰기 도착 시각(초). skipFromSuccess 보다 커야 건너뛴다")]
+    [SerializeField] private float skipToSuccess = 0f;
+    [Tooltip("⚠ 확인 필요: 실패 영상 재생 중 이 시각(초)에 이르면 skipToFail 로 한 번 건너뛴다. 0 이면 건너뛰지 않음")]
+    [SerializeField] private float skipFromFail = 0f;
+    [Tooltip("⚠ 확인 필요: 실패 영상 건너뛰기 도착 시각(초). skipFromFail 보다 커야 건너뛴다")]
+    [SerializeField] private float skipToFail = 0f;
 
     [Header("끝난 뒤")]
-    [Tooltip("영상이 끝나면 보이는 패널 (다시 하기 버튼 등). 처음엔 꺼 둔다")]
+    [Tooltip("영상이 끝나거나 건너뛰면 불러올 씬 (Build Settings 0번 Assets/Jiho/Login.unity)")]
+    [SerializeField] private string loginSceneName = "Login";
+    [Tooltip("지목 결과·영상이 없을 때 보이는 패널 (다시 하기 버튼 등). 처음엔 꺼 둔다. 영상이 끝난 뒤에는 띄우지 않는다(2026-10-20)")]
     [SerializeField] private GameObject afterPanel;
     [Tooltip("누르면 씬의 GameRestart.RestartGame()")]
     [SerializeField] private Button restartButton;
@@ -40,6 +56,11 @@ public class EndingPlayer : MonoBehaviour
     private AudioSource audioSource;
     private RenderTexture renderTexture;
     private GameRestart gameRestart;
+    private double pendingStartTime;
+    // 재생 중 한 번 건너뛸 구간 (QA_Fix_Flow_Ending.md 1-1). skipDone 이면 다시 넘기지 않는다
+    private double skipFrom;
+    private double skipTo;
+    private bool skipDone;
 
     private void Awake()
     {
@@ -89,7 +110,9 @@ public class EndingPlayer : MonoBehaviour
         }
 
         Debug.Log($"[EndingPlayer] 엔딩 영상 재생: {(correct.Value ? "성공" : "실패")} ({clip.name})");
-        PlayClip(clip);
+        if (correct.Value) SetSkipRange(skipFromSuccess, skipToSuccess);
+        else SetSkipRange(skipFromFail, skipToFail);
+        PlayClip(clip, correct.Value ? startTimeSuccess : startTimeFail);
     }
 
     private void OnDisable()
@@ -103,6 +126,8 @@ public class EndingPlayer : MonoBehaviour
             videoPlayer.prepareCompleted -= HandlePrepared;
             videoPlayer.loopPointReached -= HandleFinished;
             videoPlayer.errorReceived -= HandleError;
+            videoPlayer.frameReady -= HandleFirstFrame;
+            videoPlayer.sendFrameReadyEvents = false;
             videoPlayer.Stop();
         }
 
@@ -112,7 +137,11 @@ public class EndingPlayer : MonoBehaviour
 
     private void Update()
     {
-        if (!IsPlaying || !allowSkip) return;
+        if (!IsPlaying) return;
+
+        SkipMiddleIfNeeded();
+
+        if (!allowSkip) return;
 
         if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(0))
         {
@@ -126,9 +155,10 @@ public class EndingPlayer : MonoBehaviour
     // ---------------------------------------------------------------
 
     /// <summary>
-    /// 영상 크기의 RenderTexture 를 만들어 screen 에 연결하고 Prepare 한다. 준비되면 HandlePrepared 가 Play 한다
+    /// 영상 크기의 RenderTexture 를 만들어 screen 에 연결하고 Prepare 한다. 준비되면 HandlePrepared 가 Play 한다.
+    /// screen 은 꺼 둔다 — 준비 중 그려지는 프레임이 비치지 않게, 첫 프레임이 온 뒤 HandleFirstFrame 이 켠다
     /// </summary>
-    private void PlayClip(VideoClip clip)
+    private void PlayClip(VideoClip clip, float startTime)
     {
         int width = clip.width > 0 ? (int)clip.width : FallbackWidth;
         int height = clip.height > 0 ? (int)clip.height : FallbackHeight;
@@ -142,7 +172,7 @@ public class EndingPlayer : MonoBehaviour
         if (screen != null)
         {
             screen.texture = renderTexture;
-            screen.enabled = true;
+            screen.enabled = false;
         }
         else
         {
@@ -152,9 +182,34 @@ public class EndingPlayer : MonoBehaviour
         videoPlayer.clip = clip;
         videoPlayer.targetTexture = renderTexture;
         SetupAudio(clip);
+        pendingStartTime = startTime > 0f ? startTime : 0d;
 
         IsPlaying = true;
         videoPlayer.Prepare();
+    }
+
+    // 건너뛸 구간을 정한다. from 이 0 이하이거나 to 가 from 이하이면 건너뛰지 않는다
+    private void SetSkipRange(float from, float to)
+    {
+        bool valid = from > 0f && to > from;
+        skipFrom = valid ? from : 0d;
+        skipTo = valid ? to : 0d;
+        skipDone = !valid;
+    }
+
+    // 재생 중 skipFrom 에 이르면 한 번만 skipTo 로 넘긴다. 화면은 끄지 않는다 —
+    // RenderTexture 에 마지막 프레임이 그대로 남아 있다가 새 위치의 프레임이 오면 이어 그려진다
+    private void SkipMiddleIfNeeded()
+    {
+        if (skipDone || !videoPlayer.isPlaying) return;
+        double now = videoPlayer.time;
+        if (now < skipFrom) return;
+
+        skipDone = true;
+        if (now >= skipTo) return;   // 이미 지났으면(startTime 이 구간 뒤 등) 뒤로 돌리지 않는다
+
+        Debug.Log($"[EndingPlayer] 영상 구간 건너뛰기 {skipFrom:0.##}s -> {skipTo:0.##}s");
+        videoPlayer.time = skipTo;
     }
 
     // 소리 트랙이 있으면 첫 트랙을 AudioSource 로 보낸다. Prepare 전에 정해야 한다
@@ -176,7 +231,23 @@ public class EndingPlayer : MonoBehaviour
     {
         // 준비 중에 건너뛰었으면 재생하지 않는다
         if (!IsPlaying) return;
+
+        if (pendingStartTime > 0d) source.time = pendingStartTime;
+
+        // 첫 프레임이 실제로 오면 화면을 켠다 (한 번만 받고 끈다)
+        source.frameReady -= HandleFirstFrame;
+        source.frameReady += HandleFirstFrame;
+        source.sendFrameReadyEvents = true;
         source.Play();
+    }
+
+    private void HandleFirstFrame(VideoPlayer source, long frameIdx)
+    {
+        source.frameReady -= HandleFirstFrame;
+        source.sendFrameReadyEvents = false;
+
+        if (!IsPlaying) return;
+        if (screen != null && renderTexture != null) screen.enabled = true;
     }
 
     private void HandleFinished(VideoPlayer source)
@@ -191,15 +262,36 @@ public class EndingPlayer : MonoBehaviour
     }
 
     /// <summary>
-    /// 영상이 끝났거나 건너뛰었을 때: 멈추고 afterPanel 을 켠다
+    /// 영상이 끝났거나 건너뛰었을 때: 멈추고 화면을 검게 한 뒤 로그인 씬으로 간다 (판은 띄우지 않는다)
     /// </summary>
     private void Finish()
     {
         if (!IsPlaying) return;
 
         IsPlaying = false;
+        videoPlayer.frameReady -= HandleFirstFrame;
+        videoPlayer.sendFrameReadyEvents = false;
         videoPlayer.Stop();
-        ShowAfterPanel();
+
+        // 씬이 바뀌기 전 프레임에 마지막 장면·앵커가 남지 않게 검게 지운다
+        if (renderTexture != null) ClearToBlack(renderTexture);
+
+        GoToLogin();
+    }
+
+    // 로그인 씬으로 간다. 서버 초기화는 로그인·GUEST 버튼이 한다. 불러올 수 없으면 다시 하기로 대체한다
+    private void GoToLogin()
+    {
+        if (!Application.CanStreamedLevelBeLoaded(loginSceneName))
+        {
+            Debug.LogWarning($"[EndingPlayer] '{loginSceneName}' 씬이 빌드 씬 목록에 없어 다시 하기로 대체합니다.", this);
+            OnClickRestart();
+            return;
+        }
+
+        Debug.Log($"[EndingPlayer] 엔딩이 끝나 '{loginSceneName}' 씬을 로드합니다.");
+        UIFocus.ReleaseAll();
+        SceneManager.LoadScene(loginSceneName);
     }
 
     private void ShowAfterPanel()

@@ -5,7 +5,7 @@ using UnityEngine.Networking;
 /// <summary>
 /// 시연 영상 녹화 도구 (Docs/Specs/Demo_Skip.md, UNITY-248). 항상 켜진 GameManager 에 붙인다.
 /// - F8 지금 용의자 끝내기: 앉아 있는(또는 잠긴) 용의자의 이번 라운드 남은 질문을 0 으로, 잠금 해제, 돌려보낸다
-/// - F9 지금 단계 끝내기: 현장 -> 심문실 / 심문 1라운드 -> 쉬는 시간 + 국과수 감정 / 2라운드 -> final(지목)
+/// - F9 지금 단계 끝내기: 오프닝 -> 현장 / 현장 -> 심문실 / 심문 1라운드 -> 쉬는 시간 + 국과수 감정 / 2라운드 -> final(지목)
 /// - F10·F11 앉아 있는 용의자 긴장도를 highTension·panicTension 으로
 /// demoMode 를 켠 녹화 때만 동작하고, 서버도 DEMO_MODE=1 로 띄워야 한다 (꺼져 있으면 /api/demo/* 가 404).
 /// 다른 스크립트는 고치지 않고 공개 경로만 부른다: 라운드 반영은 RoundState.ApplyChatResponse(평소 채팅 응답과 같은 경로),
@@ -178,6 +178,14 @@ public class DemoSkip : MonoBehaviour
         {
             Debug.Log($"[DemoSkip] {label}: 현장 끝 -> 심문실");
             flow.GoInterrogation();
+            return;
+        }
+
+        // 오프닝 -> 현장 (QA_Fix_Flow_Ending.md 6장). 오프닝 연출을 끝까지 보지 않고 넘긴다
+        if (zone == GameZone.Opening)
+        {
+            Debug.Log($"[DemoSkip] {label}: 오프닝 끝 -> 현장");
+            flow.GoField();
             return;
         }
 

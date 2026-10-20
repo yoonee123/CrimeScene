@@ -68,7 +68,8 @@ public class RoundBreakPanel : MonoBehaviour
     [SerializeField] private string viewOnlySubtitle = "심문 중에는 기록만 볼 수 있습니다";
 
     // 기록 화면을 여닫는 키(옛 openKey = L)는 없앴다 (Interrogation_Guide_Record.md 4-1, 2026-10-15 사용자 "L 버튼은 빼기로 했다").
-    // 필드째 지웠으므로 씬에 남은 직렬화 값(openKey: 108)은 읽히지 않는다 — 기록 화면은 [기록] 아이콘과 자동 열림으로만 열린다
+    // 필드째 지웠으므로 씬에 남은 직렬화 값(openKey: 108)은 읽히지 않는다. 2026-10-20 부터 R 키가 [기록] 아이콘과 같이 연다·닫는다
+    // (QA_Fix_Flow_Ending.md 4장, 코드 고정 — 입력칸에 글자를 치는 중이면 무시)
 
     [Header("[기록] 아이콘으로 열기 (4-1) — 심문실에서는 언제든, 심문 중에는 보기 전용")]
     [Tooltip("그래도 열고 닫을 수 없을 때 잠깐 보이는 안내 (선택). panel 밖(늘 보이는 곳)에 둔다. 비어 있으면 로그만")]
@@ -118,8 +119,9 @@ public class RoundBreakPanel : MonoBehaviour
     [SerializeField] private TMP_Text accuseConfirmText;
     [SerializeField] private Button accuseConfirmButton;
     [SerializeField] private Button accuseCancelButton;
+    [Tooltip("쓰지 않음(2026-10-20) — 지목 결과 문구('체포 성공'·'오인 체포')는 빼고 바로 엔딩으로 간다. 실패 문구에만 쓴다")]
     [SerializeField] private TMP_Text accuseResultText;
-    [Tooltip("결과 문구를 보여 준 뒤 엔딩으로 넘어가기까지의 시간(초)")]
+    [Tooltip("쓰지 않음(2026-10-20) — 지목 뒤 기다리지 않고 바로 엔딩으로 간다")]
     [SerializeField] private float accuseResultDelay = 2f;
     [Tooltip("한지호 지목 UI(UNITY-71)로 바꿔 끼울 때 켠다. 켜면 '지목하기' 가 최소 지목 화면 대신 onAccuseRequested 를 부른다")]
     [SerializeField] private bool useExternalAccuseUI = false;
@@ -348,6 +350,9 @@ public class RoundBreakPanel : MonoBehaviour
 
         if (IsOpen) KeepChatInputReleased();
 
+        // R 키 = [기록] 아이콘 (QA_Fix_Flow_Ending.md 4장). 입력칸에 글자를 치는 중이면 글자로 둔다
+        if (Input.GetKeyDown(KeyCode.R) && !IsTypingInInputField()) ToggleFromButton();
+
         // 자동 열림: 쉬는 시간·종료가 되면, 앉아 있던 용의자가 퇴장한 뒤 연다 (좌석 대기라면 Inter_Manager 가 먼저 연다)
         if (pendingAutoOpen)
         {
@@ -461,7 +466,7 @@ public class RoundBreakPanel : MonoBehaviour
 
     /// <summary>
     /// 위 [기록] 아이콘 OnClick (4-1). 심문실 구역이면 언제든 연다 — 용의자가 앉아 있거나 드나드는 중에도(그때는 보기 전용).
-    /// 진행 중 요청이 있으면 닫지 않는다. 열거나 닫을 수 없으면 짧은 안내를 띄운다. 기록 화면을 여는 키는 없다 (L 키는 2026-10-15 에 없앴다)
+    /// 진행 중 요청이 있으면 닫지 않는다. 열거나 닫을 수 없으면 짧은 안내를 띄운다. R 키도 여기로 온다 (L 키는 2026-10-15 에 없앴고 R 은 2026-10-20 에 넣었다)
     /// </summary>
     public void ToggleFromButton()
     {
@@ -559,6 +564,23 @@ public class RoundBreakPanel : MonoBehaviour
         if (interManager == null) return true;
         if (!interManager.IsInterrogating) return true;   // 서 있으면 바로 연다
         return interManager.IsSeatWaiting;                // 앉아 있던 용의자가 퇴장한 뒤
+    }
+
+    // 현재 선택된 UI 오브젝트가 포커스된 입력창(TMP_InputField 또는 InputField)인지 — R 키가 채팅·메모 입력 중에 오작동하지 않게.
+    // NotebookToggle.IsTypingInInputField 와 같은 방식 (그 파일은 고치지 않는다)
+    private static bool IsTypingInInputField()
+    {
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem == null) return false;
+
+        GameObject selected = eventSystem.currentSelectedGameObject;
+        if (selected == null) return false;
+
+        TMP_InputField tmpInput = selected.GetComponent<TMP_InputField>();
+        if (tmpInput != null && tmpInput.isFocused) return true;
+
+        InputField legacyInput = selected.GetComponent<InputField>();
+        return legacyInput != null && legacyInput.isFocused;
     }
 
     private static bool IsInInterrogationZone()
@@ -1318,12 +1340,9 @@ public class RoundBreakPanel : MonoBehaviour
 
         accuseFinished = true;
         accuseInFlight = false;
-        if (accuseResultText != null) accuseResultText.text = isKiller ? "체포 성공" : "오인 체포";
         Debug.Log($"[RoundBreakPanel] 지목 {suspectId} -> {(isKiller ? "정답" : "오답")}");
 
-        yield return new WaitForSeconds(accuseResultDelay);
-
-        // Ending 구역이 아직 없으면 RequestZone 이 경고만 하고 결과 문구가 남는다 (이번 범위에서는 그걸로 충분하다)
+        // 결과 문구·대기 없이 바로 엔딩으로 간다 (QA_Fix_Flow_Ending.md 3장, 2026-10-20 사용자 결정)
         GameFlowManager flow = GameFlowManager.Instance;
         if (flow != null) flow.RequestEnding(isKiller);
 
