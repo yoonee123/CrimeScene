@@ -17,6 +17,7 @@
 | UNITY-270 QA 수정 가(엔딩·지목·R·선택·F9·서버 정렬) | (S2 뒤) | `fix/qa-flow-ending` | (S3 뒤) | READY | (S3 묶음 보고) | 2단계 |
 | UNITY-271 QA 수정 나(페이드 이동·진입 안내·수첩 탭·보고서 아이콘) | (S2 뒤) | `fix/qa-field-notebook-report` | (S3 뒤) | READY | (S3 묶음 보고) | 2단계 |
 | UNITY-272 가구 조작 소리(F4 3층 뒤, 2026-10-20 추가) | (S2 뒤) | `feat/furniture-sfx` | (S3 뒤) | READY | (S3 묶음 보고) | 2단계 |
+| UNITY-273 한지호 서버 PR #561(DB 연동·save_id 격리) + 배포 전 수정(2026-10-20 추가 — 사용자 결정) | #561 | `Server-DB-Session` | `a9aaef03d1b9540827c2669214e5c33b877b0d3b` | VERIFIED | `Reviews/2026-10-20_S3_PR561_ServerDb.md`(#583·#587 재확인) | 2단계(서버) |
 
 - 1단계는 코드가 없어 S3 를 거치지 않는다(값만 — 씬·프리팹 배치·연결). 바뀐 값은 보고서에 전·후 표로 남긴다
 
@@ -58,8 +59,8 @@
 
 ## 3. 2단계 — 코드 PR 셋 머지·연결 (브레인이 "2단계 시작" 을 보낼 때)
 
-1. 착수 조건: 269·270·271·272 **VERIFIED**, 원격 head 가 브레인이 알린 검증 해시 → `python ~/.claude/hooks/task_guard.py set UNITY-269 INTEGRATION_READY --role integration`(270·271 도)
-2. 머지: #570 은 `Assets/Jeong` 만이라 채팅 보고 → **사용자 채팅 승인** → `gh pr merge 570 --merge --admin`. 270(`Assets/Jiho` 섞임)·271(`Assets/Sleepyeon` 섞임)은 **사용자 직접 머지**를 부탁한다. 브랜치를 잡은 워크트리가 있으면 `--delete-branch` 없이. 머지 직전 브레인에 그 S2 보관을 요청하고 회신을 받는다(홈 규약 4장 7단계)
+1. 착수 조건: 269·270·271·272·273 **VERIFIED**, 원격 head 가 브레인이 알린 검증 해시 → `python ~/.claude/hooks/task_guard.py set UNITY-269 INTEGRATION_READY --role integration`(270·271·272·273 도)
+2. 머지: #570 은 `Assets/Jeong` 만이라 채팅 보고 → **사용자 채팅 승인** → `gh pr merge 570 --merge --admin`. 270(`Assets/Jiho` 섞임)·271(`Assets/Sleepyeon` 섞임)은 **사용자 직접 머지**를 부탁한다. 브랜치를 잡은 워크트리가 있으면 `--delete-branch` 없이. 머지 직전 브레인에 그 S2 보관을 요청하고 회신을 받는다(홈 규약 4장 7단계) **#561 은 #579 뒤에**(S3 권장 — 둘 다 `Server/index.js`, 합친 트리 131/131) — 팀원이 올린 PR 이라 **사용자 직접 머지**.
 3. `git pull` → `git switch -c feat/qa-fix-hookup` → 에디터 컴파일 에러 0 → 연결:
 
 | 작업 | 연결 |
@@ -69,7 +70,7 @@
 | 270 F9 | `EndingCanvas` Screen 뒤 검은 전체 화면 Image, `startTimeSuccess`·`startTimeFail`(S2 보고서 값), **성공 영상 `skipFromSuccess` 3.8·`skipToSuccess` 6.2**(미리보기 사용자 결정 2026-10-20 — 명세 1-1). 실패 영상도 보고 깜빡임이 있으면 사용자와 구간을 정해 `skipFromFail`·`skipToFail`(값 — 이 자리에서) |
 | F15 덧 | 대기실 `MakeupChest` 의 `FieldInteractable.highlight` 끄기(다른 현장 가구는 모두 꺼짐 — 미리보기 사용자 "하이라이팅 꺼", 1단계 누락. `Room_room_stay.prefab` 값) |
 | 270 F14 | 상단 [기록] 아이콘(`InterragationRoom/InterrogationTopUI`)에 `[R]` 표시 |
-| 270 F1 | **EC2 서버 배포**(`/api/inventory` `ORDER BY item_id`) — `206_server.md` 6장. 배포 뒤 `GET /api/inventory` 순서 확인 |
+| 270 F1 + 273 | **EC2 서버 배포 한 번**(#579 `ORDER BY item_id` + #561 DB 연동, 둘 다 머지 뒤) — `206_server.md` 6장. 배포 전 `.env` `JWT_SECRET` 줄 확인(값 미출력). 배포 직후 실측: `GET /api/inventory` 순서, 실서버에서 결정적 증거 하나 제출 → `evidenceValid: true`·`evidenceDelta > 0`, 무관 증거 → `false`, pm2 로그에 `[getEvidenceTier Error]` 없음, 시험 계정 로그인 200·`save_id`(사용자가 로그인). 실패면 이전 배포 커밋으로 되돌리고 `pm2 restart crime-server`(S3 보고 '배포 때 확인할 것'). 실서버 쓰기는 끝나면 새 게임 초기화 |
 | 271 F12 | 진입 안내 참조(`FieldEntryGuide` 의 `HelperDialogueTrigger`) 연결, 진입 안내 2번째 줄 문구 ← S2 제안(⚠ 3층에서 사용자 확인). **같은 판 `messages[4]` 의 `복도 서쪽 끝 문으로` → `복도 동쪽 끝 문으로`**(F6 로 출구가 옮겨졌다 — 브레인 판단 2026-10-20, 문구 값) |
 | 271 F7 | `RoundUI/BreakPanel/ForensicsReportPanel/Box` 를 심문실 안내판 `GuideUI/GuideRoot/Card` 모양으로(RoundedRect Sliced, 테두리 `#2E5877`·안 `#122536`, Pretendard Medium 굵은 제목) + 아이콘 Image 자리·`iconImage` 연결. **꼭 한다** — 미리보기 사용자 "UI가 처참하네"(2026-10-20). 아이콘은 제목 옆 또는 본문 위 왼쪽, 본문 스크롤과 겹치지 않게. 바꾼 뒤 스크린샷을 안내판 카드와 나란히 보고서에, 3층에서 사용자 확인 |
 
