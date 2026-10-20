@@ -2,6 +2,7 @@
 import { createApp } from "../index.js";
 import { createStateStore } from "../lib/state.js";
 import { ROUNDS } from "../lib/tension.js";
+import { EVIDENCE_TIERS } from "../data/suspects.js";
 
 export const silent = { log() {}, warn() {}, error() {} };
 
@@ -66,6 +67,11 @@ export function fakePool(items = FAKE_ITEMS) {
                 return [items.filter(i => Number(i.is_appraisable)).map(i => ({ item_id: i.item_id }))];
             }
             if (sql.includes("FROM items")) return [projectItems(sql, items)];
+            // 증거 등급 표: 운영 evidence_relevance 와 같은 내용(서버 상수)으로 답한다. 행 모양은 운영 표와 같게 {tier}
+            if (sql.includes("FROM evidence_relevance")) {
+                const tier = EVIDENCE_TIERS[params[0]]?.[String(params[1]).toLowerCase()];
+                return [tier ? [{ tier }] : []];
+            }
             return [[]];
         }
     };

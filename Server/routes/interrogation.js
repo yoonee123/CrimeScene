@@ -90,7 +90,7 @@ export default function createInterrogationRouter(pool) {
 
       // 게스트 모드 예외 처리
       if (isGuest || !saveId) {
-        let updatedHistory = history || [];
+        let updatedHistory = Array.isArray(history) ? history : [];
         if (newMessage) updatedHistory.push(newMessage);
         console.log(`👤 [게스트 대화 내역 저장] DB 저장 생략 | 용의자: ${suspectId}`);
         return res.json({ success: true, isGuest: true, message: '게스트 모드: 대화 내역 임시 저장', history: updatedHistory });
@@ -115,8 +115,8 @@ export default function createInterrogationRouter(pool) {
       }
 
       const sql = `
-        INSERT INTO interrogation_state (save_id, suspect_id, history)
-        VALUES (?, ?, ?)
+        INSERT INTO interrogation_state (save_id, suspect_id, history, used_item_ids, leaked_secrets)
+        VALUES (?, ?, ?, '[]', '[]')
         ON DUPLICATE KEY UPDATE
           history = VALUES(history),
           updated_at = NOW();
