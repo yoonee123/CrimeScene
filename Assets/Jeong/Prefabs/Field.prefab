@@ -462,7 +462,7 @@ MonoBehaviour:
   promptText: "\uC870\uC0AC\uD558\uAE30"
   promptUI: {fileID: 0}
   hideWhenAcquired: 1
-  pickupClip: {fileID: 0}
+  pickupClip: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
   player: {fileID: 0}
   highlight: 0
   highlightRadius: 4
@@ -538,7 +538,7 @@ MonoBehaviour:
   promptText: "\uC870\uC0AC\uD558\uAE30"
   promptUI: {fileID: 0}
   hideWhenAcquired: 1
-  pickupClip: {fileID: 0}
+  pickupClip: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
   player: {fileID: 0}
   highlight: 0
   highlightRadius: 4
@@ -1948,7 +1948,7 @@ MonoBehaviour:
   promptText: "\uC870\uC0AC\uD558\uAE30"
   promptUI: {fileID: 0}
   hideWhenAcquired: 1
-  pickupClip: {fileID: 0}
+  pickupClip: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
   player: {fileID: 0}
   highlight: 0
   highlightRadius: 4
@@ -2843,7 +2843,7 @@ MonoBehaviour:
   promptText: "\uC870\uC0AC\uD558\uAE30"
   promptUI: {fileID: 0}
   hideWhenAcquired: 1
-  pickupClip: {fileID: 0}
+  pickupClip: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
   player: {fileID: 0}
   highlight: 0
   highlightRadius: 4
@@ -4187,7 +4187,7 @@ MonoBehaviour:
   promptText: "\uC870\uC0AC\uD558\uAE30"
   promptUI: {fileID: 0}
   hideWhenAcquired: 1
-  pickupClip: {fileID: 0}
+  pickupClip: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
   player: {fileID: 0}
   highlight: 0
   highlightRadius: 4
@@ -4770,8 +4770,8 @@ MonoBehaviour:
     \uC774 \uBC29 \uC870\uC0AC\uB294 \uB05D"
   confirmWindow: 3
   player: {fileID: 0}
-  openClip: {fileID: 0}
-  closeClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
 --- !u!1 &2411013945728108065
 GameObject:
   m_ObjectHideFlags: 0
@@ -5774,8 +5774,8 @@ MonoBehaviour:
     \uC774 \uBC29 \uC870\uC0AC\uB294 \uB05D"
   confirmWindow: 3
   player: {fileID: 0}
-  openClip: {fileID: 0}
-  closeClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
 --- !u!1 &2706352960784337751
 GameObject:
   m_ObjectHideFlags: 0
@@ -7873,7 +7873,7 @@ MonoBehaviour:
   promptText: "\uC870\uC0AC\uD558\uAE30"
   promptUI: {fileID: 0}
   hideWhenAcquired: 1
-  pickupClip: {fileID: 0}
+  pickupClip: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
   player: {fileID: 0}
   highlight: 0
   highlightRadius: 4
@@ -8138,8 +8138,8 @@ MonoBehaviour:
     \uC774 \uBC29 \uC870\uC0AC\uB294 \uB05D"
   confirmWindow: 3
   player: {fileID: 0}
-  openClip: {fileID: 0}
-  closeClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
 --- !u!1 &3729972727713664950
 GameObject:
   m_ObjectHideFlags: 0
@@ -10183,7 +10183,7 @@ MonoBehaviour:
   promptLabel: {fileID: 0}
   promptFormat: '{0} [E]'
   player: {fileID: 0}
-  useClip: {fileID: 0}
+  useClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
 --- !u!1 &4658529459942266778
 GameObject:
   m_ObjectHideFlags: 0
@@ -11357,8 +11357,8 @@ MonoBehaviour:
     \uC774 \uBC29 \uC870\uC0AC\uB294 \uB05D"
   confirmWindow: 3
   player: {fileID: 0}
-  openClip: {fileID: 0}
-  closeClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
 --- !u!1 &5144492747155025914
 GameObject:
   m_ObjectHideFlags: 0
@@ -12945,8 +12945,8 @@ MonoBehaviour:
     \uC774 \uBC29 \uC870\uC0AC\uB294 \uB05D"
   confirmWindow: 3
   player: {fileID: 0}
-  openClip: {fileID: 0}
-  closeClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
 --- !u!1 &5858818225795859581
 GameObject:
   m_ObjectHideFlags: 0
@@ -14359,7 +14359,7 @@ MonoBehaviour:
   promptText: "\uC870\uC0AC\uD558\uAE30"
   promptUI: {fileID: 0}
   hideWhenAcquired: 1
-  pickupClip: {fileID: 0}
+  pickupClip: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
   player: {fileID: 0}
   highlight: 0
   highlightRadius: 4
@@ -15418,7 +15418,7 @@ MonoBehaviour:
   promptText: "\uC870\uC0AC\uD558\uAE30"
   promptUI: {fileID: 0}
   hideWhenAcquired: 1
-  pickupClip: {fileID: 0}
+  pickupClip: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
   player: {fileID: 0}
   highlight: 0
   highlightRadius: 4
@@ -17791,7 +17791,7 @@ MonoBehaviour:
   promptText: "\uC870\uC0AC\uD558\uAE30"
   promptUI: {fileID: 0}
   hideWhenAcquired: 1
-  pickupClip: {fileID: 0}
+  pickupClip: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
   player: {fileID: 0}
   highlight: 0
   highlightRadius: 4
@@ -18711,7 +18711,7 @@ MonoBehaviour:
   promptText: "\uC870\uC0AC\uD558\uAE30"
   promptUI: {fileID: 0}
   hideWhenAcquired: 1
-  pickupClip: {fileID: 0}
+  pickupClip: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
   player: {fileID: 0}
   highlight: 0
   highlightRadius: 4
@@ -19711,7 +19711,7 @@ MonoBehaviour:
   promptText: "\uC870\uC0AC\uD558\uAE30"
   promptUI: {fileID: 0}
   hideWhenAcquired: 1
-  pickupClip: {fileID: 0}
+  pickupClip: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
   player: {fileID: 0}
   highlight: 0
   highlightRadius: 4
@@ -20789,8 +20789,8 @@ MonoBehaviour:
   openOnce: 1
   closable: 1
   sfx: {fileID: 0}
-  openClip: {fileID: 0}
-  closeClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 37de88b85141e3a4990d619f0f393590, type: 3}
+  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 2100000, guid: 3343a1f579cd87f4ab258ce346fe4565, type: 2}
@@ -23558,8 +23558,8 @@ MonoBehaviour:
   openOnce: 1
   closable: 1
   sfx: {fileID: 0}
-  openClip: {fileID: 0}
-  closeClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 2100000, guid: 3343a1f579cd87f4ab258ce346fe4565, type: 2}
@@ -24332,8 +24332,8 @@ MonoBehaviour:
   openOnce: 1
   closable: 1
   sfx: {fileID: 0}
-  openClip: {fileID: 0}
-  closeClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 2100000, guid: 3343a1f579cd87f4ab258ce346fe4565, type: 2}
@@ -24717,8 +24717,8 @@ MonoBehaviour:
   openOnce: 1
   closable: 1
   sfx: {fileID: 0}
-  openClip: {fileID: 0}
-  closeClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 2100000, guid: 3343a1f579cd87f4ab258ce346fe4565, type: 2}
@@ -24987,7 +24987,7 @@ MonoBehaviour:
   openOnce: 1
   closable: 1
   sfx: {fileID: 0}
-  openClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 8e79f8168b7198349b2c3a1009937a41, type: 3}
   closeClip: {fileID: 0}
   highlight: 0
   highlightRadius: 4
@@ -25187,8 +25187,8 @@ MonoBehaviour:
   openOnce: 1
   closable: 1
   sfx: {fileID: 0}
-  openClip: {fileID: 0}
-  closeClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 2100000, guid: 3343a1f579cd87f4ab258ce346fe4565, type: 2}
@@ -28647,8 +28647,8 @@ MonoBehaviour:
   openOnce: 1
   closable: 1
   sfx: {fileID: 0}
-  openClip: {fileID: 0}
-  closeClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 2100000, guid: 3343a1f579cd87f4ab258ce346fe4565, type: 2}
@@ -28703,8 +28703,8 @@ MonoBehaviour:
   openOnce: 1
   closable: 1
   sfx: {fileID: 0}
-  openClip: {fileID: 0}
-  closeClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 2100000, guid: 3343a1f579cd87f4ab258ce346fe4565, type: 2}
@@ -29559,8 +29559,8 @@ MonoBehaviour:
   openOnce: 1
   closable: 1
   sfx: {fileID: 0}
-  openClip: {fileID: 0}
-  closeClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 2100000, guid: 3343a1f579cd87f4ab258ce346fe4565, type: 2}
@@ -30680,8 +30680,8 @@ MonoBehaviour:
   openOnce: 1
   closable: 1
   sfx: {fileID: 0}
-  openClip: {fileID: 0}
-  closeClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 2100000, guid: 3343a1f579cd87f4ab258ce346fe4565, type: 2}
@@ -30737,8 +30737,8 @@ MonoBehaviour:
   openOnce: 1
   closable: 1
   sfx: {fileID: 0}
-  openClip: {fileID: 0}
-  closeClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 2100000, guid: 3343a1f579cd87f4ab258ce346fe4565, type: 2}
@@ -34821,7 +34821,7 @@ MonoBehaviour:
   openOnce: 1
   closable: 1
   sfx: {fileID: 0}
-  openClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 8e79f8168b7198349b2c3a1009937a41, type: 3}
   closeClip: {fileID: 0}
   highlight: 0
   highlightRadius: 4
@@ -35207,8 +35207,8 @@ MonoBehaviour:
   openOnce: 1
   closable: 1
   sfx: {fileID: 0}
-  openClip: {fileID: 0}
-  closeClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 2100000, guid: 3343a1f579cd87f4ab258ce346fe4565, type: 2}
@@ -35754,16 +35754,76 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1617953484420655672, guid: c6061bb916abada43825c832e6ed5244,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8e79f8168b7198349b2c3a1009937a41, type: 3}
+    - target: {fileID: 1987022095505995887, guid: c6061bb916abada43825c832e6ed5244,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+    - target: {fileID: 1987022095505995887, guid: c6061bb916abada43825c832e6ed5244,
+        type: 3}
+      propertyPath: closeClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
     - target: {fileID: 1987022095505995887, guid: c6061bb916abada43825c832e6ed5244,
         type: 3}
       propertyPath: closePromptText
       value: "\uC561\uC790 \uB418\uB3CC\uB9AC\uAE30"
       objectReference: {fileID: 0}
+    - target: {fileID: 3175394758028198617, guid: c6061bb916abada43825c832e6ed5244,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8e79f8168b7198349b2c3a1009937a41, type: 3}
+    - target: {fileID: 5533163683180622626, guid: c6061bb916abada43825c832e6ed5244,
+        type: 3}
+      propertyPath: pickupClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
+    - target: {fileID: 5664746774907855452, guid: c6061bb916abada43825c832e6ed5244,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8e79f8168b7198349b2c3a1009937a41, type: 3}
+    - target: {fileID: 6745562586155107535, guid: c6061bb916abada43825c832e6ed5244,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8e79f8168b7198349b2c3a1009937a41, type: 3}
+    - target: {fileID: 6933603365885911902, guid: c6061bb916abada43825c832e6ed5244,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8e79f8168b7198349b2c3a1009937a41, type: 3}
+    - target: {fileID: 7305681102448506065, guid: c6061bb916abada43825c832e6ed5244,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+    - target: {fileID: 7305681102448506065, guid: c6061bb916abada43825c832e6ed5244,
+        type: 3}
+      propertyPath: closeClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
     - target: {fileID: 7305681102448506065, guid: c6061bb916abada43825c832e6ed5244,
         type: 3}
       propertyPath: closePromptText
       value: "\uC11C\uB78D\uC7A5 \uB123\uAE30"
       objectReference: {fileID: 0}
+    - target: {fileID: 7403370834032881550, guid: c6061bb916abada43825c832e6ed5244,
+        type: 3}
+      propertyPath: pickupClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
+    - target: {fileID: 8101461279420802300, guid: c6061bb916abada43825c832e6ed5244,
+        type: 3}
+      propertyPath: pickupClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -36819,6 +36879,71 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2678862755084264662}
     m_Modifications:
+    - target: {fileID: 1063780523450157107, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+    - target: {fileID: 1063780523450157107, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: closeClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+    - target: {fileID: 1175449735501409654, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: pickupClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
+    - target: {fileID: 1464359947131964423, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8e79f8168b7198349b2c3a1009937a41, type: 3}
+    - target: {fileID: 1871094933280897424, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+    - target: {fileID: 1871094933280897424, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: closeClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+    - target: {fileID: 2486958207948404731, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: pickupClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
+    - target: {fileID: 2560805981512976388, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: pickupClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
+    - target: {fileID: 2698326529893034204, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+    - target: {fileID: 2698326529893034204, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: closeClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+    - target: {fileID: 2774725211090199596, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+    - target: {fileID: 2774725211090199596, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: closeClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+    - target: {fileID: 3967266322937305189, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: pickupClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
     - target: {fileID: 4149146850310865059, guid: 1f3c091145054514bbdeec967173e54c,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -36869,11 +36994,71 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4754883279148776772, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: pickupClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
+    - target: {fileID: 5119278724132455760, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: pickupClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
+    - target: {fileID: 6173238184931963561, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+    - target: {fileID: 6173238184931963561, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: closeClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+    - target: {fileID: 6339249767368023979, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+    - target: {fileID: 6339249767368023979, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: closeClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
     - target: {fileID: 6916924291405965496, guid: 1f3c091145054514bbdeec967173e54c,
         type: 3}
       propertyPath: m_Name
       value: Room_room_lodging
       objectReference: {fileID: 0}
+    - target: {fileID: 7451022860112121499, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+    - target: {fileID: 7451022860112121499, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: closeClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+    - target: {fileID: 8260452845230762655, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+    - target: {fileID: 8260452845230762655, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: closeClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+    - target: {fileID: 8364570125963728767, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8e79f8168b7198349b2c3a1009937a41, type: 3}
+    - target: {fileID: 8449515993344486900, guid: 1f3c091145054514bbdeec967173e54c,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8e79f8168b7198349b2c3a1009937a41, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -38141,6 +38326,21 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 3950202669517436447}
     m_Modifications:
+    - target: {fileID: 538696645042421488, guid: e50359b0595d42a4cbe19cd229c78fe8,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8e79f8168b7198349b2c3a1009937a41, type: 3}
+    - target: {fileID: 560305560434734220, guid: e50359b0595d42a4cbe19cd229c78fe8,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8e79f8168b7198349b2c3a1009937a41, type: 3}
+    - target: {fileID: 748508186541778196, guid: e50359b0595d42a4cbe19cd229c78fe8,
+        type: 3}
+      propertyPath: pickupClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
     - target: {fileID: 948339029723851135, guid: e50359b0595d42a4cbe19cd229c78fe8,
         type: 3}
       propertyPath: m_LocalPosition.x
@@ -38191,26 +38391,66 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 985983819049653977, guid: e50359b0595d42a4cbe19cd229c78fe8,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8e79f8168b7198349b2c3a1009937a41, type: 3}
     - target: {fileID: 3212094021560053931, guid: e50359b0595d42a4cbe19cd229c78fe8,
         type: 3}
       propertyPath: openClip
       value: 
       objectReference: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
+    - target: {fileID: 3505062780601038965, guid: e50359b0595d42a4cbe19cd229c78fe8,
+        type: 3}
+      propertyPath: pickupClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
     - target: {fileID: 3974211964077750834, guid: e50359b0595d42a4cbe19cd229c78fe8,
         type: 3}
       propertyPath: openClip
       value: 
       objectReference: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
+    - target: {fileID: 4125823142900480961, guid: e50359b0595d42a4cbe19cd229c78fe8,
+        type: 3}
+      propertyPath: pickupClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
+    - target: {fileID: 4146912166453978603, guid: e50359b0595d42a4cbe19cd229c78fe8,
+        type: 3}
+      propertyPath: pickupClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
+    - target: {fileID: 4974446223212650237, guid: e50359b0595d42a4cbe19cd229c78fe8,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8e79f8168b7198349b2c3a1009937a41, type: 3}
     - target: {fileID: 5612973497094865112, guid: e50359b0595d42a4cbe19cd229c78fe8,
         type: 3}
       propertyPath: m_Name
       value: Room_room_stay
       objectReference: {fileID: 0}
+    - target: {fileID: 7563437037473074326, guid: e50359b0595d42a4cbe19cd229c78fe8,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8e79f8168b7198349b2c3a1009937a41, type: 3}
     - target: {fileID: 8261466214415682920, guid: e50359b0595d42a4cbe19cd229c78fe8,
         type: 3}
       propertyPath: openClip
       value: 
       objectReference: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
+    - target: {fileID: 8854777398845728400, guid: e50359b0595d42a4cbe19cd229c78fe8,
+        type: 3}
+      propertyPath: openClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8e79f8168b7198349b2c3a1009937a41, type: 3}
+    - target: {fileID: 8911238661073663965, guid: e50359b0595d42a4cbe19cd229c78fe8,
+        type: 3}
+      propertyPath: pickupClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 70e589228a295e44a9ee6e5bba10b2fa, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

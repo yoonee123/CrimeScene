@@ -10567,8 +10567,8 @@ MonoBehaviour:
   interrogationUI: {fileID: 1817276934}
   suspectId: director
   chatManager: {fileID: 1189414659}
-  sitClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
-  standClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
+  sitClip: {fileID: 0}
+  standClip: {fileID: 0}
 --- !u!1 &359784474
 GameObject:
   m_ObjectHideFlags: 0
@@ -18373,8 +18373,8 @@ MonoBehaviour:
   interrogationUI: {fileID: 1817276934}
   suspectId: reporter
   chatManager: {fileID: 1189414659}
-  sitClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
-  standClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
+  sitClip: {fileID: 0}
+  standClip: {fileID: 0}
 --- !u!1 &652022634
 GameObject:
   m_ObjectHideFlags: 0
@@ -21182,7 +21182,7 @@ MonoBehaviour:
   verticalRot: 20
   approachSpeed: 1.5
   approachMinDuration: 0.8
-  playerSitClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
+  playerSitClip: {fileID: 0}
   interrogationUI: {fileID: 1817276934}
   suspectSelectUI: {fileID: 540049524}
   chatManager: {fileID: 1189414659}
@@ -43117,8 +43117,8 @@ MonoBehaviour:
   interrogationUI: {fileID: 1817276934}
   suspectId: beautiful
   chatManager: {fileID: 1189414659}
-  sitClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
-  standClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
+  sitClip: {fileID: 0}
+  standClip: {fileID: 0}
 --- !u!1 &1477831987 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2345553295956709531, guid: 93ec3f3806cf13d4585411b95eea7abe,
@@ -44116,8 +44116,8 @@ MonoBehaviour:
   interrogationUI: {fileID: 1817276934}
   suspectId: swan
   chatManager: {fileID: 1189414659}
-  sitClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
-  standClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
+  sitClip: {fileID: 0}
+  standClip: {fileID: 0}
 --- !u!1 &1509848511
 GameObject:
   m_ObjectHideFlags: 0
@@ -46216,8 +46216,8 @@ MonoBehaviour:
   interrogationUI: {fileID: 1817276934}
   suspectId: screening
   chatManager: {fileID: 1189414659}
-  sitClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
-  standClip: {fileID: 8300000, guid: e78e78e4cdb51144baeaaf701039ba63, type: 3}
+  sitClip: {fileID: 0}
+  standClip: {fileID: 0}
 --- !u!1 &1568801746
 GameObject:
   m_ObjectHideFlags: 0
@@ -53722,7 +53722,7 @@ MonoBehaviour:
   bpmWarnColor: {r: 0.9411765, g: 0.69803923, b: 0.24313726, a: 1}
   bpmDangerColor: {r: 0.9372549, g: 0.3529412, b: 0.32156864, a: 1}
   leakAudioSource: {fileID: 1266013825}
-  leakClip: {fileID: 0}
+  leakClip: {fileID: 8300000, guid: 1dd5a1e3e5af6074598df2c97ae9d237, type: 3}
   leakFlashColor: {r: 0.9372549, g: 0.3529412, b: 0.32156864, a: 1}
   leakFlashSeconds: 1.2
   leakFlashCount: 2
@@ -63203,9 +63203,19 @@ PrefabInstance:
       objectReference: {fileID: 1181122592}
     - target: {fileID: 319674192374796159, guid: ce32a80c301c4e345b031cf241dcb749,
         type: 3}
+      propertyPath: sendClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 17afe473f7c90324b80e5041e2a8aa1e, type: 3}
+    - target: {fileID: 319674192374796159, guid: ce32a80c301c4e345b031cf241dcb749,
+        type: 3}
       propertyPath: headerSub
       value: 
       objectReference: {fileID: 248962130}
+    - target: {fileID: 319674192374796159, guid: ce32a80c301c4e345b031cf241dcb749,
+        type: 3}
+      propertyPath: replyClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 1c64b3446aed1954d8cb50650175d8c2, type: 3}
     - target: {fileID: 319674192374796159, guid: ce32a80c301c4e345b031cf241dcb749,
         type: 3}
       propertyPath: headerName
@@ -63978,6 +63988,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 2371702837675014200, guid: 1eca7b5d122928f4ea1b28535794dd42,
+        type: 3}
+      propertyPath: useClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
     - target: {fileID: 3082179462776342650, guid: 1eca7b5d122928f4ea1b28535794dd42,
         type: 3}
       propertyPath: m_Name
