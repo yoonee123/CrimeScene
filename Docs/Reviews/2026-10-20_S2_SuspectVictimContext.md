@@ -12,6 +12,8 @@
 | `Server/lib/prompt.js` | `CASE_BRIEF` 상수 추가·export, `buildSystemPrompt` 맨 앞(persona 앞)에 넣음 |
 | `Server/data/suspects.js` | 다섯 persona 의 "피해자와의 관계:" 줄만 수정 |
 | `Server/test/prompt.test.js` | 테스트 2개 추가 |
+| `Server/index.js` | (명세 2-1 덧붙임) `createGeminiGenerate` 재시도 조건에 500 추가, 테스트용 `ai` 주입 인자 추가 |
+| `Server/test/api.test.js` | (명세 2-1) 재시도 테스트 2개 추가 |
 
 ## 2. 프롬프트 앞부분 전문
 
@@ -39,12 +41,21 @@
 
 - 채원장: '단골' 을 빼 한미녀 줄("오래된 단골")과 겹치지 않게 했다. "가끔 오던 손님" 은 ⚠ 제안 문구 — `100_game_design.md` 에 채원장–박혜리 관계의 다른 설명은 없다. 명세 "그 밖의 줄은 바꾸지 않는다" 에 따라 한미녀 줄은 그대로 뒀다
 
+## 2-1. Gemini 500 재시도 (명세 2-1 덧붙임)
+
+- `Server/index.js` `createGeminiGenerate`: 재시도 조건 `429·503` → `429·500·503`(`error.status` 와 메시지 숫자 매칭 둘 다). 재시도 횟수·대기는 그대로(`retries = 3`, `delayMs = 1500`, 두 배씩)
+  - 참고: 명세는 "전체 재시도 1회" 라고 적었지만 코드의 `retries = 3` 은 **시도 3번 = 재시도 최대 2회**다. 명세대로 값은 바꾸지 않았다. 14:37 로그에서 재시도가 한 번만 보인 것은 두 번째 시도가 500(그때는 재시도 대상 아님)이라 바로 던져졌기 때문이다 — 이번 수정 뒤에는 같은 상황에서 세 번째 시도까지 간다
+- 테스트를 위해 `createGeminiGenerate({ ai })` 로 SDK 클라이언트를 주입할 수 있게 했다(없으면 지금처럼 `@google/genai` 를 불러 만든다). 기존 429·503 재시도 테스트는 없었다
+- 운영 쪽 호출(`index.js` 기동부 `createGeminiGenerate({ apiKey })`)은 바뀌지 않는다
+
 ## 3. 테스트
 
-- `cd Server && npm test` — **133 통과 / 0 실패** (추가 2)
+- `cd Server && npm test` — **135 통과 / 0 실패** (추가 4)
   - 다섯 용의자 모두 공통 블록이 `# Role:` 앞에 있고 persona 에 "피해자 박혜리와의 관계:" 가 있으며 옛 줄이 없다
   - 공통 블록에 다섯 용의자의 `secrets[].text`·`killerTell`·`pressurePoints[].hint` 가 없다
-- `git diff --stat origin/main`: `Server/data/suspects.js`·`Server/lib/prompt.js`·`Server/test/prompt.test.js` + 이 보고서
+  - 가짜 SDK 가 처음 500 을 던지고 두 번째 성공하면 `/api/chat` 200, 호출 2회
+  - 400 은 재시도하지 않는다(호출 1회 후 던짐)
+- `git diff --stat origin/main...HEAD`: `Server/data/suspects.js`·`Server/lib/prompt.js`·`Server/test/prompt.test.js`·`Server/index.js`·`Server/test/api.test.js` + 이 보고서
 
 ## 4. 남은 확인 (통합·S3)
 
@@ -54,4 +65,4 @@
 ## 5. 문서 영향 (예상, 통합 보고서 몫)
 
 - `207_suspect_prompt_rules.md`: 공통 사건 블록 추가
-- `206_server.md`: 시스템 프롬프트 구성 순서(공통 사건 블록 → persona → …)
+- `206_server.md`: 시스템 프롬프트 구성 순서(공통 사건 블록 → persona → …), Gemini 재시도 대상에 500 추가
