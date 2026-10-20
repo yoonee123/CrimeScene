@@ -114,15 +114,19 @@ export default function createAuthRouter(pool) {
 
             let saveId;
             if (saveLogs.length === 0) {
-                // 기존 세이브 데이터가 없다면 기본 초기 세이브 생성 (기본 방 ID: 1, 인벤토리: 빈 배열)
+                console.log(`[${reqId}] 👤 [${user.username}] 세션 없음 -> 신규 savelogs 레코드 INSERT 시도 (user_id: ${user.user_id})`);
+                
+                // current_room_id를 varchar 타입에 맞춰 문자열 '1'로 전달
                 const [insertResult] = await pool.query(
-                    'INSERT INTO savelogs (user_id, current_room_id, inventory_items) VALUES (?, 1, ?)',
-                    [user.user_id, JSON.stringify([])]
+                    'INSERT INTO savelogs (user_id, current_room_id, inventory_items) VALUES (?, ?, ?)',
+                    [user.user_id, '1', JSON.stringify([])]
                 );
+                
                 saveId = insertResult.insertId;
-                console.log(`[${reqId}] 신규 세션 생성 완료 (save_id: ${saveId})`);
+                console.log(`[${reqId}] ✅ [${user.username}] 신규 세션 생성 완료! (새로 발급된 save_id: ${saveId})`);
             } else {
                 saveId = saveLogs[0].save_id;
+                console.log(`[${reqId}] ℹ️ [${user.username}] 기존 세션 조회 완료 (기존 save_id: ${saveId})`);
             }
             console.timeEnd(`[${reqId}] savelogs 세션 조회/생성`);
 
@@ -246,6 +250,36 @@ export default function createAuthRouter(pool) {
                 message: '서버 내부 오류가 발생했습니다.' 
             });
         }
+    });
+
+    // [5] 게스트 로그인 API (POST /api/auth/guest-login)
+    router.post('/guest-login', (req, res) => {
+        const reqId = `GST_${Date.now().toString().slice(-4)}`;
+        console.log(`\n--- [${reqId}] 게스트 로그인 요청 ---`);
+
+        const guestUserId = `guest_${crypto.randomUUID().slice(0, 8)}`;
+
+        const token = jwt.sign(
+            { userId: guestUserId, username: 'Guest', saveId: null, isGuest: true },
+            JWT_SECRET,
+            { expiresIn: '24h' }
+        );
+
+        console.log(`[${reqId}] ✅ 임시 게스트 토큰 발급 완료 (userId: ${guestUserId})`);
+        console.log(`--- [${reqId}] 게스트 로그인 처리 성공 ---\n`);
+
+        res.status(200).json({
+            success: true,
+            isGuest: true,
+            token: token,
+            save_id: null,
+            user: {
+                user_id: guestUserId,
+                username: 'Guest',
+                nickname: '게스트',
+                isGuest: true
+            }
+        });
     });
 
     return router;

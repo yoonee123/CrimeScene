@@ -64,18 +64,31 @@ test("별칭 해석과 미등록 ID", () => {
     assert.equal(getSuspect("nobody"), null);
 });
 
-test("증거 등급 표: 값이 유효하고 미등록 조합은 irrelevant", () => {
+test("증거 등급 표: 값이 유효하고 미등록 조합은 irrelevant", async () => {
     for (const id of Object.keys(EVIDENCE_TIERS)) {
         assert.ok(SUSPECT_IDS.includes(id));
         for (const tier of Object.values(EVIDENCE_TIERS[id])) assert.ok(EVIDENCE_TIERS_ALL.includes(tier));
     }
-    assert.equal(getEvidenceTier("beautiful", "yearbook"), "decisive");
-    assert.equal(getEvidenceTier("beautiful", " Yearbook "), "decisive");
-    assert.equal(getEvidenceTier("beautiful", "glass_chop"), "related");
-    assert.equal(getEvidenceTier("beautiful", "dress"), "irrelevant");
-    assert.equal(getEvidenceTier("swan", "dress"), "decisive");
-    assert.equal(getEvidenceTier("nobody", "dress"), "irrelevant");
-    assert.equal(getEvidenceTier("beautiful", ""), "irrelevant");
+    assert.equal(await getEvidenceTier(null, "beautiful", "yearbook"), "decisive");
+    assert.equal(await getEvidenceTier(null, "beautiful", " Yearbook "), "decisive");
+    assert.equal(await getEvidenceTier(null, "beautiful", "glass_chop"), "related");
+    assert.equal(await getEvidenceTier(null, "beautiful", "dress"), "irrelevant");
+    assert.equal(await getEvidenceTier(null, "swan", "dress"), "decisive");
+    assert.equal(await getEvidenceTier(null, "nobody", "dress"), "irrelevant");
+    assert.equal(await getEvidenceTier(null, "beautiful", ""), "irrelevant");
+});
+
+test("증거 등급: DB 조회가 실패하면 상수 표로 판정한다", async () => {
+    const failingPool = { async query() { throw new Error("connect ECONNREFUSED"); } };
+    const origError = console.error;
+    console.error = () => {};
+    try {
+        assert.equal(await getEvidenceTier(failingPool, "beautiful", "yearbook"), "decisive");
+        assert.equal(await getEvidenceTier(failingPool, "beautiful", "glass_chop"), "related");
+        assert.equal(await getEvidenceTier(failingPool, "beautiful", "dress"), "irrelevant");
+    } finally {
+        console.error = origError;
+    }
 });
 
 // 명세 Suspect_Persona_Cover 3-4·5장: persona 는 겉 이야기만. 비밀 사다리 내용(금지 어구)이 있으면 안 된다.

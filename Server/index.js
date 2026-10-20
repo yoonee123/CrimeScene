@@ -19,6 +19,7 @@ import { RESPONSE_SCHEMA, buildSystemPrompt, buildUserPrompt, playerTurnText, pa
 import { SUSPECTS, SUSPECT_IDS, resolveSuspectId, getSuspect, getSecretLadder, getEvidenceTier } from "./data/suspects.js";
 import createAuthRouter from "./routes/auth.js";
 import createInterrogationRouter from './routes/interrogation.js';
+import createSaveLogsRouter from './routes/savelogs.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -325,8 +326,9 @@ export function createChatHandler({ store, generate, pool = null, random = Math.
             }
 
             // 증거 등급과 증감분 (호출 전 긴장도 기준)
+            const evidenceTierVal = isItem ? await getEvidenceTier(pool, id, itemId) : "";
             const evidence = isItem
-                ? { itemId, tier: getEvidenceTier(id, itemId), delta: 0, silent: !message }
+                ? { itemId, tier: evidenceTierVal, delta: 0, silent: !message }
                 : null;
             if (evidence) evidence.delta = evidenceDelta(evidence.tier, state.tension);
 
@@ -690,6 +692,9 @@ export function createApp({ store, generate, pool = null, random = Math.random, 
     
     // 심문 상태 라우터 (ES Module 표준화 및 JWT/save_id 연동)
     app.use('/api/interrogation', createInterrogationRouter(pool));
+
+    // 세션별 세이브로그(인벤토리 등) 라우터
+    app.use('/api/savelogs', createSaveLogsRouter(pool));
 
     const startHandler = createStartHandler({ store });
     app.post("/api/interrogation/start", startHandler);
