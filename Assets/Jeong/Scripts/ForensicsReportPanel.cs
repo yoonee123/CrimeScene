@@ -15,6 +15,8 @@ public class ForensicsReportPanel : MonoBehaviour
     [Tooltip("화면 루트. 처음엔 꺼져 있다. 비어 있으면 이 오브젝트")]
     [SerializeField] private GameObject panel;
     [SerializeField] private TMP_Text titleText;
+    [Tooltip("아이템 이미지 (선택). Resources/ItemIcons/<item_id> 가 있으면 보이고, 없거나 비어 있으면 숨긴다")]
+    [SerializeField] private Image iconImage;
     [Tooltip("보고서 본문 (ScrollRect 안)")]
     [SerializeField] private TMP_Text bodyText;
     [Tooltip("본문 스크롤 (선택). 열 때 맨 위로 올린다")]
@@ -69,6 +71,7 @@ public class ForensicsReportPanel : MonoBehaviour
         if (titleText != null) titleText.text = found && !string.IsNullOrEmpty(item.item_name) ? item.item_name : itemId;
         if (bodyText != null) bodyText.text = found && !string.IsNullOrEmpty(item.desc_after) ? item.desc_after : NotFoundMessage;
         if (!found) Debug.LogWarning($"[ForensicsReportPanel] 증거 캐시에 {itemId} 가 없습니다.", this);
+        ShowIcon(itemId);
 
         Root.SetActive(true);
         UIFocus.Acquire(this);
@@ -78,6 +81,16 @@ public class ForensicsReportPanel : MonoBehaviour
             Canvas.ForceUpdateCanvases();
             bodyScrollRect.verticalNormalizedPosition = 1f;
         }
+    }
+
+    // 아이템 이미지 — ItemInventoryManager 와 같은 경로 규칙 (Resources/ItemIcons/<item_id>)
+    private void ShowIcon(string itemId)
+    {
+        if (iconImage == null) return;
+
+        Sprite icon = Resources.Load<Sprite>("ItemIcons/" + itemId);
+        iconImage.sprite = icon;
+        iconImage.gameObject.SetActive(icon != null);
     }
 
     /// <summary>닫는다</summary>

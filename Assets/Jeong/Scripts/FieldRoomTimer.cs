@@ -8,9 +8,10 @@ using UnityEngine;
 /// GameFlowManager 가 없는 씬(팀원 연습 씬)에서는 아무것도 하지 않는다 — 거기서 2분 뒤 쫓겨나면 안 된다.
 /// 지금 방은 트리거 이벤트가 아니라 매 프레임 area.bounds 로 판정한다 (재진입 때 이벤트가 오지 않는 문제를 피한다).
 /// 시간은 Time.deltaTime 으로 줄인다 — 조력자 대사가 timeScale 을 0 으로 만든 동안에는 줄지 않는다.
-/// 문(RoomDoor)이 연결된 방 (Docs/Specs/Field_Room_Door.md 4장): 들어서면 문이 닫히고, 시간 끝·일찍 나가기(문 앞 E 두 번)에
-/// 순간이동 없이 문이 열린다(끝남). 끝난 방 안에서는 증거·가구를 만지지 못하고, 걸어 나가면 문이 닫혀 다시 못 들어간다(닫힘).
-/// 문이 없는 방은 위의 원래 동작 그대로다 (폴백).
+/// 문(RoomDoor)이 연결된 방 (Docs/Specs/Field_Room_Door.md 4장): 들어서면 문이 닫힌다. 시간이 끝나면 문이 없는 방과 같이
+/// 페이드의 검은 순간에 문 앞 복도(exitPoint)로 옮기고 문을 닫아 둔다(닫힘, 2026-10-20 QA_Fix_Field_Notebook_Report.md 1장).
+/// 일찍 나가기(문 앞 E 두 번)는 순간이동 없이 문이 열린다(끝남). 끝난 방 안에서는 증거·가구를 만지지 못하고,
+/// 걸어 나가면 문이 닫혀 다시 못 들어간다(닫힘). 페이드 중(시간 끝 ~ 검은 순간)에도 증거·가구를 만지지 못한다.
 /// </summary>
 public class FieldRoomTimer : MonoBehaviour
 {
@@ -26,13 +27,13 @@ public class FieldRoomTimer : MonoBehaviour
         [Tooltip("방 안쪽을 덮는 트리거 상자. 경계(bounds)만 쓴다 — 벽·문틀 안쪽으로, 복도에 삐져나오지 않게. 문이 있는 방은 문 바로 안쪽까지 덮어야 한다(빈틈에 서면 방 밖으로 보고 문을 연다)")]
         public Collider area;
 
-        [Tooltip("시간이 끝나면 플레이어를 옮길 자리 (그 방 문 앞 복도, 복도 쪽을 봄). 문(door)이 없는 방만 쓴다")]
+        [Tooltip("시간이 끝나면 페이드의 검은 순간에 플레이어를 옮길 자리 (그 방 문 앞 복도, 복도 쪽을 봄). 문이 있는 방도 쓴다")]
         public Transform exitPoint;
 
-        [Tooltip("문 통로를 막는 솔리드 상자. 처음엔 꺼 두고, 시간이 끝나면 켠다. 문(door)이 없는 방만 쓴다")]
+        [Tooltip("문 통로를 막는 솔리드 상자. 처음엔 꺼 두고, 시간이 끝나면 켠다. 문(door)이 없는 방만 쓴다 — 문이 있는 방은 닫힌 문이 막는다")]
         public GameObject doorBlocker;
 
-        [Tooltip("방 문 (Field_Room_Door.md). 비면 지금 동작 그대로 — 시간 끝에 exitPoint 로 옮기고 doorBlocker 를 켠다")]
+        [Tooltip("방 문 (Field_Room_Door.md). 시간 끝에 exitPoint 로 옮긴 뒤 닫는다. 비면 doorBlocker 를 켠다")]
         public RoomDoor door;
     }
 
@@ -85,7 +86,7 @@ public class FieldRoomTimer : MonoBehaviour
     [Tooltip("모든 방 시간이 끝났을 때 알림. ⚠ 확인 필요 — 제안 문구")]
     [SerializeField] private string allEndedText = "모든 방 조사를 마쳤습니다";
 
-    [Tooltip("문이 있는 방의 시간이 끝났을 때 알림 (문이 열린다). {0} 자리에 방 이름. ⚠ 확인 필요 — 제안 문구")]
+    [Tooltip("쓰지 않음(2026-10-20) — 시간 끝은 문이 있는 방도 roomEndedFormat 을 쓴다. 예전: 문이 있는 방의 시간이 끝났을 때 알림 (문이 열린다)")]
     [SerializeField] private string roomEndedDoorFormat = "{0} 조사 시간이 끝났습니다 — 문으로 나가세요";
 
     [Tooltip("문 앞에서 E 를 두 번 눌러 일찍 나갈 때 알림. {0} 자리에 방 이름. ⚠ 확인 필요 — 제안 문구")]
@@ -101,6 +102,10 @@ public class FieldRoomTimer : MonoBehaviour
     [Tooltip("켜면 수첩 등 UI 가 열려 조작이 막힌 동안 시간이 멈춘다. ⚠ 확인 필요 — 기본은 멈추지 않음")]
     [SerializeField] private bool pauseWhileBlocked = false;
 
+    [Header("진입 안내 (선택)")]
+    [Tooltip("현장 진입 안내 (Field/FieldEntryGuide). 현장에 들어서는 순간부터 조작을 막고, 페이드가 끝나면 바로 띄운다. 비면 지금처럼 트리거 상자에 닿을 때 뜬다")]
+    [SerializeField] private HelperDialogueTrigger entryGuide;
+
     /// <summary>지금 들어가 있는 방의 id. 복도(또는 현장 밖)면 null</summary>
     public string CurrentRoomId => IsValidIndex(currentIndex) ? rooms[currentIndex].roomId : null;
 
@@ -108,9 +113,10 @@ public class FieldRoomTimer : MonoBehaviour
     public float RemainingInCurrentRoom => IsValidIndex(currentIndex) && remaining != null ? Mathf.Max(0f, remaining[currentIndex]) : 0f;
 
     /// <summary>
-    /// 현장이고 플레이어가 끝남 상태인 방 안에 있다. FieldAim 이 이것을 보고 점을 숨겨 증거·가구가 E 를 받지 않게 한다
+    /// 현장이고 방 시간 끝 페이드가 검은 순간을 기다리는 중이거나, 플레이어가 끝남 상태인 방 안에 있다.
+    /// FieldAim 이 이것을 보고 점을 숨겨 증거·가구가 E 를 받지 않게 한다
     /// </summary>
-    public bool InteractionLocked => inField && endingIndex < 0 && IsValidIndex(currentIndex) && states[currentIndex] == RoomState.Ended;
+    public bool InteractionLocked => inField && (endingIndex >= 0 || (IsValidIndex(currentIndex) && states[currentIndex] == RoomState.Ended));
 
     // 방마다 남은 시간·상태 (rooms 와 같은 순서). 현장에 들어올 때 새로 만든다. 끝남 이상이 지금의 소진이다
     private float[] remaining;
@@ -130,6 +136,9 @@ public class FieldRoomTimer : MonoBehaviour
 
     // 현장에 들어오고 나갈 때마다 바뀐다. 늦게 도착한 페이드 콜백이 지난 방문을 건드리지 않게 한다
     private int visit;
+
+    // 현장에 들어와 진입 안내를 띄우려고 페이드가 끝나기를 기다리는 중 (그동안 UIFocus 로 조작을 막는다)
+    private bool entryGuidePending;
 
     private float noticeUntil = -1f;
     private Transform cachedPlayer;
@@ -190,6 +199,9 @@ public class FieldRoomTimer : MonoBehaviour
         UpdateNotice();
 
         if (!inField) return;
+
+        // 진입 안내: 페이드가 다 밝아지면 띄우고 조작 차단을 넘긴다 (안내가 스스로 시간·플레이어를 멈춘다)
+        if (entryGuidePending && !IsFaderBusy()) ShowEntryGuide();
 
         // 0 이 된 방은 페이드의 검은 순간까지 00:00 을 보인 채 기다린다
         if (endingIndex >= 0)
@@ -279,6 +291,35 @@ public class FieldRoomTimer : MonoBehaviour
         HideNotice();
 
         if (playerSpawn != null) MovePlayer(playerSpawn);
+
+        // 구역 전환의 검은 순간이다. 페이드가 끝날 때까지 조작을 막고 Update 에서 진입 안내를 띄운다
+        if (entryGuide != null)
+        {
+            entryGuidePending = true;
+            UIFocus.Acquire(this);
+        }
+    }
+
+    // 진입 안내를 띄운다. 이미 뜬 안내면 HelperDialogueTrigger 가 아무것도 하지 않는다 (같은 판에 두 번 뜨지 않는다)
+    private void ShowEntryGuide()
+    {
+        entryGuidePending = false;
+
+        if (entryGuide != null)
+        {
+            Transform target = ResolvePlayer();
+            if (entryGuide.playerObject == null && target != null) entryGuide.playerObject = target.root.gameObject;
+            entryGuide.TriggerNow();
+        }
+
+        UIFocus.Release(this);
+    }
+
+    private void CancelEntryGuide()
+    {
+        if (!entryGuidePending) return;
+        entryGuidePending = false;
+        UIFocus.Release(this);
     }
 
     // 현장을 떠날 때: 멈추고 UI·알림을 숨긴다. 초기화는 다음에 들어올 때 한다
@@ -291,6 +332,7 @@ public class FieldRoomTimer : MonoBehaviour
         currentIndex = -1;
         endingIndex = -1;
         endingFadeStarted = false;
+        CancelEntryGuide();
 
         SetTimerVisible(false);
         HideNotice();
@@ -384,14 +426,14 @@ public class FieldRoomTimer : MonoBehaviour
         }
     }
 
-    // 시간이 0 이 됐거나 일찍 나가기를 했다. 문이 없거나 마지막 남은 방이면 지금처럼 페이드로, 아니면 문을 열고 끝남으로
+    // 시간이 0 이 됐거나 일찍 나가기를 했다. 시간 끝·문이 없는 방·마지막 남은 방이면 페이드로, 일찍 나가기는 문을 열고 끝남으로
     private void EndRoom(int index, bool early)
     {
         RoomEntry room = rooms[index];
         RoomDoor door = room != null ? room.door : null;
         if (door != null) door.SetEarlyExitAllowed(false);
 
-        if (door == null || IsLastRoom(index))
+        if (!early || door == null || IsLastRoom(index))
         {
             BeginRoomEnd(index);
             return;
@@ -401,7 +443,7 @@ public class FieldRoomTimer : MonoBehaviour
         remaining[index] = 0f;
         door.Open();
 
-        string message = FormatRoomText(early ? roomLeftFormat : roomEndedDoorFormat, index);
+        string message = FormatRoomText(roomLeftFormat, index);
         Debug.Log($"[FieldRoomTimer] {message} ({room.roomId})");
         ShowNotice(message);
     }
@@ -476,7 +518,7 @@ public class FieldRoomTimer : MonoBehaviour
         return -1;
     }
 
-    // 방 시간이 0 이 됐다(문이 없는 방, 또는 마지막 남은 방). 알림을 띄우고 페이드를 건다 (실제 처리는 검은 순간에)
+    // 방 시간이 0 이 됐다(또는 마지막 남은 방을 일찍 나갔다). 알림을 띄우고 페이드를 건다 (실제 처리는 검은 순간에)
     private void BeginRoomEnd(int index)
     {
         endingIndex = index;
@@ -505,7 +547,7 @@ public class FieldRoomTimer : MonoBehaviour
         if (!fader.FadeOutIn(atBlack)) endingFadeStarted = false;
     }
 
-    // 검은 순간: 소진 표시 후, 마지막 방이면 심문실로, 아니면 문 앞 복도로 옮기고 문을 막는다
+    // 검은 순간: 소진 표시 후, 마지막 방이면 심문실로, 아니면 문 앞 복도로 옮기고 문을 닫는다(문이 없으면 doorBlocker 로 막는다)
     private void ApplyRoomEnd(int index, int startedVisit)
     {
         // 그 사이 현장을 떠났거나(녹화 도구 F9 등) 다시 들어왔으면 지난 방문의 처리이므로 버린다
@@ -540,7 +582,15 @@ public class FieldRoomTimer : MonoBehaviour
         else
         {
             MovePlayer(room.exitPoint);
-            if (room.doorBlocker != null) room.doorBlocker.SetActive(true);
+            if (room.door != null)
+            {
+                room.door.Close(true);
+                room.door.SetEarlyExitAllowed(false);
+            }
+            else if (room.doorBlocker != null)
+            {
+                room.doorBlocker.SetActive(true);
+            }
         }
 
         // 밝아진 뒤에도 읽을 수 있게 알림 시간을 검은 순간부터 다시 잰다
