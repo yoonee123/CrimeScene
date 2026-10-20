@@ -53722,7 +53722,7 @@ MonoBehaviour:
   bpmWarnColor: {r: 0.9411765, g: 0.69803923, b: 0.24313726, a: 1}
   bpmDangerColor: {r: 0.9372549, g: 0.3529412, b: 0.32156864, a: 1}
   leakAudioSource: {fileID: 1266013825}
-  leakClip: {fileID: 0}
+  leakClip: {fileID: 8300000, guid: 1dd5a1e3e5af6074598df2c97ae9d237, type: 3}
   leakFlashColor: {r: 0.9372549, g: 0.3529412, b: 0.32156864, a: 1}
   leakFlashSeconds: 1.2
   leakFlashCount: 2
@@ -63203,9 +63203,19 @@ PrefabInstance:
       objectReference: {fileID: 1181122592}
     - target: {fileID: 319674192374796159, guid: ce32a80c301c4e345b031cf241dcb749,
         type: 3}
+      propertyPath: sendClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 17afe473f7c90324b80e5041e2a8aa1e, type: 3}
+    - target: {fileID: 319674192374796159, guid: ce32a80c301c4e345b031cf241dcb749,
+        type: 3}
       propertyPath: headerSub
       value: 
       objectReference: {fileID: 248962130}
+    - target: {fileID: 319674192374796159, guid: ce32a80c301c4e345b031cf241dcb749,
+        type: 3}
+      propertyPath: replyClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 1c64b3446aed1954d8cb50650175d8c2, type: 3}
     - target: {fileID: 319674192374796159, guid: ce32a80c301c4e345b031cf241dcb749,
         type: 3}
       propertyPath: headerName
@@ -63978,6 +63988,11 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 2371702837675014200, guid: 1eca7b5d122928f4ea1b28535794dd42,
+        type: 3}
+      propertyPath: useClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
     - target: {fileID: 3082179462776342650, guid: 1eca7b5d122928f4ea1b28535794dd42,
         type: 3}
       propertyPath: m_Name
