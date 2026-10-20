@@ -5263,9 +5263,9 @@ MonoBehaviour:
   openOnce: 1
   closable: 1
   sfx: {fileID: 0}
-  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
-  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
-  highlight: 1
+  openClip: {fileID: 8300000, guid: 35866b5d1f453624ea7b6d8de7a55a47, type: 3}
+  closeClip: {fileID: 8300000, guid: 35866b5d1f453624ea7b6d8de7a55a47, type: 3}
+  highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 0}
 --- !u!1 &8021034290645219137

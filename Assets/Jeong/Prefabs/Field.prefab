@@ -2610,13 +2610,14 @@ MonoBehaviour:
   messages:
   - "\uD604\uC7A5\uC5D0 \uB3C4\uCC29\uD588\uB2E4. \uC870\uC0AC\uD560 \uBC29\uC740
     \uB2E4\uC12F \uACF3."
-  - "\uBC29\uC5D0 \uB4E4\uC5B4\uAC00\uBA74 \uBB38\uC774 \uB2EB\uD788\uACE0, 2\uBD84\uC774
-    \uC9C0\uB098\uC57C \uC5F4\uB9B0\uB2E4."
+  - "\uBC29\uC5D0 \uB4E4\uC5B4\uAC00\uBA74 \uBB38\uC774 \uB2EB\uD78C\uB2E4. 2\uBD84\uC774
+    \uC9C0\uB098\uBA74 \uBB38 \uC55E \uBCF5\uB3C4\uB85C \uB098\uC624\uACE0, \uADF8
+    \uBC29\uC5D0\uB294 \uB2E4\uC2DC \uBABB \uB4E4\uC5B4\uAC04\uB2E4."
   - "\uC99D\uAC70\uB97C \uB2E4 \uCC3E\uC558\uC73C\uBA74 \uBB38 \uC55E\uC5D0\uC11C
     E \uB97C \uB450 \uBC88 \uB20C\uB7EC \uBA3C\uC800 \uB098\uC62C \uC218 \uC788\uB2E4."
   - "\uC81C\uD55C \uC2DC\uAC04 \uC548\uC5D0 \uCD5C\uB300\uD55C \uB9CE\uC740 \uC99D\uAC70\uB97C
     \uCC3E\uC544\uB77C."
-  - "\uC218\uC0AC\uB97C \uB9C8\uCE58\uBA74 \uBCF5\uB3C4 \uC11C\uCABD \uB05D \uBB38\uC73C\uB85C
+  - "\uC218\uC0AC\uB97C \uB9C8\uCE58\uBA74 \uBCF5\uB3C4 \uB3D9\uCABD \uB05D \uBB38\uC73C\uB85C
     \uC2EC\uBB38\uC2E4\uC5D0 \uAC04\uB2E4."
   messageTime: 2
 --- !u!65 &3728657498616319302
@@ -3361,6 +3362,7 @@ MonoBehaviour:
   player: {fileID: 0}
   playerSpawn: {fileID: 1883534629987527773}
   pauseWhileBlocked: 0
+  entryGuide: {fileID: 8168662147746100764}
 --- !u!114 &1078899594677294526
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3979,8 +3981,8 @@ MonoBehaviour:
   openOnce: 1
   closable: 1
   sfx: {fileID: 0}
-  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
-  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  openClip: {fileID: 8300000, guid: 35866b5d1f453624ea7b6d8de7a55a47, type: 3}
+  closeClip: {fileID: 8300000, guid: 35866b5d1f453624ea7b6d8de7a55a47, type: 3}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 2100000, guid: 3343a1f579cd87f4ab258ce346fe4565, type: 2}
@@ -23312,8 +23314,8 @@ MonoBehaviour:
   openOnce: 1
   closable: 1
   sfx: {fileID: 0}
-  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
-  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  openClip: {fileID: 8300000, guid: 35866b5d1f453624ea7b6d8de7a55a47, type: 3}
+  closeClip: {fileID: 8300000, guid: 35866b5d1f453624ea7b6d8de7a55a47, type: 3}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 2100000, guid: 3343a1f579cd87f4ab258ce346fe4565, type: 2}
@@ -39519,7 +39521,7 @@ PrefabInstance:
         type: 3}
       propertyPath: openClip
       value: 
-      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+      objectReference: {fileID: 8300000, guid: 35866b5d1f453624ea7b6d8de7a55a47, type: 3}
     - target: {fileID: 3505062780601038965, guid: e50359b0595d42a4cbe19cd229c78fe8,
         type: 3}
       propertyPath: pickupClip
@@ -39529,7 +39531,7 @@ PrefabInstance:
         type: 3}
       propertyPath: openClip
       value: 
-      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+      objectReference: {fileID: 8300000, guid: 35866b5d1f453624ea7b6d8de7a55a47, type: 3}
     - target: {fileID: 4125823142900480961, guid: e50359b0595d42a4cbe19cd229c78fe8,
         type: 3}
       propertyPath: pickupClip
@@ -39559,7 +39561,7 @@ PrefabInstance:
         type: 3}
       propertyPath: openClip
       value: 
-      objectReference: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+      objectReference: {fileID: 8300000, guid: 35866b5d1f453624ea7b6d8de7a55a47, type: 3}
     - target: {fileID: 8854777398845728400, guid: e50359b0595d42a4cbe19cd229c78fe8,
         type: 3}
       propertyPath: openClip
@@ -41270,8 +41272,8 @@ MonoBehaviour:
   openOnce: 1
   closable: 1
   sfx: {fileID: 0}
-  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
-  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  openClip: {fileID: 8300000, guid: 35866b5d1f453624ea7b6d8de7a55a47, type: 3}
+  closeClip: {fileID: 8300000, guid: 35866b5d1f453624ea7b6d8de7a55a47, type: 3}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 2100000, guid: 3343a1f579cd87f4ab258ce346fe4565, type: 2}
