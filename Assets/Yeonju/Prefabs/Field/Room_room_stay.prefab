@@ -2742,6 +2742,7 @@ MonoBehaviour:
   promptText: "\uC870\uC0AC\uD558\uAE30"
   promptUI: {fileID: 0}
   hideWhenAcquired: 1
+  pickupClip: {fileID: 0}
   player: {fileID: 0}
   highlight: 0
   highlightRadius: 4
@@ -3602,6 +3603,7 @@ MonoBehaviour:
   promptText: "\uC870\uC0AC\uD558\uAE30"
   promptUI: {fileID: 0}
   hideWhenAcquired: 1
+  pickupClip: {fileID: 0}
   player: {fileID: 0}
   highlight: 0
   highlightRadius: 4
@@ -3801,6 +3803,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1916623458979976169}
   - {fileID: 1880009311360970606}
   - {fileID: 5056101926001860091}
   - {fileID: 5905699727585289499}
@@ -4180,7 +4183,8 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 2662829143478733117}
+  - {fileID: 5353879788097743279}
+  - {fileID: 8430478887334783265}
   m_Father: {fileID: 948339029723851135}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &35532811377782504
@@ -4220,6 +4224,7 @@ MonoBehaviour:
   promptText: "\uC870\uC0AC\uD558\uAE30"
   promptUI: {fileID: 0}
   hideWhenAcquired: 1
+  pickupClip: {fileID: 0}
   player: {fileID: 0}
   highlight: 0
   highlightRadius: 4
@@ -5178,6 +5183,91 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &7931149206278132938
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1916623458979976169}
+  - component: {fileID: 9081555621580653495}
+  - component: {fileID: 1385221238227776309}
+  m_Layer: 0
+  m_Name: MakeupChest
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1916623458979976169
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7931149206278132938}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -2.9470005, y: 0.33569825, z: 3.678093}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2662829143478733117}
+  m_Father: {fileID: 948339029723851135}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &9081555621580653495
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7931149206278132938}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.6, y: 2, z: 1.6}
+  m_Center: {x: 0, y: 0.66430175, z: -1.4780929}
+--- !u!114 &1385221238227776309
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7931149206278132938}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 478e66c74910e2048a6c39618397a5ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  promptText: "\uC0C1\uC790 \uC5F4\uAE30"
+  promptAfterOpen: 
+  closePromptText: 
+  revealTargets:
+  - {fileID: 6204727684020361135}
+  motion: 2
+  movingPart: {fileID: 2884553276526494427}
+  targetLocalPosition: {x: 0, y: 0, z: 0}
+  targetLocalEuler: {x: 335, y: 0, z: -0}
+  duration: 0.35
+  openOnce: 1
+  closable: 1
+  sfx: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  closeClip: {fileID: 8300000, guid: 8b2b2238ad6f0b84088d5a7be88b9dc5, type: 3}
+  highlight: 1
+  highlightRadius: 4
+  outlineMaterial: {fileID: 0}
 --- !u!1 &8021034290645219137
 GameObject:
   m_ObjectHideFlags: 0
@@ -5456,9 +5546,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8236421534027575035}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -4.29651, y: -0.7346213, z: -1.4608183}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -1.4608178, y: -1.2093196, z: 4.2506466}
+  m_LocalScale: {x: 1.0000002, y: 1, z: 1.0000002}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3745446062114908617}
@@ -5472,7 +5562,7 @@ Transform:
   - {fileID: 2660460991721256288}
   - {fileID: 4370087746320878431}
   - {fileID: 2148800020289333351}
-  m_Father: {fileID: 2662829143478733117}
+  m_Father: {fileID: 1880009311360970606}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8266391743689655415
 GameObject:
@@ -6259,6 +6349,7 @@ MonoBehaviour:
   promptText: "\uC870\uC0AC\uD558\uAE30"
   promptUI: {fileID: 0}
   hideWhenAcquired: 1
+  pickupClip: {fileID: 0}
   player: {fileID: 0}
   highlight: 0
   highlightRadius: 4
@@ -6417,6 +6508,7 @@ MonoBehaviour:
   promptText: "\uC870\uC0AC\uD558\uAE30"
   promptUI: {fileID: 0}
   hideWhenAcquired: 1
+  pickupClip: {fileID: 0}
   player: {fileID: 0}
   highlight: 0
   highlightRadius: 4
@@ -8823,6 +8915,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   promptText: "\uC4F0\uB808\uAE30\uD1B5 \uB4A4\uC9C0\uAE30"
   promptAfterOpen: 
+  closePromptText: 
   revealTargets: []
   motion: 0
   movingPart: {fileID: 0}
@@ -8830,7 +8923,10 @@ MonoBehaviour:
   targetLocalEuler: {x: 0, y: 0, z: 0}
   duration: 0.35
   openOnce: 1
+  closable: 1
   sfx: {fileID: 0}
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 0}
@@ -9865,6 +9961,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   promptText: "\uC0C1\uC790 \uCE58\uC6B0\uAE30"
   promptAfterOpen: 
+  closePromptText: 
   revealTargets: []
   motion: 1
   movingPart: {fileID: 0}
@@ -9872,7 +9969,10 @@ MonoBehaviour:
   targetLocalEuler: {x: 0, y: 0, z: 0}
   duration: 0
   openOnce: 1
+  closable: 1
   sfx: {fileID: 0}
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 0}
@@ -11086,6 +11186,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   promptText: "\uCC45\uC0C1 \uBC11\uC744 \uBCF8\uB2E4"
   promptAfterOpen: 
+  closePromptText: 
   revealTargets: []
   motion: 0
   movingPart: {fileID: 0}
@@ -11093,7 +11194,10 @@ MonoBehaviour:
   targetLocalEuler: {x: 0, y: 0, z: 0}
   duration: 0.35
   openOnce: 1
+  closable: 1
   sfx: {fileID: 0}
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 0}
@@ -11267,7 +11371,7 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 1880009311360970606}
+    m_TransformParent: {fileID: 1916623458979976169}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 970118bcfb3f0664084f6e34ac89efc2,
         type: 3}
@@ -11352,37 +11456,37 @@ PrefabInstance:
     - target: {fileID: -2810949637231201872, guid: 970118bcfb3f0664084f6e34ac89efc2,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.178
+      value: 0.24599984
       objectReference: {fileID: 0}
     - target: {fileID: -2810949637231201872, guid: 970118bcfb3f0664084f6e34ac89efc2,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.788
+      value: 0.5050491
       objectReference: {fileID: 0}
     - target: {fileID: -2810949637231201872, guid: 970118bcfb3f0664084f6e34ac89efc2,
         type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.006
+      value: -0.006000012
       objectReference: {fileID: 0}
     - target: {fileID: -2810949637231201872, guid: 970118bcfb3f0664084f6e34ac89efc2,
         type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.68654627
+      value: 0.70428205
       objectReference: {fileID: 0}
     - target: {fileID: -2810949637231201872, guid: 970118bcfb3f0664084f6e34ac89efc2,
         type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0.15983643
+      value: 0.03677265
       objectReference: {fileID: 0}
     - target: {fileID: -2810949637231201872, guid: 970118bcfb3f0664084f6e34ac89efc2,
         type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.6908253
+      value: 0.7081207
       objectReference: {fileID: 0}
     - target: {fileID: -2810949637231201872, guid: 970118bcfb3f0664084f6e34ac89efc2,
         type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0.1608326
+      value: -0.034635615
       objectReference: {fileID: 0}
     - target: {fileID: -2810949637231201872, guid: 970118bcfb3f0664084f6e34ac89efc2,
         type: 3}
@@ -11412,14 +11516,6 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 2537278355410764454}
-    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 970118bcfb3f0664084f6e34ac89efc2,
-        type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 5353879788097743279}
-    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 970118bcfb3f0664084f6e34ac89efc2,
-        type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 8430478887334783265}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 970118bcfb3f0664084f6e34ac89efc2, type: 3}
 --- !u!4 &2662829143478733117 stripped
@@ -11664,6 +11760,21 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -8305906919072356458, guid: 7b98abd10ee728b46a9dc58706fd9e7a,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.9981348
+      objectReference: {fileID: 0}
+    - target: {fileID: -8305906919072356458, guid: 7b98abd10ee728b46a9dc58706fd9e7a,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.06104858
+      objectReference: {fileID: 0}
+    - target: {fileID: -8305906919072356458, guid: 7b98abd10ee728b46a9dc58706fd9e7a,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 7b98abd10ee728b46a9dc58706fd9e7a,
         type: 3}
       propertyPath: m_Name
@@ -11690,6 +11801,12 @@ PrefabInstance:
 --- !u!4 &2537278355410764454 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 7b98abd10ee728b46a9dc58706fd9e7a,
+    type: 3}
+  m_PrefabInstance: {fileID: 2647131718589785421}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2884553276526494427 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8305906919072356458, guid: 7b98abd10ee728b46a9dc58706fd9e7a,
     type: 3}
   m_PrefabInstance: {fileID: 2647131718589785421}
   m_PrefabAsset: {fileID: 0}
@@ -12859,6 +12976,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   promptText: "\uCC45\uC0C1 \uBC11\uC744 \uBCF8\uB2E4"
   promptAfterOpen: 
+  closePromptText: 
   revealTargets: []
   motion: 0
   movingPart: {fileID: 0}
@@ -12866,7 +12984,10 @@ MonoBehaviour:
   targetLocalEuler: {x: 0, y: 0, z: 0}
   duration: 0.35
   openOnce: 1
+  closable: 1
   sfx: {fileID: 0}
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 0}
@@ -15636,6 +15757,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   promptText: "\uAC00\uBC29 \uB4A4\uC9C0\uAE30"
   promptAfterOpen: 
+  closePromptText: 
   revealTargets:
   - {fileID: 4276257967137010548}
   motion: 0
@@ -15644,7 +15766,10 @@ MonoBehaviour:
   targetLocalEuler: {x: 0, y: 0, z: 0}
   duration: 0.35
   openOnce: 1
+  closable: 1
   sfx: {fileID: 0}
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 0}
@@ -19068,22 +19193,25 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6789781390433604995}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 478e66c74910e2048a6c39618397a5ab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   promptText: "\uCC45\uC0C1 \uBC11\uC744 \uBCF8\uB2E4"
   promptAfterOpen: 
-  revealTargets:
-  - {fileID: 6204727684020361135}
+  closePromptText: 
+  revealTargets: []
   motion: 0
   movingPart: {fileID: 0}
   targetLocalPosition: {x: 0, y: 0, z: 0}
   targetLocalEuler: {x: 0, y: 0, z: 0}
   duration: 0.35
   openOnce: 1
+  closable: 1
   sfx: {fileID: 0}
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 0}
@@ -19314,6 +19442,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   promptText: "\uC218\uB0A9\uD568 \uCE58\uC6B0\uAE30"
   promptAfterOpen: 
+  closePromptText: 
   revealTargets: []
   motion: 1
   movingPart: {fileID: 0}
@@ -19321,7 +19450,10 @@ MonoBehaviour:
   targetLocalEuler: {x: 0, y: 0, z: 0}
   duration: 0
   openOnce: 1
+  closable: 1
   sfx: {fileID: 0}
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 0}
@@ -21973,6 +22105,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   promptText: "\uCC45\uC0C1 \uBC11\uC744 \uBCF8\uB2E4"
   promptAfterOpen: 
+  closePromptText: 
   revealTargets:
   - {fileID: 5556550186820790734}
   motion: 0
@@ -21981,7 +22114,10 @@ MonoBehaviour:
   targetLocalEuler: {x: 0, y: 0, z: 0}
   duration: 0.35
   openOnce: 1
+  closable: 1
   sfx: {fileID: 0}
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 0}
@@ -22012,57 +22148,57 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 2662829143478733117}
+    m_TransformParent: {fileID: 1880009311360970606}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: e614c249c95ca4e429408344bcc803aa,
         type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.1999996
+      value: 1.1999999
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e614c249c95ca4e429408344bcc803aa,
         type: 3}
       propertyPath: m_LocalScale.y
-      value: 1
+      value: 1.0000002
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e614c249c95ca4e429408344bcc803aa,
         type: 3}
       propertyPath: m_LocalScale.z
-      value: 2
+      value: 2.0000002
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e614c249c95ca4e429408344bcc803aa,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.015229495
+      value: -0.27800012
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e614c249c95ca4e429408344bcc803aa,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.49900007
+      value: 0.024301767
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e614c249c95ca4e429408344bcc803aa,
         type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.27800015
+      value: -0.06109357
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e614c249c95ca4e429408344bcc803aa,
         type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0
+      value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e614c249c95ca4e429408344bcc803aa,
         type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0
+      value: -0.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e614c249c95ca4e429408344bcc803aa,
         type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0.7071068
+      value: -0.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e614c249c95ca4e429408344bcc803aa,
         type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.7071068
+      value: -0.5
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: e614c249c95ca4e429408344bcc803aa,
         type: 3}
@@ -22939,6 +23075,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   promptText: "\uC0C1\uC790 \uCE58\uC6B0\uAE30"
   promptAfterOpen: 
+  closePromptText: 
   revealTargets:
   - {fileID: 8841982608411081076}
   motion: 1
@@ -22947,7 +23084,10 @@ MonoBehaviour:
   targetLocalEuler: {x: 0, y: 0, z: 0}
   duration: 0
   openOnce: 1
+  closable: 1
   sfx: {fileID: 0}
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
   highlight: 0
   highlightRadius: 4
   outlineMaterial: {fileID: 0}
