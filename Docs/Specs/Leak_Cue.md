@@ -66,4 +66,4 @@ integration_group: sound-leak
 - ⚠3 안내를 말풍선으로(대화 흐름에 남김)
 - ⚠4 심장 소리 음원
 
-> **2026-10-16 통합 반영 (씬 PR #557, 3층 사용자 확정).** 번쩍은 **안 B** — `leakFlashTarget` = 심박수 판(`BpmPanel`) 배경, `leakFlashColor` = 기본값(`bpmDangerColor` `#EF5A52`). 위험 구간에서는 정점에 숫자·선이 배경에 묻히는 것을 보고 골랐다. ⚠4 는 `심박수_485804.wav`(7초, 삐가 이어짐) 대신 **"번쩍 두 번에 삐–삐 두 번만"** 으로 정해 `Inter_UI.leakClip` 을 비워 두었다 — 새 음원 `Sfx_LeakBeep_Twice.wav`(UNITY-267, 약 1.2초)가 오면 연결. `LeakAudio` 볼륨 0.5. ⚠1·⚠2·⚠3 은 그대로(기본값).
+> **2026-10-16 통합 반영 (씬 PR #557, 3층 사용자 확정).** 번쩍은 **안 B** — `leakFlashTarget` = 심박수 판(`BpmPanel`) 배경, `leakFlashColor` = 기본값(`bpmDangerColor` `#EF5A52`). 위험 구간에서는 정점에 숫자·선이 배경에 묻히는 것을 보고 골랐다. ⚠4 는 `심박수_485804.wav`(7초, 삐가 이어짐) 대신 **"번쩍 두 번에 삐–삐 두 번만"** 으로 정해 `Inter_UI.leakClip` 을 비워 두었다 — 새 음원 `Sfx_LeakBeep_Twice.wav`(UNITY-267, 약 1.2초)가 오면 연결. `LeakAudio` 볼륨 0.5. ⚠1·⚠2·⚠3 은 그대로(기본값). **2026-10-20 연결함**(씬 PR #566, `Reviews/2026-10-20_Integration_SfxChat.md` — 3층 "괜찮아").
