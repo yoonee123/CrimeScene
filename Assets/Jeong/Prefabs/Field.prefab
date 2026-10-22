@@ -2610,7 +2610,7 @@ MonoBehaviour:
   messages:
   - "\uD604\uC7A5\uC5D0 \uB3C4\uCC29\uD588\uB2E4. \uC870\uC0AC\uD560 \uBC29\uC740
     \uB2E4\uC12F \uACF3."
-  - "\uBC29\uC5D0 \uB4E4\uC5B4\uAC00\uBA74 \uBB38\uC774 \uB2EB\uD78C\uB2E4. 2\uBD84\uC774
+  - "\uBC29\uC5D0 \uB4E4\uC5B4\uAC00\uBA74 \uBB38\uC774 \uB2EB\uD78C\uB2E4. 4\uBD84\uC774
     \uC9C0\uB098\uBA74 \uBB38 \uC55E \uBCF5\uB3C4\uB85C \uB098\uC624\uACE0, \uADF8
     \uBC29\uC5D0\uB294 \uB2E4\uC2DC \uBABB \uB4E4\uC5B4\uAC04\uB2E4."
   - "\uC99D\uAC70\uB97C \uB2E4 \uCC3E\uC558\uC73C\uBA74 \uBB38 \uC55E\uC5D0\uC11C
@@ -3343,7 +3343,7 @@ MonoBehaviour:
     exitPoint: {fileID: 5517236561599046872}
     doorBlocker: {fileID: 5398061255582442594}
     door: {fileID: 8647065508936635219}
-  roomSeconds: 120
+  roomSeconds: 240
   warnSeconds: 30
   blinkPeriod: 0.5
   timerRoot: {fileID: 6507200360697109528}
@@ -12452,7 +12452,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 02:00
+  m_text: 04:00
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
