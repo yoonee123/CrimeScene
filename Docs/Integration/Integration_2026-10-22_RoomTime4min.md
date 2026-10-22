@@ -16,6 +16,7 @@
 
 - `Assets/Jeong/Prefabs/Field.prefab` — 에디터로만. 2장 표 1·2행
 - `Assets/Main/Main_Scene.unity` — 에디터로만. 2장 표 3행(전화 대사가 씬에 직렬화돼 있을 때만)
+- `Assets/Main/Office Room.prefab` — 에디터로만. 2장 표 3행 — 전화 대사가 이 프리팹 원본(`Phone_System` 의 `PhoneTrigger.callLines[2]`)에 직렬화돼 있다(통합 확인 2026-10-22). **원본에서 고친다**(씬 덮어쓰기 아님, 브레인 판단 2026-10-22)
 - 빌드 결과물은 저장소 밖 `C:/Unity/Builds/` — 커밋하지 않는다
 - `Docs/Reviews/2026-10-22_Integration_RoomTime4min.md` + 정본 반영(`100_game_design.md`·`202_interrogation.md`·`SUMMARY.md`·`Specs/Field_Room_Door.md`·`Specs/Field_Flow_Timer.md`·`Specs/Opening_Phone.md`·`Specs/Game_Flow_Manager.md` 의 "방마다 2분" → 4분, `201_common.md` 발표 빌드 절의 빌드 날짜). **`Planning/*` 는 고치지 않는다**(브레인 몫)
 
