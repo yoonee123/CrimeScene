@@ -6796,7 +6796,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a267c7aaafee65b4ab07585a8558b2e2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  demoMode: 0
+  demoMode: 1
   finishSuspectKey: 289
   endStageKey: 290
   highTensionKey: 291
