@@ -17,6 +17,20 @@
 | 빌드 씬 | `Assets/Jiho/Login.unity`(0) · `Assets/Main/Main_Scene.unity`(1). 존재하지 않던 `SampleScene` 항목은 제거됨 (UNITY-208, PR #182, 2026-09-18). 바꿀 일이 있으면 통합 세션이 커밋한다 |
 | 씬 개수 | **두 개로 고정**(2026-09-15 확정) — `Assets/Jiho/Login.unity`, `Assets/Main/Main_Scene.unity`. 오프닝·현장·심문·엔딩은 `Main_Scene` 안에서 오브젝트를 켜고 끈다. **씬 전환을 새로 만들지 않는다** (`Planning/Plan_Presentation_2026-10-27.md` 1-1) |
 
+### 1-1. 발표 빌드 만드는 법 (2026-10-22, PR #603)
+
+발표(10/27)는 빌드로 직접 플레이한다(`Planning/발표_라이브시연_5분.md`). 빌드는 통합 세션이 메인 트리에서 에디터로 만든다.
+
+| 항목 | 값 |
+|---|---|
+| 발표 모드 | `Main_Scene` `GameManager` 의 `DemoSkip.demoMode` **켬**(main 에 그대로 둔다), `showHint` 끔 — `Specs/Demo_Skip.md` |
+| 해상도 | Fullscreen Mode **Fullscreen Window**, Default Is Native Resolution **끔**, 기본 **1920×1080**(16:9 고정). 16:10 모니터에서는 위아래 검은 띠. Unity 2022.3 Standalone 의 Supported Aspect Ratios 는 직렬화되지 않는 항목이라 쓰지 않는다 |
+| HTTP | Allow downloads over HTTP **Always allowed** — 서버가 `http://15.165.65.99:3000` 이다 |
+| 빌드 | 씬 0 Login · 1 Main_Scene, Windows x86_64, Development Build 끔. 결과물은 **저장소 밖** `C:/Unity/Builds/CrimeScene_Presentation_1027/CrimeScene.exe`(약 1.76 GB) — 커밋하지 않는다 |
+| 실행 로그 | `%USERPROFILE%/AppData/LocalLow/DefaultCompany/My project/Player.log` |
+| 빌드 뒤 잡음 | 빌드가 `Assets/etc/Settings/URP-*.asset` 셋(셰이더 사전 필터 값)·`ProjectSettings/*BurstAotSettings*.json` 둘을 바꾼다 — 커밋하지 않고 `git restore` |
+| 서버 쪽 키 | 심문실 F8·F9·F10·F11 은 실서버 `DEMO_MODE=1` 일 때만 동작(`206_server.md` 6장). 오프닝·현장 F9 는 서버 없이 된다 |
+
 ## 2. 폴더 소유권 (1인 1폴더)
 
 | 폴더 | 담당 | 내용 | 문서 |
