@@ -133,5 +133,42 @@ export default function createSaveLogsRouter(pool) {
     }
   });
 
+  /**
+ * 현장 방 이동 및 조사 완료 상태 업데이트 (PATCH /api/savelogs/field-state)
+ * Request Body: { "current_room_id": "room_keep", "visited_rooms": ["room_keep", "room_press"] }
+ */
+router.patch('/field-state', authenticateToken, async (req, res, next) => {
+  try {
+    const saveId = req.user.saveId;
+    const { current_room_id, visited_rooms } = req.body;
+
+    if (!saveId) {
+      return res.status(400).json({ success: false, message: '유효한 세션(saveId)이 없습니다.' });
+    }
+
+    // 조사 완료된 방 목록을 JSON 형태로 변환
+    const visitedJson = JSON.stringify(visited_rooms || []);
+
+    const sql = `
+      UPDATE savelogs 
+      SET current_room_id = ?, visited_rooms = ?, updated_at = NOW() 
+      WHERE save_id = ?
+    `;
+
+    await pool.query(sql, [current_room_id, visitedJson, saveId]);
+
+    return res.json({
+      success: true,
+      message: '현장 조사 위치 및 방문 상태가 저장되었습니다.',
+      save_id: saveId,
+      current_room_id,
+      visited_rooms
+    });
+  } catch (error) {
+    console.error('❌ [Field State Update Error]', error);
+    next(error);
+  }
+});
+
   return router;
 }
