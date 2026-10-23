@@ -1,5 +1,5 @@
-//로그인 / 회원가입 / 아이디찾기	
-// 로그인 성공 시 유저에게 save_id가 포함된 JWT 토큰을 발급해 줍니다.
+//로그인 / 회원가입 / 아이디찾기    
+// 로그인 성공 시 유저에게 save_id와 current_room_id가 포함된 JWT 토큰 및 응답을 발급해 줍니다.
 
 import express from 'express';
 import bcrypt from 'bcryptjs';
@@ -105,28 +105,33 @@ export default function createAuthRouter(pool) {
                 return res.status(401).json({ success: false, message: '비밀번호가 일치하지 않습니다.' });
             }
 
-            // 💛 3. 유저 세션(save_id) 조회 및 생성 로직 추가
+            // 💛 3. 유저 세션(save_id) 및 마지막 방 위치(current_room_id) 조회 및 생성 로직
             console.time(`[${reqId}] savelogs 세션 조회/생성`);
             let [saveLogs] = await pool.query(
-                'SELECT save_id FROM savelogs WHERE user_id = ? ORDER BY updated_at DESC LIMIT 1',
+                'SELECT save_id, current_room_id FROM savelogs WHERE user_id = ? ORDER BY updated_at DESC LIMIT 1',
                 [user.user_id]
             );
 
             let saveId;
+            let currentRoomId;
+
             if (saveLogs.length === 0) {
-                console.log(`[${reqId}] 👤 [${user.username}] 세션 없음 -> 신규 savelogs 레코드 INSERT 시도 (user_id: ${user.user_id})`);
+                console.log(`[${reqId}] 👤 [${user.username}] 실행 기록(세션) 없음 -> 오프닝부터 시작하도록 신규 savelogs 레코드 INSERT`);
                 
-                // current_room_id를 varchar 타입에 맞춰 문자열 '1'로 전달
+                // 💡 [요구사항 반영] 기록이 없을 경우 첫 시작을 'opening' (또는 오프닝 구역 식별자)으로 설정
+                const defaultOpeningRoom = 'opening'; 
                 const [insertResult] = await pool.query(
                     'INSERT INTO savelogs (user_id, current_room_id, inventory_items) VALUES (?, ?, ?)',
-                    [user.user_id, '1', JSON.stringify([])]
+                    [user.user_id, defaultOpeningRoom, JSON.stringify([])]
                 );
                 
                 saveId = insertResult.insertId;
-                console.log(`[${reqId}] ✅ [${user.username}] 신규 세션 생성 완료! (새로 발급된 save_id: ${saveId})`);
+                currentRoomId = defaultOpeningRoom;
+                console.log(`[${reqId}] ✅ [${user.username}] 신규 세션 생성 완료! (새로 발급된 save_id: ${saveId}, 초기 위치: ${currentRoomId})`);
             } else {
                 saveId = saveLogs[0].save_id;
-                console.log(`[${reqId}] ℹ️ [${user.username}] 기존 세션 조회 완료 (기존 save_id: ${saveId})`);
+                currentRoomId = saveLogs[0].current_room_id || 'opening';
+                console.log(`[${reqId}] ℹ️ [${user.username}] 기존 세션 조회 완료 (기존 save_id: ${saveId}, 마지막 위치: ${currentRoomId})`);
             }
             console.timeEnd(`[${reqId}] savelogs 세션 조회/생성`);
 
@@ -150,7 +155,8 @@ export default function createAuthRouter(pool) {
             res.json({
                 success: true,
                 token: token,
-                save_id: saveId, // 💛 save_id 응답 추가
+                save_id: saveId,
+                current_room_id: currentRoomId, // 💛 유니티에서 이 값을 받아 오프닝 또는 마지막 방으로 분기
                 user: {
                     user_id: user.user_id,
                     username: user.username,
@@ -273,6 +279,7 @@ export default function createAuthRouter(pool) {
             isGuest: true,
             token: token,
             save_id: null,
+            current_room_id: 'opening', // 💡 [요구사항 반영] 게스트 접속 시에도 항상 오프닝부터 시작하도록 설정
             user: {
                 user_id: guestUserId,
                 username: 'Guest',

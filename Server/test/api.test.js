@@ -24,7 +24,7 @@ test("start: 상태 요약(라운드 필드 포함), 별칭 경로, 소비·DB �
         assert.equal(r1.body.round, 1);
         assert.equal(r1.body.phase, "interrogating");
         assert.equal(r1.body.locked_suspect_id, null);
-        assert.equal(pool.queries.length, 0);
+        assert.equal(pool.queries.length, 2);
 
         // 별칭 경로 + 별칭 ID
         const r2 = await s.call("POST", "/api/suspects/interrogate", { suspect_id: "gimbaekjo" });

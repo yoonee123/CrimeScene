@@ -7,6 +7,7 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import mysql from "mysql2/promise";
+import jwt from "jsonwebtoken";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -234,12 +235,120 @@ async function syncChatCount({ pool, logger = console, tag = "start" }, id, sess
     }
 }
 
+// ==========================================
+// DB 연동 헬퍼 (interrogation_state 테이블)
+// ==========================================
+
+export async function resolveSaveId(req, pool = null) {
+    if (req.user?.saveId) {
+        return req.user.saveId;
+    }
+    const explicit = req.body?.save_id ?? req.query?.save_id;
+    if (explicit !== undefined && explicit !== null && !isNaN(Number(explicit))) {
+        return Number(explicit);
+    }
+    const authHeader = req.headers?.authorization;
+    if (authHeader && typeof authHeader === "string" && authHeader.startsWith("Bearer ")) {
+        const token = authHeader.substring(7).trim();
+        try {
+            const secret = process.env.JWT_SECRET || "your_jwt_secret_key";
+            const decoded = jwt.verify(token, secret);
+            if (decoded && decoded.saveId) {
+                return decoded.saveId;
+            }
+        } catch {
+            // 토큰 검증 실패 무시
+        }
+    }
+    if (pool) {
+        try {
+            const [rows] = await pool.query("SELECT save_id FROM savelogs ORDER BY updated_at DESC LIMIT 1");
+            if (rows && rows.length > 0 && rows[0].save_id) {
+                return rows[0].save_id;
+            }
+        } catch {
+            // DB 조회 실패 무시
+        }
+    }
+    return 1;
+}
+
+export async function fetchInterrogationStateFromDb(pool, saveId, suspectId) {
+    if (!pool || !saveId) return null;
+    try {
+        const [rows] = await pool.query(
+            "SELECT * FROM interrogation_state WHERE save_id = ? AND suspect_id = ?",
+            [saveId, suspectId]
+        );
+        if (rows.length === 0) return null;
+        const row = rows[0];
+        return {
+            tension: typeof row.tension === "number" ? row.tension : null,
+            questions_left: typeof row.questions_left === "number" ? row.questions_left : null,
+            used_item_ids: typeof row.used_item_ids === "string" ? JSON.parse(row.used_item_ids || "[]") : (Array.isArray(row.used_item_ids) ? row.used_item_ids : []),
+            leaked_secrets: typeof row.leaked_secrets === "string" ? JSON.parse(row.leaked_secrets || "[]") : (Array.isArray(row.leaked_secrets) ? row.leaked_secrets : []),
+            history: typeof row.history === "string" ? JSON.parse(row.history || "[]") : (Array.isArray(row.history) ? row.history : [])
+        };
+    } catch {
+        return null;
+    }
+}
+
+export async function saveInterrogationStateToDb(pool, saveId, suspectId, data, logger = console) {
+    if (!pool || !saveId) return;
+    try {
+        const sql = `
+            INSERT INTO interrogation_state 
+              (save_id, suspect_id, tension, questions_left, used_item_ids, leaked_secrets, history)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE
+              tension = VALUES(tension),
+              questions_left = VALUES(questions_left),
+              used_item_ids = VALUES(used_item_ids),
+              leaked_secrets = VALUES(leaked_secrets),
+              history = VALUES(history),
+              updated_at = NOW();
+        `;
+        await pool.query(sql, [
+            saveId,
+            suspectId,
+            data.tension,
+            data.questions_left,
+            JSON.stringify(data.used_item_ids || []),
+            JSON.stringify(data.leaked_secrets || []),
+            JSON.stringify(data.history || [])
+        ]);
+        logger.log(`[db] interrogation_state 저장 완료: save_id=${saveId}, suspect_id=${suspectId}, tension=${data.tension}, questions_left=${data.questions_left}`);
+    } catch (err) {
+        logger.warn(`[db] interrogation_state 저장 실패 (${suspectId}): ${err.message}`);
+    }
+}
+
 // 라운드제 (Docs/Specs/Interrogation_Rounds.md 3-4): 더 이상 아무것도 소비·충전하지 않는다. 상태를 그대로 돌려준다.
 // 다른 용의자가 잠겨 있으면 409 SUSPECT_LOCKED (R10). 잠긴 용의자 본인은 200.
-export function createStartHandler({ store }) {
+export function createStartHandler({ store, pool = null }) {
     return async (req, res, next) => {
         try {
             const id = requireSuspectId(req.body?.suspect_id);
+            const saveId = await resolveSaveId(req, pool);
+
+            // DB 동기화
+            if (pool && saveId) {
+                const dbState = await fetchInterrogationStateFromDb(pool, saveId, id);
+                if (dbState) {
+                    await store.updateGame(draft => {
+                        const s = draft.suspects[id];
+                        if (s) {
+                            if (typeof dbState.tension === "number") s.tension = dbState.tension;
+                            if (typeof dbState.questions_left === "number") s.questions_left = dbState.questions_left;
+                            if (Array.isArray(dbState.used_item_ids)) s.used_item_ids = dbState.used_item_ids;
+                            if (Array.isArray(dbState.leaked_secrets)) s.leaked_secrets = dbState.leaked_secrets;
+                            if (Array.isArray(dbState.history)) s.history = dbState.history;
+                        }
+                    });
+                }
+            }
+
             const game = store.getGame();
             assertNotLocked(game, id, store.all());
             const current = store.get(id);
@@ -282,6 +391,25 @@ export function createChatHandler({ store, generate, pool = null, random = Math.
                 throw new ApiError(400, "EMPTY_REQUEST", "message 또는 item_id 가 필요합니다.");
             }
 
+            const saveId = await resolveSaveId(req, pool);
+
+            // DB에 영속화된 상태가 있으면 동기화
+            if (pool && saveId) {
+                const dbState = await fetchInterrogationStateFromDb(pool, saveId, id);
+                if (dbState) {
+                    await store.updateGame(draft => {
+                        const s = draft.suspects[id];
+                        if (s) {
+                            if (typeof dbState.tension === "number") s.tension = dbState.tension;
+                            if (typeof dbState.questions_left === "number") s.questions_left = dbState.questions_left;
+                            if (Array.isArray(dbState.used_item_ids)) s.used_item_ids = dbState.used_item_ids;
+                            if (Array.isArray(dbState.leaked_secrets)) s.leaked_secrets = dbState.leaked_secrets;
+                            if (Array.isArray(dbState.history)) s.history = dbState.history;
+                        }
+                    });
+                }
+            }
+
             // R1·R10: interrogating 이고 질문이 남아 있어야 하며, 다른 용의자가 잠겨 있으면 안 된다
             const state = store.get(id);
             const game = store.getGame();
@@ -322,7 +450,8 @@ export function createChatHandler({ store, generate, pool = null, random = Math.
                         round: game.round,
                         phase: game.phase,
                         round_questions_left: summarizeRound(store).round_questions_left,
-                        round_ended: false
+                        round_ended: false,
+                        history: state.history
                     });
                 }
             }
@@ -410,6 +539,11 @@ export function createChatHandler({ store, generate, pool = null, random = Math.
             const updated = root.suspects[id];
             if (firstOfRound) await syncChatCount({ pool, logger, tag: "chat" }, id, updated.sessions_used);
 
+            // MySQL interrogation_state 테이블에 실시간 저장 (save_id, suspect_id 기준)
+            if (pool && saveId) {
+                await saveInterrogationStateToDb(pool, saveId, id, updated, logger);
+            }
+
             const bpm = bpmForTurn(updated.tension, leaked);
             logger.log(`[chat] ${suspect.name}: pressure ${pressure}${evidence ? ` + 증거(${evidence.tier}) ${evidence.delta}` : ""} = ${turn.delta} | 긴장도 ${state.tension} -> ${updated.tension} | bpm ${bpm} | 감정 ${emotion}${leaked ? ` | 누설 [${nextSecret.index}]` : ""} | 남은 질문 ${updated.questions_left}`);
             // 동시 요청 때문에 미리 읽지 못한 채 이 턴이 라운드를 끝냈으면, 바로 뒤 쓰기로 감정한다 (멱등이라 겹쳐도 안전)
@@ -438,7 +572,8 @@ export function createChatHandler({ store, generate, pool = null, random = Math.
                 round: root.round,
                 phase: root.phase,
                 round_questions_left: roundQuestionsLeft,
-                round_ended: roundEnded
+                round_ended: roundEnded,
+                history: updated.history
             });
         } catch (error) {
             next(error);
@@ -449,10 +584,29 @@ export function createChatHandler({ store, generate, pool = null, random = Math.
 // ==========================================
 // 상태 조회 (GET /api/interrogation/state/:suspect_id)
 // ==========================================
-export function createStateHandler({ store }) {
-    return (req, res, next) => {
+export function createStateHandler({ store, pool = null }) {
+    return async (req, res, next) => {
         try {
             const id = requireSuspectId(req.params.suspect_id);
+            const saveId = await resolveSaveId(req, pool);
+
+            // DB 동기화
+            if (pool && saveId) {
+                const dbState = await fetchInterrogationStateFromDb(pool, saveId, id);
+                if (dbState) {
+                    await store.updateGame(draft => {
+                        const s = draft.suspects[id];
+                        if (s) {
+                            if (typeof dbState.tension === "number") s.tension = dbState.tension;
+                            if (typeof dbState.questions_left === "number") s.questions_left = dbState.questions_left;
+                            if (Array.isArray(dbState.used_item_ids)) s.used_item_ids = dbState.used_item_ids;
+                            if (Array.isArray(dbState.leaked_secrets)) s.leaked_secrets = dbState.leaked_secrets;
+                            if (Array.isArray(dbState.history)) s.history = dbState.history;
+                        }
+                    });
+                }
+            }
+
             const state = store.get(id);
             res.json({ success: true, ...summarizeState(state, store.getGame()), state });
         } catch (error) {
@@ -508,7 +662,16 @@ export function createResetHandler({ store, pool = null, logger = console }) {
                 throw new ApiError(400, "SUSPECT_ID_REQUIRED", "suspect_id 가 필요합니다.");
             }
             const id = requireSuspectId(raw);
+            const saveId = await resolveSaveId(req, pool);
+
             const state = await store.reset(id);
+            
+            // DB 초기화
+            if (pool && saveId) {
+                await saveInterrogationStateToDb(pool, saveId, id, state, logger);
+                logger.log(`[db] interrogation_state 초기화 완료: save_id=${saveId}, suspect_id=${id}`);
+            }
+
             // interrogation_log.chat_count 도 sessions_used(0) 와 맞춘다 (명세 3-1). 실패는 경고만, start 와 동일 (S3 F3).
             await syncChatCount({ pool, logger, tag: "reset" }, id, state.sessions_used);
             logger.log(`[reset] ${id}: 상태 초기화 (긴장도 ${state.tension})`);
@@ -555,10 +718,29 @@ export function createNextRoundHandler({ store, logger = console }) {
 
 // 쉬는 시간 기록 화면용 대화 기록 (GET /api/interrogation/history/:suspect_id).
 // 긴장도·누설·감정은 넣지 않는다 (수치 비노출). 옛 기록(round 없음)은 round null.
-export function createHistoryHandler({ store }) {
-    return (req, res, next) => {
+export function createHistoryHandler({ store, pool = null }) {
+    return async (req, res, next) => {
         try {
             const id = requireSuspectId(req.params.suspect_id);
+            const saveId = await resolveSaveId(req, pool);
+
+            // DB 동기화
+            if (pool && saveId) {
+                const dbState = await fetchInterrogationStateFromDb(pool, saveId, id);
+                if (dbState) {
+                    await store.updateGame(draft => {
+                        const s = draft.suspects[id];
+                        if (s) {
+                            if (typeof dbState.tension === "number") s.tension = dbState.tension;
+                            if (typeof dbState.questions_left === "number") s.questions_left = dbState.questions_left;
+                            if (Array.isArray(dbState.used_item_ids)) s.used_item_ids = dbState.used_item_ids;
+                            if (Array.isArray(dbState.leaked_secrets)) s.leaked_secrets = dbState.leaked_secrets;
+                            if (Array.isArray(dbState.history)) s.history = dbState.history;
+                        }
+                    });
+                }
+            }
+
             const turns = store.get(id).history.map(h => ({
                 round: Number.isInteger(h.round) ? h.round : null,
                 role: h.role === "player" ? "player" : "suspect",
@@ -698,13 +880,13 @@ export function createApp({ store, generate, pool = null, random = Math.random, 
     // 세션별 세이브로그(인벤토리 등) 라우터
     app.use('/api/savelogs', createSaveLogsRouter(pool));
 
-    const startHandler = createStartHandler({ store });
+    const startHandler = createStartHandler({ store, pool });
     app.post("/api/interrogation/start", startHandler);
     app.post("/api/suspects/interrogate", startHandler);
     app.post("/api/interrogation/end", createEndHandler({ store }));
     app.post("/api/chat", createChatHandler({ store, generate, pool, random, logger }));
-    app.get("/api/interrogation/state/:suspect_id", createStateHandler({ store }));
-    app.get("/api/interrogation/history/:suspect_id", createHistoryHandler({ store }));
+    app.get("/api/interrogation/state/:suspect_id", createStateHandler({ store, pool }));
+    app.get("/api/interrogation/history/:suspect_id", createHistoryHandler({ store, pool }));
     app.get("/api/round", createRoundHandler({ store }));
     app.post("/api/round/next", createNextRoundHandler({ store, logger }));
     app.post("/api/accuse", createAccuseHandler({ store, logger }));
