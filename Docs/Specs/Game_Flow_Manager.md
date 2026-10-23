@@ -55,7 +55,7 @@ public class GameFlowManager : MonoBehaviour
 |---|---|---|
 | 로그인 씬 → 메인 씬 | 로그인 성공 | `LoginSceneLoader`(5-2)가 `Main_Scene` 을 로드한다. 메인 씬은 `startZone`(오프닝)에서 시작한다 |
 | 오프닝 → 현장 | 문을 지나갈 때 | 코드 수정 없이 `ZoneTriggerVolume`(5-1)을 문 뒤에 둔다. 현장 구역이 생기기 전까지는 대상을 `Interrogation` 으로 둔다. **→ 2026-10-14 실제로는 사무실 문 앞 `ZoneDoor`(E, 페이드)로 했다**(UNITY-97, `Specs/Field_Flow_Timer.md` 4장). `ZoneTriggerVolume` 은 배치되지 않은 채 2026-10-16 지웠다(#511) |
-| 현장 타이머 (C, 김서연) | 0 이 됐을 때 | `GameFlowManager.Instance?.RequestZone(GameZone.Interrogation)`. **→ 2026-10-14 정서윤 `FieldRoomTimer`(방마다 2분, 다섯 방 소진 때)와 현장 출구 `ZoneDoor` 가 부른다**(UNITY-97) |
+| 현장 타이머 (C, 김서연) | 0 이 됐을 때 | `GameFlowManager.Instance?.RequestZone(GameZone.Interrogation)`. **→ 2026-10-14 정서윤 `FieldRoomTimer`(방마다 4분 — 2026-10-22 2분에서 늘림, 다섯 방 소진 때)와 현장 출구 `ZoneDoor` 가 부른다**(UNITY-97) |
 | 체포 판정 (H, 한지호) | `/api/accuse` 응답을 받은 뒤 | `RequestEnding(isCorrect)` |
 | 엔딩 화면 (I-2, 김서연) | 켜질 때 | `LastAccuseCorrect` 를 읽어 영상 선택 |
 | 다시 하기 (N, 한지호) | 서버 초기화 5건이 끝난 뒤 | `Restart()` — `startZone`(오프닝)으로 돌아간다. 로그인 씬으로는 가지 않는다 |
