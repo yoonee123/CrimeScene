@@ -106,7 +106,7 @@ role: S2
 | `float noticeSeconds = 2.5f` ⚠4 | 알림이 떠 있는 시간 |
 | `string roomEndedFormat = "{0} 조사 시간이 끝났습니다"` ⚠4 | 방 시간 끝 알림. `{0}` 에 `displayName` (구현 때 인스펙터 값으로 뺐다 — S2 J4) |
 | `string allEndedText = "모든 방 조사를 마쳤습니다"` ⚠4 | 다섯 방 소진 알림 (같은 이유, S2 J4) |
-| `string roomEndedDoorFormat = "{0} 조사 시간이 끝났습니다 — 문으로 나가세요"` · `string roomLeftFormat = "{0} 조사를 마쳤습니다 — 문으로 나가세요"` | **(2026-10-15 UNITY-258)** 문이 연결된 방의 알림 — 시간 끝(문이 열린다) / 닫힌 문 앞 E 두 번(일찍 나가기). `roomEndedFormat` 은 문 없는 방(순간이동) 전용으로 남는다. `Field_Room_Door.md` 4-3 |
+| `string roomEndedDoorFormat = "{0} 조사 시간이 끝났습니다 — 문으로 나가세요"` · `string roomLeftFormat = "{0} 조사를 마쳤습니다 — 문으로 나가세요"` | **(2026-10-15 UNITY-258)** 문이 연결된 방의 알림 — 시간 끝(문이 열린다 — **2026-10-20 UNITY-271 부터 쓰지 않음**: 시간 끝은 페이드 → 문 앞 이동, 알림은 `roomEndedFormat`) / 닫힌 문 앞 E 두 번(일찍 나가기). `roomEndedFormat` 은 문 없는 방(순간이동) 전용으로 남는다. `Field_Room_Door.md` 4-3 |
 | `Transform player` | 비면 `Player` 태그로 찾는다(켜진 것) |
 | `Transform playerSpawn` | 현장에 들어올 때 플레이어를 놓을 자리. 비면 옮기지 않는다 |
 | `bool pauseWhileBlocked = false` ⚠5 | 켜면 수첩 등 UI 가 열려 조작이 막힌 동안 시간이 멈춘다. 기본은 **멈추지 않는다** |
